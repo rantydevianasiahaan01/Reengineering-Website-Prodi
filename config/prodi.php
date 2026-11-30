@@ -6,10 +6,8 @@
  */
 
 // Kode peran = kolom roles.kode di database (seed V2__trigger_view_seed.sql).
-// Skema hanya punya satu peran admin ('admin' = "Mengelola seluruh data"),
-// jadi Super Admin dan Admin Prodi sama-sama memakai kode 'admin'.
-$SUPER = 'admin';
-$ADMIN = 'admin';
+$SUPER = 'super_admin';   // semua modul + Pengguna & Hak Akses + Pengaturan Situs
+$ADMIN = 'admin';         // Admin Prodi: semua modul data prodi
 $DOSEN = 'dosen';
 $EDITOR = 'editor';
 
@@ -24,6 +22,7 @@ $segera = [
 
 return [
     'roles' => [
+        'super_admin' => 'Super Admin',
         'admin'     => 'Admin Prodi',
         'dosen'     => 'Dosen',
         'editor'    => 'Editor',
@@ -37,6 +36,7 @@ return [
         'admin.profil'    => [$SUPER, $ADMIN],
         'admin.dosen'     => [$SUPER, $ADMIN, $DOSEN],
         'admin.dosen.simpan' => [$SUPER, $ADMIN],   // tambah/ubah dosen: hanya admin
+        'admin.dosen.hapus'  => [$SUPER, $ADMIN],   // hapus dosen: hanya admin
         'admin.mahasiswa' => [$SUPER, $ADMIN],
         'admin.riset'     => [$SUPER, $ADMIN, $DOSEN],
         'admin.kegiatan'  => [$SUPER, $ADMIN, $EDITOR],

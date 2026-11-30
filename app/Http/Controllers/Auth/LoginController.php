@@ -43,8 +43,17 @@ class LoginController extends Controller
         }
 
         RateLimiter::clear($key);
-        $request->session()->regenerate();            // cegah session fixation
         $user = Auth::user();
+
+        // Peran tanpa akses panel admin (mis. reviewer/mahasiswa sebelum modulnya ada) -> tolak dengan jelas
+        if (!\App\Support\Access::allows((string) $user->peran, 'admin.dashboard')) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            return $this->gagal($request, 'Akun ini belum memiliki akses ke panel admin. Hubungi admin prodi.');
+        }
+
+        $request->session()->regenerate();            // cegah session fixation
         $user->forceFill(['terakhir_login' => now()])->save();
         ActivityLog::record($user->id, 'login', 'users', $user->id, 'Login berhasil');
 

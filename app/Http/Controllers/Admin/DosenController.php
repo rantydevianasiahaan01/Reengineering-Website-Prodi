@@ -174,6 +174,77 @@ class DosenController extends Controller
             ->with('ok', ($lama ? 'Data dosen diperbarui.' : 'Dosen berhasil ditambahkan.') . $pesanTambahan);
     }
 
+    /**
+     * Hapus dosen (PB-05 butir 3: konfirmasi dilakukan di browser sebelum form dikirim).
+     * Pengaman: dosen yang masih punya rekam jejak (penelitian/publikasi/PkM/HKI/buku),
+     * menjadi pembimbing utama TA, atau tercatat di struktur organisasi TIDAK dihapus —
+     * karena data itu ikut terhapus (CASCADE) atau melanggar aturan tabel.
+     * Untuk dosen seperti itu, gunakan "Masih aktif di prodi" = tidak (nonaktifkan).
+     */
+    public function hapus(Request $request, int $id)
+    {
+        $dosen = DB::table('dosen')->find($id);
+        abort_if(!$dosen, 404);
+
+        $hambatan = collect([
+            'penelitian' => 'penelitian', 'publikasi' => 'publikasi', 'pkm' => 'pengabdian (PkM)',
+            'hki' => 'HKI', 'buku' => 'buku',
+        ])->map(fn ($label, $tabel) => [$label, DB::table($tabel)->where('dosen_id', $id)->count()])
+          ->filter(fn ($x) => $x[1] > 0)
+          ->map(fn ($x) => "{$x[1]} {$x[0]}")->values();
+
+        $anggota = DB::table('anggota_riset')->where('dosen_id', $id)->count();
+        if ($anggota) {
+            $hambatan->push("anggota tim di {$anggota} penelitian/PkM dosen lain");
+        }
+        $ta = DB::table('tugas_akhir')->where('pembimbing1_id', $id)->count();
+        if ($ta) {
+            $hambatan->push("pembimbing utama {$ta} tugas akhir");
+        }
+        $jabatan = DB::table('struktur_organisasi')->where('dosen_id', $id)->pluck('jabatan');
+        if ($jabatan->isNotEmpty()) {
+            $hambatan->push('pejabat struktural (' . $jabatan->implode(', ') . ')');
+        }
+
+        if ($hambatan->isNotEmpty()) {
+            return redirect()->route('admin.dosen')->withErrors([
+                'hapus' => "Dosen {$dosen->nama} tidak dapat dihapus karena masih tercatat sebagai: "
+                    . $hambatan->implode(', ') . '. Data tersebut akan ikut hilang bila dihapus. '
+                    . 'Nonaktifkan saja lewat tombol Edit → hapus centang "Masih aktif di prodi".',
+            ]);
+        }
+
+        // Kumpulkan berkas milik dosen (foto + ijazah) untuk dibersihkan setelah dosen terhapus
+        $berkasIds = collect([$dosen->foto_id])
+            ->merge(DB::table('riwayat_pendidikan_dosen')->where('dosen_id', $id)->pluck('ijazah_berkas_id'))
+            ->filter()->unique()->values();
+        $berkas = DB::table('berkas')->whereIn('id', $berkasIds)->get(['id', 'path_penyimpanan', 'jenis']);
+
+        DB::transaction(function () use ($id, $dosen, $berkasIds, $request) {
+            DB::table('dosen')->where('id', $id)->delete();        // pendidikan, jafung, pengampu ikut terhapus
+            if ($dosen->user_id) {                                   // akun login: dinonaktifkan, tidak dihapus
+                DB::table('users')->where('id', $dosen->user_id)->update(['aktif' => false]);
+            }
+            // berkas hanya dihapus bila tidak dipakai tabel lain (FK RESTRICT akan menolak)
+            foreach ($berkasIds as $bid) {
+                try {
+                    DB::transaction(fn () => DB::table('berkas')->where('id', $bid)->delete());
+                } catch (\Illuminate\Database\QueryException) {
+                    // masih dirujuk tempat lain -> biarkan
+                }
+            }
+            ActivityLog::record($request->user()->id, 'hapus', 'dosen', $id, 'Menghapus data dosen ' . $dosen->nama);
+        });
+
+        foreach ($berkas as $b) {
+            if (!DB::table('berkas')->where('id', $b->id)->exists()) {
+                Storage::disk($b->jenis === 'foto' ? 'public' : 'local')->delete($b->path_penyimpanan);
+            }
+        }
+
+        return redirect()->route('admin.dosen')->with('ok', "Data dosen {$dosen->nama} telah dihapus.");
+    }
+
     /** Simpan file ke disk + catat di tabel berkas. Mengembalikan berkas.id. */
     private function simpanBerkas(UploadedFile $f, string $jenis, string $disk, string $folder, int $adminId, array &$fileBaru): int
     {

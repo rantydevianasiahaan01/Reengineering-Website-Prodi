@@ -300,3 +300,8 @@ fieldset.group legend { padding: 0 8px; font-weight: 800; color: var(--ink); }
 .kosong-kecil .muted { font-size: 14px; }
 .kosong-baris td { padding: 16px !important; }
 .kosong-baris .kosong { border: none; padding: 24px 16px; }
+
+/* Tombol hapus berbentuk tautan di dalam tabel */
+.inline-form { display: inline; margin: 0; }
+.link-danger { background: none; border: 0; padding: 0; font: inherit; color: var(--danger); font-weight: 700; cursor: pointer; text-decoration: underline; }
+.link-danger:hover, .link-danger:focus-visible { text-decoration-thickness: 2px; }

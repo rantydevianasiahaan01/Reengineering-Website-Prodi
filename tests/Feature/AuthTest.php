@@ -2,13 +2,21 @@
 
 namespace Tests\Feature;
 
+use App\Models\Role;
 use App\Models\User;
+use Database\Seeders\ContohDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
+/**
+ * Tes PB-01 s.d. PB-04 (+ hapus dosen PB-05).
+ * Butuh database PostgreSQL khusus tes: prodi_informatika_test (lihat README.md).
+ * Skema dipasang oleh migrasi database/migrations/2026_12_01_000000_pasang_skema_prodi.php.
+ */
 class AuthTest extends TestCase
 {
     use RefreshDatabase;
@@ -17,8 +25,13 @@ class AuthTest extends TestCase
 
     private function akun(string $peran, bool $aktif = true): User
     {
-        return User::forceCreate(['name' => ucfirst($peran), 'email' => "{$peran}@t.test",
-            'password' => self::PW, 'peran' => $peran, 'aktif' => $aktif]);
+        return User::forceCreate([
+            'nama' => ucfirst(str_replace('_', ' ', $peran)),
+            'email' => "{$peran}@t.test",
+            'password_hash' => self::PW,                        // di-hash oleh cast 'hashed'
+            'role_id' => Role::where('kode', $peran)->value('id'),
+            'aktif' => $aktif,
+        ]);
     }
 
     private function masuk(string $peran, array $extra = [])
@@ -28,12 +41,23 @@ class AuthTest extends TestCase
     }
 
     /* ---------- PB-01 ---------- */
-    public function test_tabel_utama_ada(): void
+    public function test_migrasi_menghasilkan_tabel_sesuai_erd(): void
     {
-        foreach (['users', 'dosen', 'mahasiswa', 'alumni', 'kegiatan', 'penelitian', 'tracer_jawaban',
-                  'lowongan', 'log_aktivitas', 'profil_prodi_versi'] as $t) {
+        foreach (['users', 'roles', 'permissions', 'dosen', 'riwayat_pendidikan_dosen', 'mahasiswa', 'alumni',
+                  'kegiatan', 'peserta_kegiatan', 'penelitian', 'publikasi', 'tracer_jawaban', 'survei_pengguna',
+                  'lowongan', 'log_aktivitas', 'notifikasi', 'vmts_versi', 'pengaturan_situs', 'dokumen_mutu'] as $t) {
             $this->assertTrue(Schema::hasTable($t), "Tabel {$t} tidak ada");
         }
+    }
+
+    public function test_seed_referensi_terpasang(): void
+    {
+        $this->assertSame(
+            ['super_admin', 'admin', 'editor', 'reviewer', 'dosen', 'mahasiswa'],
+            Role::orderBy('id')->pluck('kode')->all()
+        );
+        $this->assertTrue(DB::table('kelompok_keahlian')->exists());
+        $this->assertSame('super_admin', User::where('email', 'admin@prodi.example.ac.id')->first()->peran);
     }
 
     /* ---------- PB-04 ---------- */
@@ -42,7 +66,8 @@ class AuthTest extends TestCase
         $this->get('/admin')->assertRedirect(route('login', ['next' => '/admin']));
         $this->get('/admin/dosen')->assertRedirect(route('login', ['next' => '/admin/dosen']));
         $this->get('/admin/segera/pengguna')->assertRedirect();
-        $this->get('/admin-dosen.html')->assertRedirect('/admin/dosen');   // lalu dicegat gerbang login
+        $this->post('/admin/dosen', [])->assertRedirect(route('login'));
+        $this->delete('/admin/dosen/1')->assertRedirect(route('login'));
     }
 
     public function test_matriks_peran(): void
@@ -50,7 +75,7 @@ class AuthTest extends TestCase
         $cases = [
             'editor' => ['/admin/kegiatan' => 200, '/admin/dosen' => 403, '/admin/profil' => 403, '/admin/segera/pengguna' => 403],
             'dosen' => ['/admin/dosen' => 200, '/admin/riset' => 200, '/admin/mahasiswa' => 403, '/admin/kegiatan' => 403],
-            'admin_prodi' => ['/admin/profil' => 200, '/admin/alumni' => 200, '/admin/segera/pengguna' => 403],
+            'admin' => ['/admin/profil' => 200, '/admin/alumni' => 200, '/admin/segera/pengguna' => 403],
             'super_admin' => ['/admin/segera/pengguna' => 200, '/admin/mahasiswa' => 200],
         ];
         foreach ($cases as $peran => $paths) {
@@ -59,6 +84,14 @@ class AuthTest extends TestCase
                 $this->actingAs($user)->get($path)->assertStatus($status);
             }
         }
+    }
+
+    public function test_aksi_tulis_dosen_hanya_admin(): void
+    {
+        $dosen = $this->akun('dosen');
+        $this->actingAs($dosen)->post('/admin/dosen', ['nama' => 'X'])->assertForbidden();
+        $this->actingAs($dosen)->delete('/admin/dosen/1')->assertForbidden();
+        $this->actingAs($this->akun('editor'))->delete('/admin/dosen/1')->assertForbidden();
     }
 
     public function test_slug_tak_dikenal_404(): void
@@ -80,7 +113,9 @@ class AuthTest extends TestCase
 
     public function test_halaman_publik_terbuka(): void
     {
-        foreach (['/', '/profil', '/dosen', '/dosen/detail', '/mahasiswa', '/kegiatan', '/riset', '/alumni', '/kurikulum', '/pmb', '/kalender', '/layanan', '/kegiatan/detail', '/formulir', '/formulir/tracer-study', '/formulir/saran-pengaduan', '/login'] as $p) {
+        foreach (['/', '/profil', '/dosen', '/dosen/detail', '/mahasiswa', '/kegiatan', '/riset', '/alumni', '/kurikulum',
+                  '/pmb', '/kalender', '/layanan', '/kegiatan/detail', '/formulir', '/formulir/tracer-study',
+                  '/formulir/saran-pengaduan', '/login'] as $p) {
             $this->get($p)->assertOk();
         }
         $this->get('/dosen/999')->assertNotFound();
@@ -91,7 +126,7 @@ class AuthTest extends TestCase
     /* ---------- PB-03 ---------- */
     public function test_login_sukses_dan_logout(): void
     {
-        $this->masuk('admin_prodi')->assertRedirect(route('admin.dashboard'));
+        $this->masuk('admin')->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticated();
         $this->get('/admin')->assertOk()->assertSee('Admin Prodi');
         $this->post('/logout')->assertRedirect(route('login'));
@@ -99,9 +134,16 @@ class AuthTest extends TestCase
         $this->get('/admin')->assertRedirect();
     }
 
+    public function test_akun_awal_super_admin_bisa_login(): void
+    {
+        $this->post('/login', ['email' => 'admin@prodi.example.ac.id', 'password' => 'Admin#Prodi2026'])
+            ->assertRedirect(route('admin.dashboard'));
+        $this->get('/admin')->assertOk()->assertSee('Super Admin')->assertSee('Pengguna &amp; Hak Akses', false);
+    }
+
     public function test_ingat_saya_menyimpan_cookie_remember(): void
     {
-        $r = $this->masuk('admin_prodi', ['ingat' => '1']);
+        $r = $this->masuk('admin', ['ingat' => '1']);
         $r->assertRedirect(route('admin.dashboard'));
         $r->assertCookie(auth()->guard()->getRecallerName());
     }
@@ -109,8 +151,8 @@ class AuthTest extends TestCase
     public function test_password_tersimpan_sebagai_hash(): void
     {
         $u = $this->akun('dosen');
-        $this->assertNotSame(self::PW, $u->fresh()->getRawOriginal('password'));
-        $this->assertTrue(Hash::check(self::PW, $u->fresh()->password));
+        $this->assertNotSame(self::PW, $u->fresh()->getRawOriginal('password_hash'));
+        $this->assertTrue(Hash::check(self::PW, $u->fresh()->password_hash));
     }
 
     public function test_salah_password_pesan_generik(): void
@@ -121,6 +163,14 @@ class AuthTest extends TestCase
         $this->post('/login', ['email' => 'tidakada@t.test', 'password' => 'salah'])
             ->assertSessionHasErrors(['email' => 'Email atau kata sandi salah.']);
         $this->assertGuest();
+    }
+
+    public function test_peran_tanpa_panel_admin_ditolak_saat_login(): void
+    {
+        foreach (['reviewer', 'mahasiswa'] as $peran) {
+            $this->masuk($peran)->assertSessionHasErrors('email');
+            $this->assertGuest();
+        }
     }
 
     public function test_terkunci_setelah_5_gagal(): void
@@ -143,25 +193,25 @@ class AuthTest extends TestCase
 
     public function test_sesi_dicabut_saat_akun_dinonaktifkan(): void
     {
-        $this->masuk('admin_prodi');
-        User::where('email', 'admin_prodi@t.test')->update(['aktif' => false]);
+        $this->masuk('admin');
+        User::where('email', 'admin@t.test')->update(['aktif' => false]);
         $this->app['auth']->forgetGuards();
         $this->get('/admin')->assertRedirect(route('login'));
     }
 
     public function test_next_internal_dipakai(): void
     {
-        $this->masuk('admin_prodi', ['next' => '/admin/dosen'])->assertRedirect(url('/admin/dosen'));
+        $this->masuk('admin', ['next' => '/admin/dosen'])->assertRedirect(url('/admin/dosen'));
     }
 
     public function test_open_redirect_https_diblok(): void
     {
-        $this->masuk('admin_prodi', ['next' => 'https://jahat.example/'])->assertRedirect(route('admin.dashboard'));
+        $this->masuk('admin', ['next' => 'https://jahat.example/'])->assertRedirect(route('admin.dashboard'));
     }
 
     public function test_open_redirect_protocol_relative_diblok(): void
     {
-        $this->masuk('admin_prodi', ['next' => '//jahat.example'])->assertRedirect(route('admin.dashboard'));
+        $this->masuk('admin', ['next' => '//jahat.example'])->assertRedirect(route('admin.dashboard'));
     }
 
     public function test_sudah_login_tidak_bisa_buka_halaman_login(): void
@@ -175,7 +225,10 @@ class AuthTest extends TestCase
         $this->actingAs($this->akun('editor'))->get('/admin')
             ->assertSee('Kegiatan')
             ->assertDontSee('Data Dosen')
-            ->assertDontSee('Pengguna & Hak Akses');
+            ->assertDontSee('Pengguna &amp; Hak Akses', false);
+        $this->actingAs($this->akun('admin'))->get('/admin')
+            ->assertSee('Data Dosen')
+            ->assertDontSee('Pengguna &amp; Hak Akses', false);
     }
 
     /* ---------- PB-02 ---------- */
@@ -185,5 +238,50 @@ class AuthTest extends TestCase
             $this->get($p)->assertSee('site-footer', false)->assertSee('Menu utama', false);
         }
         $this->get('/dosen')->assertSee('href="' . route('public.dosen') . '" aria-current="page"', false);
+    }
+
+    /* ---------- PB-05: tambah & hapus dosen ---------- */
+    public function test_admin_tambah_dosen_lalu_tampil_publik(): void
+    {
+        $this->actingAs($this->akun('admin'))->post('/admin/dosen', [
+            'nama' => 'Dosen Uji', 'email' => 'uji@del.ac.id', 'nidn' => '0101010101',
+            'status_kepegawaian' => 'tetap', 'sertifikasi_dosen' => '0', 'tampil_publik' => '1',
+            'pendidikan' => ['S1' => ['perguruan_tinggi' => 'IT Del', 'program_studi' => 'Informatika', 'tahun_lulus' => 2015]],
+        ])->assertRedirect(route('admin.dosen'))->assertSessionHas('ok');
+
+        $this->assertDatabaseHas('dosen', ['nidn' => '0101010101', 'nama' => 'Dosen Uji']);
+        $this->assertDatabaseHas('riwayat_pendidikan_dosen', ['jenjang' => 'S1', 'institusi' => 'IT Del']);
+        $this->get('/dosen')->assertSee('Dosen Uji');
+    }
+
+    public function test_nidn_ganda_ditolak(): void
+    {
+        $this->seed(ContohDataSeeder::class);
+        $this->actingAs($this->akun('admin'))->post('/admin/dosen', [
+            'nama' => 'Kembar', 'email' => 'k@del.ac.id', 'nidn' => '0011028801',
+            'status_kepegawaian' => 'tetap', 'sertifikasi_dosen' => '0',
+        ])->assertSessionHasErrors('nidn');
+    }
+
+    public function test_hapus_dosen_tanpa_rekam_jejak(): void
+    {
+        $this->seed(ContohDataSeeder::class);
+        $id = DB::table('dosen')->where('nidn', '0033049103')->value('id');   // Rina: belum ada rekam jejak
+
+        $this->actingAs($this->akun('admin'))->delete("/admin/dosen/{$id}")
+            ->assertRedirect(route('admin.dosen'))->assertSessionHas('ok');
+        $this->assertDatabaseMissing('dosen', ['id' => $id]);
+        $this->assertDatabaseHas('log_aktivitas', ['aksi' => 'hapus', 'modul' => 'dosen', 'entitas_id' => $id]);
+    }
+
+    public function test_hapus_dosen_dengan_rekam_jejak_ditolak(): void
+    {
+        $this->seed(ContohDataSeeder::class);
+        $id = DB::table('dosen')->where('nidn', '0011028801')->value('id');   // Budi: punya penelitian & publikasi
+
+        $this->actingAs($this->akun('admin'))->delete("/admin/dosen/{$id}")
+            ->assertRedirect(route('admin.dosen'))->assertSessionHasErrors('hapus');
+        $this->assertDatabaseHas('dosen', ['id' => $id]);
+        $this->assertTrue(DB::table('penelitian')->where('dosen_id', $id)->exists());
     }
 }

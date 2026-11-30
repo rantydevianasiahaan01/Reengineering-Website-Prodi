@@ -46,6 +46,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     Route::get('/profil', [HalamanController::class, 'profil'])->name('profil');
     Route::get('/dosen', [HalamanController::class, 'dosen'])->name('dosen');
     Route::post('/dosen', [DosenController::class, 'simpan'])->name('dosen.simpan');
+    Route::delete('/dosen/{id}', [DosenController::class, 'hapus'])->whereNumber('id')->name('dosen.hapus');
     Route::get('/mahasiswa', [HalamanController::class, 'mahasiswa'])->name('mahasiswa');
     Route::get('/riset', [HalamanController::class, 'riset'])->name('riset');
     Route::get('/kegiatan', [HalamanController::class, 'kegiatan'])->name('kegiatan');

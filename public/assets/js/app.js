@@ -109,3 +109,12 @@
     });
   });
 })();
+
+/* Konfirmasi sebelum aksi berbahaya (mis. hapus data): <form data-confirm="Pesan…"> */
+document.addEventListener('submit', function (e) {
+  var f = e.target;
+  if (f instanceof HTMLFormElement && f.hasAttribute('data-confirm') && !window.confirm(f.getAttribute('data-confirm'))) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+}, true);
