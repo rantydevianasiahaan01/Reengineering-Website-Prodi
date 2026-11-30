@@ -138,14 +138,14 @@ body.publik {
 @media (max-width: 599px) { .hero-art { display: none; } }
 
 /* ---------- Placeholder foto berilustrasi (diganti foto asli nanti) ---------- */
-.publik .card-media > .ph { --c1: #438AF6; --c2: #5CA2FA; position: relative; isolation: isolate; overflow: hidden; min-height: 140px !important; display: flex; align-items: flex-end; justify-content: flex-start; padding: 10px 12px; color: #fff; font-size: 13px; text-shadow: 0 1px 2px rgba(0, 0, 0, .15); background: linear-gradient(135deg, var(--c1), var(--c2)); }
-.publik .card-media:nth-child(6n+2) > .ph { --c1: #F97C70; --c2: #FDA4A6; }
-.publik .card-media:nth-child(6n+3) > .ph { --c1: #22C1AE; --c2: #5EE3D2; }
-.publik .card-media:nth-child(6n+4) > .ph { --c1: #8F63F6; --c2: #B69BF9; }
-.publik .card-media:nth-child(6n+5) > .ph { --c1: #F5A30E; --c2: #FBC94D; }
-.publik .card-media:nth-child(6n+6) > .ph { --c1: #2CC96A; --c2: #86E6A8; }
-.publik .card-media > .ph::before { content: ""; position: absolute; z-index: -1; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 140' preserveAspectRatio='xMidYMid slice'%3E%3Cpath d='M150 30c30-26 82-20 98 16 14 32 4 74-30 92-36 20-84 8-98-26-10-24 6-60 30-82z' fill='%23fff' fill-opacity='.2'/%3E%3Cg fill='%23fff' fill-opacity='.85'%3E%3Ccircle cx='8' cy='6' r='1.2'/%3E%3Ccircle cx='14' cy='6' r='1.2'/%3E%3Ccircle cx='20' cy='6' r='1.2'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat; }
-.publik .card-media > .ph::after { content: ""; position: absolute; z-index: -1; left: 46%; bottom: 14px; width: 170px; height: 107px; transform: translateX(-50%); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 88'%3E%3Cpath d='M30 88a18 18 0 0 1 36 0z' fill='%232FC98F'/%3E%3Ccircle cx='48' cy='52' r='10' fill='%23F2C49B'/%3E%3Cpath d='M38 50a10 10 0 0 1 20 0c-3-3-6-4-10-4s-7 1-10 4z' fill='%230E1A33'/%3E%3Ccircle cx='44.5' cy='53' r='1' fill='%230E1A33'/%3E%3Ccircle cx='51.5' cy='53' r='1' fill='%230E1A33'/%3E%3Cpath d='M74 88a20 20 0 0 1 40 0z' fill='%230E1A33'/%3E%3Ccircle cx='94' cy='44' r='11' fill='%23F7CFA8'/%3E%3Cpath d='M83 42a11 11 0 0 1 22 0c-3-4-7-5-11-5s-8 1-11 5z' fill='%230E1A33'/%3E%3Ccircle cx='90' cy='45' r='1' fill='%230E1A33'/%3E%3Ccircle cx='98' cy='45' r='1' fill='%230E1A33'/%3E%3Cpath d='M90 49q4 3 8 0' stroke='%230E1A33' stroke-width='1' fill='none'/%3E%3C/svg%3E") center bottom / contain no-repeat; }
+.publik .card-media > .ph, .publik .ph-ilus { --c1: #438AF6; --c2: #5CA2FA; position: relative; isolation: isolate; overflow: hidden; min-height: 140px !important; display: flex; align-items: flex-end; justify-content: flex-start; padding: 10px 12px; color: #fff; font-size: 13px; text-shadow: 0 1px 2px rgba(0, 0, 0, .15); background: linear-gradient(135deg, var(--c1), var(--c2)); }
+.publik .card-media:nth-child(6n+2) > .ph, .publik .ph-ilus:nth-child(6n+2) { --c1: #F97C70; --c2: #FDA4A6; }
+.publik .card-media:nth-child(6n+3) > .ph, .publik .ph-ilus:nth-child(6n+3) { --c1: #22C1AE; --c2: #5EE3D2; }
+.publik .card-media:nth-child(6n+4) > .ph, .publik .ph-ilus:nth-child(6n+4) { --c1: #8F63F6; --c2: #B69BF9; }
+.publik .card-media:nth-child(6n+5) > .ph, .publik .ph-ilus:nth-child(6n+5) { --c1: #F5A30E; --c2: #FBC94D; }
+.publik .card-media:nth-child(6n+6) > .ph, .publik .ph-ilus:nth-child(6n+6) { --c1: #2CC96A; --c2: #86E6A8; }
+.publik .card-media > .ph::before, .publik .ph-ilus::before { content: ""; position: absolute; z-index: -1; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 140' preserveAspectRatio='xMidYMid slice'%3E%3Cpath d='M150 30c30-26 82-20 98 16 14 32 4 74-30 92-36 20-84 8-98-26-10-24 6-60 30-82z' fill='%23fff' fill-opacity='.2'/%3E%3Cg fill='%23fff' fill-opacity='.85'%3E%3Ccircle cx='8' cy='6' r='1.2'/%3E%3Ccircle cx='14' cy='6' r='1.2'/%3E%3Ccircle cx='20' cy='6' r='1.2'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat; }
+.publik .card-media > .ph::after, .publik .ph-ilus::after { content: ""; position: absolute; z-index: -1; left: 46%; bottom: 14px; width: 170px; height: 107px; transform: translateX(-50%); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 88'%3E%3Cpath d='M30 88a18 18 0 0 1 36 0z' fill='%232FC98F'/%3E%3Ccircle cx='48' cy='52' r='10' fill='%23F2C49B'/%3E%3Cpath d='M38 50a10 10 0 0 1 20 0c-3-3-6-4-10-4s-7 1-10 4z' fill='%230E1A33'/%3E%3Ccircle cx='44.5' cy='53' r='1' fill='%230E1A33'/%3E%3Ccircle cx='51.5' cy='53' r='1' fill='%230E1A33'/%3E%3Cpath d='M74 88a20 20 0 0 1 40 0z' fill='%230E1A33'/%3E%3Ccircle cx='94' cy='44' r='11' fill='%23F7CFA8'/%3E%3Cpath d='M83 42a11 11 0 0 1 22 0c-3-4-7-5-11-5s-8 1-11 5z' fill='%230E1A33'/%3E%3Ccircle cx='90' cy='45' r='1' fill='%230E1A33'/%3E%3Ccircle cx='98' cy='45' r='1' fill='%230E1A33'/%3E%3Cpath d='M90 49q4 3 8 0' stroke='%230E1A33' stroke-width='1' fill='none'/%3E%3C/svg%3E") center bottom / contain no-repeat; }
 
 /* ---------- Profil: struktur organisasi ---------- */
 .publik .org-top { background: var(--ink); }
@@ -183,6 +183,49 @@ body.publik {
 .publik .smt-card h3 { font-size: 18px; margin-bottom: 4px; }
 .publik .smt-card .list-plain li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; }
 .publik .smt-card .mono { color: var(--ink); white-space: nowrap; }
+
+/* ---------- Tombol solid, navigasi pil, formulir ---------- */
+.publik .btn-solid { background: #0575C4; box-shadow: none; }
+.publik .btn-solid:hover { background: #0868B0; filter: none; color: #fff; }
+.publik .pill-nav { display: flex; flex-wrap: wrap; gap: 10px; }
+.publik .pill-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; color: var(--ink); font-weight: 700; font-size: 15px; text-decoration: none; }
+.publik .pill-nav a:hover { border-color: var(--accent); color: var(--accent); }
+.publik .pill-nav a[aria-current="page"] { background: #0575C4; border-color: #0575C4; color: #fff; }
+.publik .pill-nav-sm a { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 8px; }
+.publik .frm { gap: 14px; padding: 28px; }
+.publik .frm-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+.publik .frm-head h2 { font-size: 26px; }
+.publik .frm-head .muted { font-size: 14px; }
+.publik .frm-desc { font-size: 17px; margin-bottom: 4px; }
+.publik .frm-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+@media (min-width: 1024px) { .publik .frm-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.publik .frm-full { grid-column: 1 / -1; }
+.publik .frm .btn-solid { min-height: 48px; padding: 0 22px; font-size: 16px; }
+.publik .frm-card { gap: 10px; padding: 26px; }
+.publik .frm-card h3 { font-size: 21px; margin-top: 6px; }
+.publik .frm-card .muted { font-size: 16px; line-height: 1.55; }
+.publik .frm-card .more { color: #045A97; font-weight: 700; margin-top: 4px; }
+.publik .num-badge { align-self: flex-start; font-size: 13px; font-weight: 700; color: #123F91; background: #E4ECFA; border-radius: 4px; padding: 4px 8px; }
+.publik .faq { gap: 6px; padding: 20px 24px; }
+.publik .faq h3 { font-size: 17px; }
+
+/* ---------- Detail kegiatan ---------- */
+.publik .keg-split { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 960px) { .publik .keg-split { grid-template-columns: minmax(0, 1fr) minmax(0, .82fr); } }
+.publik .keg-split .kv dt { min-width: 92px; }
+.publik .ph-besar { min-height: 0 !important; aspect-ratio: 4 / 3; border-radius: 4px; padding: 14px; font-size: 14px; }
+.publik .ph-besar::after { width: 52%; height: 46%; bottom: 22%; }
+
+/* ---------- Login ---------- */
+.publik .login-split { display: grid; gap: 32px; grid-template-columns: minmax(0, 1fr); align-items: center; padding-block: 24px; }
+@media (min-width: 960px) { .publik .login-split { grid-template-columns: minmax(0, 1fr) minmax(0, .82fr); gap: 64px; } }
+.publik .login-intro h1 { font-size: clamp(32px, 4.4vw, 46px); letter-spacing: -.03em; }
+.publik .login-intro .lead { font-size: 18px; line-height: 1.55; }
+.publik .login-poin li { font-size: 17px; padding: 14px 0; }
+.publik .login-card { gap: 18px; padding: 28px; }
+.publik .login-card h2 { font-size: 30px; letter-spacing: -.03em; }
+.publik .login-card .btn-solid { min-height: 50px; font-size: 16px; }
+.publik .check input { accent-color: #0575C4; }
 
 /* ---------- Responsif kecil ---------- */
 @media (max-width: 599px) {

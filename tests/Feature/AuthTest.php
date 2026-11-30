@@ -80,10 +80,11 @@ class AuthTest extends TestCase
 
     public function test_halaman_publik_terbuka(): void
     {
-        foreach (['/', '/profil', '/dosen', '/dosen/detail', '/dosen/ranty-siahaan', '/mahasiswa', '/kegiatan', '/riset', '/alumni', '/kurikulum', '/pmb', '/login'] as $p) {
+        foreach (['/', '/profil', '/dosen', '/dosen/detail', '/dosen/ranty-siahaan', '/mahasiswa', '/kegiatan', '/riset', '/alumni', '/kurikulum', '/pmb', '/kalender', '/layanan', '/kegiatan/detail', '/formulir', '/formulir/tracer-study', '/formulir/saran-pengaduan', '/login'] as $p) {
             $this->get($p)->assertOk();
         }
         $this->get('/dosen/tidak-ada')->assertNotFound();
+        $this->get('/formulir/tidak-ada')->assertNotFound();
     }
 
     /* ---------- PB-03 ---------- */
@@ -95,6 +96,13 @@ class AuthTest extends TestCase
         $this->post('/logout')->assertRedirect(route('login'));
         $this->assertGuest();
         $this->get('/admin')->assertRedirect();
+    }
+
+    public function test_ingat_saya_menyimpan_cookie_remember(): void
+    {
+        $r = $this->masuk('admin_prodi', ['ingat' => '1']);
+        $r->assertRedirect(route('admin.dashboard'));
+        $r->assertCookie(auth()->guard()->getRecallerName());
     }
 
     public function test_password_tersimpan_sebagai_hash(): void

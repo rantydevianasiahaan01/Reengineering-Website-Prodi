@@ -54,6 +54,13 @@
         <path d="M500 160v110" stroke="#A97A6E" stroke-width="7" stroke-opacity=".8"/>
         <circle cx="500" cy="290" r="22" fill="#A97A6E" fill-opacity=".85"/>
         @break
+    @case('kalender')
+        <rect x="90" y="40" width="440" height="300" rx="20" fill="#fff" fill-opacity=".22"/>
+        <path d="M110 40h400a20 20 0 0 1 20 20v52H90V60a20 20 0 0 1 20-20z" fill="#C2508A" fill-opacity=".55"/>
+        @for ($r = 0; $r < 3; $r++) @for ($c = 0; $c < 5; $c++)
+        <rect x="{{ 120 + $c * 82 }}" y="{{ 136 + $r * 62 }}" width="58" height="42" rx="9" fill="{{ $r === 1 && $c === 3 ? '#A0587F' : '#3E57C9' }}" fill-opacity="{{ $r === 1 && $c === 3 ? '.85' : '.45' }}"/>
+        @endfor @endfor
+        @break
     @default
         {{-- dokumen / kartu info (Profil, Kurikulum) --}}
         @foreach ([[110, 60], [190, 190], [110, 330]] as $i => [$x, $y])

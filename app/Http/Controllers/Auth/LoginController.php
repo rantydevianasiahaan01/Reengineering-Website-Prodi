@@ -34,7 +34,7 @@ class LoginController extends Controller
         }
 
         // 'aktif' => 1 : akun nonaktif tidak bisa masuk. Pesan error sengaja generik.
-        if (!Auth::attempt(['email' => $data['email'], 'password' => $data['password'], 'aktif' => 1])) {
+        if (!Auth::attempt(['email' => $data['email'], 'password' => $data['password'], 'aktif' => 1], $request->boolean('ingat'))) {
             RateLimiter::hit($key, config('prodi.login_lock_minutes') * 60);
             return $this->gagal($request, 'Email atau kata sandi salah.');
         }

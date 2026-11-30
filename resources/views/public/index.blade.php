@@ -87,7 +87,7 @@
     </div>
 
     <nav class="bd-quick" aria-label="Akses cepat">
-        <a href="#"><span class="bd-quick-ic" aria-hidden="true">📅</span>Kalender Akademik</a>
+        <a href="{{ route('public.kalender') }}"><span class="bd-quick-ic" aria-hidden="true">📅</span>Kalender Akademik</a>
         <a href="{{ route('public.pmb') }}"><span class="bd-quick-ic" aria-hidden="true">🎓</span>Info Penerimaan Mahasiswa Baru</a>
         <a href="{{ route('public.kurikulum') }}"><span class="bd-quick-ic" aria-hidden="true">📚</span>Kurikulum &amp; RPS</a>
         <a href="{{ route('public.profil') }}"><span class="bd-quick-ic" aria-hidden="true">🧭</span>Profil &amp; Visi Misi</a>
@@ -109,14 +109,14 @@
 <section class="bd-section"><div class="container">
     <div class="bd-head"><div><h2>Layanan Akademik Cepat</h2><p>Semua yang mahasiswa aktif butuhkan, satu klik.</p></div></div>
     <div class="grid-4">
-        <a class="bd-card bd-service" href="#"><strong>Kalender Akademik</strong><span>Jadwal KRS, UTS, UAS, dan wisuda semester ini.</span></a>
-        <a class="bd-card bd-service" href="#"><strong>Jadwal Kuliah</strong><span>Jadwal per kelas, ruang, dan dosen pengampu.</span></a>
-        <a class="bd-card bd-service" href="#"><strong>Tugas Akhir / Skripsi</strong><span>Alur, template, pendaftaran seminar &amp; sidang.</span></a>
-        <a class="bd-card bd-service" href="#"><strong>Kerja Praktik &amp; MBKM</strong><span>Syarat, mitra, dan konversi SKS.</span></a>
-        <a class="bd-card bd-service" href="#"><strong>Layanan Surat</strong><span>Surat aktif kuliah, rekomendasi, izin riset.</span></a>
-        <a class="bd-card bd-service" href="#"><strong>Unduhan Formulir</strong><span>Formulir dan panduan akademik terbaru.</span></a>
-        <a class="bd-card bd-service" href="#"><strong>Dosen Wali</strong><span>Cari dosen pembimbing akademik Anda.</span></a>
-        <a class="bd-card bd-service" href="#"><strong>Beasiswa</strong><span>Info beasiswa internal dan eksternal.</span></a>
+        <a class="bd-card bd-service" href="{{ route('public.kalender') }}"><strong>Kalender Akademik</strong><span>Jadwal KRS, UTS, UAS, dan wisuda semester ini.</span></a>
+        <a class="bd-card bd-service" href="{{ route('public.layanan') }}#jadwal"><strong>Jadwal Kuliah</strong><span>Jadwal per kelas, ruang, dan dosen pengampu.</span></a>
+        <a class="bd-card bd-service" href="{{ route('public.layanan') }}#ta"><strong>Tugas Akhir / Skripsi</strong><span>Alur, template, pendaftaran seminar &amp; sidang.</span></a>
+        <a class="bd-card bd-service" href="{{ route('public.layanan') }}#kp"><strong>Kerja Praktik &amp; MBKM</strong><span>Syarat, mitra, dan konversi SKS.</span></a>
+        <a class="bd-card bd-service" href="{{ route('public.layanan') }}#surat"><strong>Layanan Surat</strong><span>Surat aktif kuliah, rekomendasi, izin riset.</span></a>
+        <a class="bd-card bd-service" href="{{ route('public.layanan') }}#unduhan"><strong>Unduhan Formulir</strong><span>Formulir dan panduan akademik terbaru.</span></a>
+        <a class="bd-card bd-service" href="{{ route('public.layanan') }}#wali"><strong>Dosen Wali</strong><span>Cari dosen pembimbing akademik Anda.</span></a>
+        <a class="bd-card bd-service" href="{{ route('public.layanan') }}#beasiswa"><strong>Beasiswa</strong><span>Info beasiswa internal dan eksternal.</span></a>
     </div>
 </div></section>
 
@@ -184,7 +184,7 @@
         <div class="bd-logos">
             @for ($i = 0; $i < 6; $i++)<span>[Logo mitra]</span>@endfor
         </div>
-        <a class="bd-link" href="#">Ajukan kerja sama →</a>
+        <a class="bd-link" href="{{ route('public.formulir_isi', 'kerja-sama') }}">Ajukan kerja sama →</a>
     </div>
 </div></section>
 

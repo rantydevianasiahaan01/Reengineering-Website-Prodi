@@ -8,7 +8,7 @@
 <div class="breadcrumb"><a href="{{ route('public.index') }}">Beranda</a> / Alumni</div>
 <h1>Alumni Informatika</h1>
 <p class="lead">Jejak lulusan, kegiatan ikatan alumni, peluang karier, dan hasil tracer study.</p>
-<div class="row" style="margin-top:20px"><a class="btn btn-gold" href="#">Isi Tracer Study</a><a class="btn btn-ghost-light" href="#">Gabung Jaringan Alumni</a></div>
+<div class="row" style="margin-top:20px"><a class="btn btn-gold" href="{{ route('public.formulir_isi', 'tracer-study') }}">Isi Tracer Study</a><a class="btn btn-ghost-light" href="{{ route('public.formulir_isi', 'jaringan-alumni') }}">Gabung Jaringan Alumni</a></div>
 </div></section>
 <div class="container stack" style="gap:48px;padding-top:40px;padding-bottom:56px">
 <section class="stack"><div><h2 style="font-size:26px">Hasil Tracer Study [Tahun]</h2><p class="muted">Responden: [xxx] lulusan angkatan [20xx–20xx].</p></div>

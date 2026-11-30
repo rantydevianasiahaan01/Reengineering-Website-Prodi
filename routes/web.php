@@ -19,6 +19,15 @@ Route::view('/riset', 'public.riset')->name('public.riset');
 Route::view('/alumni', 'public.alumni')->name('public.alumni');
 Route::view('/kurikulum', 'public.kurikulum')->name('public.kurikulum');
 Route::view('/pmb', 'public.pmb')->name('public.pmb');
+Route::view('/kalender', 'public.kalender')->name('public.kalender');
+Route::view('/layanan', 'public.layanan')->name('public.layanan');
+Route::view('/kegiatan/detail', 'public.kegiatan-detail')->name('public.kegiatan_detail'); // nanti /kegiatan/{slug}
+// Formulir layanan publik (data: config/formulir.php)
+Route::view('/formulir', 'public.formulir')->name('public.formulir');
+Route::get('/formulir/{slug}', fn (string $slug) => view('public.formulir-isi', [
+    'slug' => $slug,
+    'f' => config("formulir.{$slug}") ?? abort(404),
+]))->where('slug', '[a-z0-9-]+')->name('public.formulir_isi');
 
 /* ---------- Auth ---------- */
 Route::middleware('guest')->group(function () {
