@@ -7,12 +7,10 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'public.index')->name('public.index');
 Route::view('/profil', 'public.profil')->name('public.profil');
 Route::view('/dosen', 'public.dosen')->name('public.dosen');
-// Halaman contoh/template profil dosen (data: config/dosen.php)
-Route::get('/dosen/detail', fn () => view('public.dosen-detail', ['d' => config('dosen.contoh')]))->name('public.dosen_detail');
-// Profil dosen per slug, mis. /dosen/ranty-siahaan (PB-07: nanti dari tabel dosen)
-Route::get('/dosen/{slug}', fn (string $slug) => view('public.dosen-detail', [
-    'd' => array_replace(config('dosen.contoh'), config("dosen.profil.{$slug}") ?? abort(404)),
-]))->where('slug', '[a-z0-9-]+')->name('public.dosen_profil');
+// Halaman profil dosen. Tanpa data, tampil "Profil dosen belum tersedia".
+Route::view('/dosen/detail', 'public.dosen-detail')->name('public.dosen_detail');
+// PB-07: ganti dengan controller, mis. fn (int $id) => view('public.dosen-detail', ['dosen' => Dosen::with([...])->findOrFail($id)])
+Route::get('/dosen/{id}', fn (int $id) => abort(404))->whereNumber('id')->name('public.dosen_profil');
 Route::view('/mahasiswa', 'public.mahasiswa')->name('public.mahasiswa');
 Route::view('/kegiatan', 'public.kegiatan')->name('public.kegiatan');
 Route::view('/riset', 'public.riset')->name('public.riset');
@@ -21,7 +19,9 @@ Route::view('/kurikulum', 'public.kurikulum')->name('public.kurikulum');
 Route::view('/pmb', 'public.pmb')->name('public.pmb');
 Route::view('/kalender', 'public.kalender')->name('public.kalender');
 Route::view('/layanan', 'public.layanan')->name('public.layanan');
-Route::view('/kegiatan/detail', 'public.kegiatan-detail')->name('public.kegiatan_detail'); // nanti /kegiatan/{slug}
+Route::view('/kegiatan/detail', 'public.kegiatan-detail')->name('public.kegiatan_detail');
+// Ganti dengan controller, mis. fn (int $id) => view('public.kegiatan-detail', ['kegiatan' => Kegiatan::with('album.foto')->findOrFail($id)])
+Route::get('/kegiatan/{id}', fn (int $id) => abort(404))->whereNumber('id')->name('public.kegiatan_lihat');
 // Formulir layanan publik (data: config/formulir.php)
 Route::view('/formulir', 'public.formulir')->name('public.formulir');
 Route::get('/formulir/{slug}', fn (string $slug) => view('public.formulir-isi', [

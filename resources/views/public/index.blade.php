@@ -24,30 +24,25 @@
         ];
     }
 
-    $peminatan = [
-        ['KK-01', 'AI &amp; Sains Data', 'Machine learning, NLP, computer vision, analitik big data.', 'Lab: [Lab AI]'],
-        ['KK-02', 'Rekayasa Perangkat Lunak', 'Arsitektur software, DevOps, pengujian, pengembangan web &amp; mobile.', 'Lab: [Lab RPL]'],
-        ['KK-03', 'Jaringan &amp; Keamanan', 'Keamanan sistem, forensik digital, cloud, dan jaringan.', 'Lab: [Lab Jarkom]'],
-        ['KK-04', 'Sistem Cerdas &amp; IoT', 'Embedded system, robotika, dan Internet of Things.', 'Lab: [Lab IoT]'],
-    ];
-    $dosen = [
-        ['D1', 'Lektor Kepala', 'AI &amp; Sains Data'],
-        ['D2', 'Lektor', 'Rekayasa Perangkat Lunak'],
-        ['D3', 'Lektor', 'Jaringan &amp; Keamanan'],
-        ['D4', 'Asisten Ahli', 'Sistem Cerdas &amp; IoT'],
-    ];
-    $berita = [
-        ['Prestasi', '[Mahasiswa juara kompetisi nasional]'],
-        ['Kegiatan', '[Kuliah tamu bersama praktisi]'],
-        ['Akreditasi', '[Visitasi akreditasi prodi]'],
-    ];
-    $pengumuman = [
-        ['KRS', 'Batas pengisian KRS semester [Ganjil/Genap]'],
-        ['SIDANG', 'Jadwal sidang skripsi periode [bulan]'],
-        ['BEASISWA', 'Pendaftaran beasiswa [nama beasiswa]'],
-        ['UJIAN', 'Jadwal UAS dan ketentuan ujian'],
-        ['MBKM', 'Program magang bersertifikat batch [x]'],
-    ];
+    // Data dari database — dikirim controller (selama belum ada, tampil "kosong"):
+    //   $statistik         : ['akreditasi' => 'Unggul', 'dosen' => 20, 'doktor' => 5, 'mahasiswa' => 400, 'tracer' => 85]
+    //   $kelompokKeahlian  : kelompok_keahlian (kode, nama, deskripsi, lab)
+    //   $profil            : profil_prodi (visi)
+    //   $dosen             : dosen (tampil_publik) — 4 pertama ditampilkan
+    //   $penelitianTerbaru, $publikasiTerbaru, $pkmTerbaru : satu baris terbaru masing-masing (boleh null)
+    //   $berita            : berita berstatus terbit (judul, slug, gambar, terbit_pada) — 3 terbaru
+    //   $pengumuman        : pengumuman berstatus terbit (judul, lampiran, terbit_pada) — 5 terbaru
+    $stat = $statistik ?? [];
+    $kelompokKeahlian = collect($kelompokKeahlian ?? []);
+    $profil = $profil ?? null;
+    $dosen = collect($dosen ?? [])->take(4);
+    $berita = collect($berita ?? [])->take(3);
+    $pengumuman = collect($pengumuman ?? [])->take(5);
+    $risetTerbaru = array_filter([
+        ($penelitianTerbaru ?? null) ? ['Penelitian · '.\App\Support\Fmt::tahun($penelitianTerbaru->mulai), $penelitianTerbaru->judul] : null,
+        ($publikasiTerbaru ?? null) ? [trim(($publikasiTerbaru->jenis ?? 'Publikasi').' · '.($publikasiTerbaru->indeks ?? $publikasiTerbaru->tahun)), $publikasiTerbaru->judul] : null,
+        ($pkmTerbaru ?? null) ? ['Pengabdian · '.\App\Support\Fmt::tahun($pkmTerbaru->tanggal), $pkmTerbaru->judul] : null,
+    ]);
 @endphp
 
 {{-- ================= HERO + CAROUSEL ================= --}}
@@ -98,10 +93,10 @@
 {{-- ================= STATISTIK ================= --}}
 <section class="bd-stats" aria-label="Angka program studi"><div class="container">
     <div class="grid-4">
-        <div class="bd-stat"><div class="n">[Unggul]</div><div class="l">Peringkat akreditasi BAN-PT / LAM INFOKOM</div></div>
-        <div class="bd-stat"><div class="n">[xx]</div><div class="l">Dosen tetap, [x] bergelar doktor</div></div>
-        <div class="bd-stat"><div class="n">[xxx]</div><div class="l">Mahasiswa aktif</div></div>
-        <div class="bd-stat"><div class="n">[xx]%</div><div class="l">Lulusan bekerja ≤ 6 bulan (tracer study)</div></div>
+        <div class="bd-stat"><div class="n">{{ $stat['akreditasi'] ?? '–' }}</div><div class="l">Peringkat akreditasi BAN-PT / LAM INFOKOM</div></div>
+        <div class="bd-stat"><div class="n">{{ $stat['dosen'] ?? '–' }}</div><div class="l">Dosen tetap{{ isset($stat['doktor']) ? ', '.$stat['doktor'].' bergelar doktor' : '' }}</div></div>
+        <div class="bd-stat"><div class="n">{{ $stat['mahasiswa'] ?? '–' }}</div><div class="l">Mahasiswa aktif</div></div>
+        <div class="bd-stat"><div class="n">{{ isset($stat['tracer']) ? $stat['tracer'].'%' : '–' }}</div><div class="l">Lulusan bekerja ≤ 6 bulan (tracer study)</div></div>
     </div>
 </div></section>
 
@@ -124,17 +119,19 @@
 <section class="bd-section bd-pt0"><div class="container">
     <div class="bd-head"><div><h2>Bidang Peminatan</h2><p>Kelompok keahlian dan mata kuliah pilihan.</p></div><a class="bd-link" href="{{ route('public.kurikulum') }}">Struktur kurikulum &amp; RPS →</a></div>
     <div class="grid-4">
-        @foreach ($peminatan as $i => [$kode, $judul, $isi, $lab])
+        @forelse ($kelompokKeahlian as $kk)
         <article class="bd-card bd-kk">
-            <img src="{{ asset('assets/img/beranda/peminatan-'.($i + 1).'.png') }}" width="274" height="136" alt="" loading="lazy">
+            <img src="{{ asset('assets/img/beranda/peminatan-'.($loop->index % 4 + 1).'.png') }}" width="274" height="136" alt="" loading="lazy">
             <div class="body">
-                <span class="bd-code">{{ $kode }}</span>
-                <h3>{!! $judul !!}</h3>
-                <p>{!! $isi !!}</p>
-                <span class="bd-lab">{{ $lab }}</span>
+                <span class="bd-code">{{ $kk->kode }}</span>
+                <h3>{{ $kk->nama }}</h3>
+                @if ($kk->deskripsi)<p>{{ $kk->deskripsi }}</p>@endif
+                @if ($kk->lab)<span class="bd-lab">Lab: {{ $kk->lab }}</span>@endif
             </div>
         </article>
-        @endforeach
+        @empty
+        @include('partials.kosong', ['judul' => 'Belum ada bidang peminatan', 'pesan' => 'Kelompok keahlian akan tampil di sini setelah diisi melalui panel admin.', 'ikon' => 'dokumen'])
+        @endforelse
     </div>
 </div></section>
 
@@ -143,7 +140,7 @@
     <div class="bd-band-text">
         <span class="bd-eyebrow bd-eyebrow-gold">Visi · Misi · CPL</span>
         <h2>Profil Lulusan &amp; Capaian Pembelajaran</h2>
-        <p>Visi: [Tuliskan visi prodi sesuai dokumen resmi]. Profil lulusan dan CPL disusun mengacu pada KKNI level 6 dan rekomendasi APTIKOM.</p>
+        <p>@if ($profil?->visi)Visi: {{ $profil->visi }} @endif Profil lulusan dan CPL disusun mengacu pada KKNI level 6 dan rekomendasi APTIKOM.</p>
         <a class="bd-link bd-link-light" href="{{ route('public.profil') }}">Baca visi, misi &amp; tujuan lengkap →</a>
     </div>
     <div class="bd-glass-grid">
@@ -158,12 +155,14 @@
 <section class="bd-section"><div class="container">
     <div class="bd-head"><div><h2>Dosen &amp; Kepakaran</h2><p>Profil terhubung ke SINTA, Google Scholar, dan ORCID.</p></div><a class="bd-link" href="{{ route('public.dosen') }}">Semua dosen →</a></div>
     <div class="grid-4">
-        @foreach ($dosen as $i => [$kode, $jabatan, $bidang])
-        <a class="bd-card bd-dosen" href="{{ route('public.dosen_detail') }}">
-            <span class="bd-avatar">{{ $kode }}</span>
-            <span class="info"><strong>[Nama Dosen {{ $i + 1 }}, gelar]</strong><span class="jab">{{ $jabatan }}</span><span class="bid">{!! $bidang !!}</span></span>
+        @forelse ($dosen as $d)
+        <a class="bd-card bd-dosen" href="{{ route('public.dosen_profil', $d->id) }}">
+            <span class="bd-avatar">{{ \App\Support\Fmt::inisial($d->nama) }}</span>
+            <span class="info"><strong>{{ \App\Support\Fmt::namaDosen($d) }}</strong><span class="jab">{{ $d->jabatan_fungsional }}</span>@if ($d->bidang_keahlian)<span class="bid">{{ $d->bidang_keahlian }}</span>@endif</span>
         </a>
-        @endforeach
+        @empty
+        @include('partials.kosong', ['judul' => 'Belum ada data dosen', 'pesan' => 'Profil dosen akan tampil di sini setelah diisi melalui panel admin.', 'ikon' => 'orang'])
+        @endforelse
     </div>
 </div></section>
 
@@ -171,11 +170,12 @@
 <section class="bd-section bd-pt0"><div class="container bd-split">
     <div class="bd-card bd-panel">
         <h2>Penelitian &amp; Pengabdian</h2>
-        <ul class="bd-list">
-            <li><span class="bd-code bd-code-muted">Hibah · [Tahun]</span><strong>[Judul penelitian unggulan dosen dan mahasiswa]</strong></li>
-            <li><span class="bd-code bd-code-muted">Jurnal · SINTA [x]</span><strong>[Judul publikasi terbaru]</strong></li>
-            <li><span class="bd-code bd-code-muted">Pengabdian</span><strong>[Kegiatan pengabdian kepada masyarakat]</strong></li>
-        </ul>
+        @forelse ($risetTerbaru as [$label, $judul])@if ($loop->first)<ul class="bd-list">@endif
+            <li><span class="bd-code bd-code-muted">{{ $label }}</span><strong>{{ $judul }}</strong></li>
+        @if ($loop->last)</ul>@endif
+        @empty
+        @include('partials.kosong', ['judul' => 'Belum ada data riset', 'pesan' => 'Penelitian, publikasi, dan pengabdian terbaru akan tampil di sini.', 'ikon' => 'dokumen', 'kecil' => true])
+        @endforelse
         <a class="bd-link" href="{{ route('public.riset') }}">Semua penelitian →</a>
     </div>
     <div class="bd-card bd-panel">
@@ -193,25 +193,29 @@
     <div>
         <div class="bd-head bd-head-tight"><h2>Berita Prodi</h2><a class="bd-link" href="{{ route('public.kegiatan') }}">Semua berita →</a></div>
         <div class="bd-news">
-            @foreach ($berita as $i => [$tag, $judul])
+            @forelse ($berita as $b)
             <a class="bd-card bd-news-card" href="{{ route('public.kegiatan') }}">
-                <img src="{{ asset('assets/img/beranda/berita-'.($i + 1).'.png') }}" width="192" height="149" alt="[Foto kegiatan]" loading="lazy">
+                @if ($b->gambar)<img src="{{ asset('storage/'.$b->gambar) }}" width="192" height="149" alt="" loading="lazy">
+                @else<img src="{{ asset('assets/img/beranda/berita-'.($loop->index % 3 + 1).'.png') }}" width="192" height="149" alt="" loading="lazy">@endif
                 <span class="body">
-                    <span class="meta"><span class="bd-tag">{{ $tag }}</span><span>[Tanggal]</span></span>
-                    <strong>{{ $judul }}</strong>
+                    <span class="meta"><span>{{ \App\Support\Fmt::tanggal($b->terbit_pada) }}</span></span>
+                    <strong>{{ $b->judul }}</strong>
                     <span class="more">Baca selengkapnya →</span>
                 </span>
             </a>
-            @endforeach
+            @empty
+            @include('partials.kosong', ['judul' => 'Belum ada berita', 'ikon' => 'dokumen', 'kecil' => true])
+            @endforelse
         </div>
     </div>
     <div>
         <div class="bd-head bd-head-tight"><h2>Pengumuman</h2><a class="bd-link" href="#">Semua pengumuman →</a></div>
-        <ul class="bd-card bd-announce">
-            @foreach ($pengumuman as [$kat, $judul])
-            <li><a href="#"><span class="bd-badge">{{ $kat }}</span><span class="txt"><strong>{{ $judul }}</strong><span>[Tanggal]</span></span><span class="arr" aria-hidden="true">→</span></a></li>
-            @endforeach
-        </ul>
+        @forelse ($pengumuman as $p)@if ($loop->first)<ul class="bd-card bd-announce">@endif
+            <li><a href="{{ $p->lampiran ? asset('storage/'.$p->lampiran) : '#' }}"><span class="bd-badge">INFO</span><span class="txt"><strong>{{ $p->judul }}</strong><span>{{ \App\Support\Fmt::tanggal($p->terbit_pada) }}</span></span><span class="arr" aria-hidden="true">→</span></a></li>
+        @if ($loop->last)</ul>@endif
+        @empty
+        @include('partials.kosong', ['judul' => 'Belum ada pengumuman', 'ikon' => 'kalender', 'kecil' => true])
+        @endforelse
     </div>
 </div></section>
 

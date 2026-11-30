@@ -64,7 +64,7 @@ return [
         ['Profil', 'public.profil', []],
         ['Dosen', 'public.dosen', ['public.dosen_detail', 'public.dosen_profil']],
         ['Mahasiswa', 'public.mahasiswa', []],
-        ['Kegiatan', 'public.kegiatan', ['public.kegiatan_detail']],
+        ['Kegiatan', 'public.kegiatan', ['public.kegiatan_detail', 'public.kegiatan_lihat']],
         ['Riset', 'public.riset', []],
         ['Alumni', 'public.alumni', []],
     ],

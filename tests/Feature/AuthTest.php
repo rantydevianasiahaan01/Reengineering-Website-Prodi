@@ -80,10 +80,11 @@ class AuthTest extends TestCase
 
     public function test_halaman_publik_terbuka(): void
     {
-        foreach (['/', '/profil', '/dosen', '/dosen/detail', '/dosen/ranty-siahaan', '/mahasiswa', '/kegiatan', '/riset', '/alumni', '/kurikulum', '/pmb', '/kalender', '/layanan', '/kegiatan/detail', '/formulir', '/formulir/tracer-study', '/formulir/saran-pengaduan', '/login'] as $p) {
+        foreach (['/', '/profil', '/dosen', '/dosen/detail', '/mahasiswa', '/kegiatan', '/riset', '/alumni', '/kurikulum', '/pmb', '/kalender', '/layanan', '/kegiatan/detail', '/formulir', '/formulir/tracer-study', '/formulir/saran-pengaduan', '/login'] as $p) {
             $this->get($p)->assertOk();
         }
-        $this->get('/dosen/tidak-ada')->assertNotFound();
+        $this->get('/dosen/999')->assertNotFound();
+        $this->get('/kegiatan/999')->assertNotFound();
         $this->get('/formulir/tidak-ada')->assertNotFound();
     }
 

@@ -2,21 +2,46 @@
 @section('title', 'Kegiatan &amp; Agenda')
 @section('description', 'Agenda dan dokumentasi kegiatan Program Studi S1 Informatika')
 @section('content')
+@php
+    use App\Support\Fmt;
+    // Data dari database — dikirim controller (selama belum ada, tampil "kosong"):
+    //   $agenda   : kegiatan terbit yang akan datang (judul, kategori, mulai, selesai, lokasi_tautan, pembicara, buka_pendaftaran)
+    //   $kegiatan : kegiatan terbit yang sudah terlaksana (judul, kategori, mulai, jumlah_hadir, poster)
+    //   $foto     : foto galeri (file, alt_text)
+    $agenda = collect($agenda ?? [])->sortBy('mulai');
+    $kegiatan = collect($kegiatan ?? [])->sortByDesc('mulai');
+    $foto = collect($foto ?? []);
+    $slugKat = fn ($k) => \Illuminate\Support\Str::slug($k);
+@endphp
 <section class="page-hero">
 @include('partials.hero-art', ['art' => 'orang'])
 <div class="container">
 <div class="breadcrumb"><a href="{{ route('public.index') }}">Beranda</a> / Kegiatan</div>
 <h1>Kegiatan &amp; Agenda Prodi</h1>
 <p class="lead">Seminar, kuliah tamu, workshop, kompetisi, pengabdian, dan kegiatan akademik lainnya.</p>
-
 </div></section>
 <div class="container stack" style="gap:48px;padding-top:40px;padding-bottom:56px">
 <section><h2 style="font-size:26px;margin-bottom:18px">Agenda Mendatang</h2><div class="stack" style="gap:12px">
-<div class="card agenda"><div class="date-block"><b>[12]</b><span>[Nov]</span></div><div class="info"><span class="eyebrow" style="font-size:12px">Kuliah tamu</span><strong style="color:var(--ink);font-size:17px">[Judul kuliah tamu]</strong><span class="muted" style="font-size:14px">[09.00–11.00] · [Aula] · Pembicara: [Nama, instansi]</span></div><a class="btn btn-dark btn-sm" href="{{ route('public.formulir_isi', 'daftar-kegiatan') }}">Daftar</a></div><div class="card agenda"><div class="date-block"><b>[18]</b><span>[Nov]</span></div><div class="info"><span class="eyebrow" style="font-size:12px">Workshop</span><strong style="color:var(--ink);font-size:17px">[Judul workshop]</strong><span class="muted" style="font-size:14px">[13.00–16.00] · [Lab Komputer] · Pembicara: [Nama]</span></div><a class="btn btn-dark btn-sm" href="{{ route('public.formulir_isi', 'daftar-kegiatan') }}">Daftar</a></div><div class="card agenda"><div class="date-block"><b>[25]</b><span>[Nov]</span></div><div class="info"><span class="eyebrow" style="font-size:12px">Seminar</span><strong style="color:var(--ink);font-size:17px">[Seminar hasil penelitian dosen]</strong><span class="muted" style="font-size:14px">[08.00–12.00] · [Daring / Zoom] · Pembicara: [Nama]</span></div><a class="btn btn-dark btn-sm" href="{{ route('public.formulir_isi', 'daftar-kegiatan') }}">Daftar</a></div><div class="card agenda"><div class="date-block"><b>[02]</b><span>[Des]</span></div><div class="info"><span class="eyebrow" style="font-size:12px">Akademik</span><strong style="color:var(--ink);font-size:17px">[Seminar proposal skripsi periode x]</strong><span class="muted" style="font-size:14px">[08.00–15.00] · [Ruang sidang] · Pembicara: —</span></div><a class="btn btn-dark btn-sm" href="{{ route('public.formulir_isi', 'daftar-kegiatan') }}">Daftar</a></div>
+@forelse ($agenda as $a)
+<div class="card agenda"><div class="date-block"><b>{{ Fmt::tanggal($a->mulai, 'd') }}</b><span>{{ Fmt::tanggal($a->mulai, 'M') }}</span></div><div class="info"><span class="eyebrow" style="font-size:12px">{{ $a->kategori }}</span><strong style="color:var(--ink);font-size:17px">{{ $a->judul }}</strong><span class="muted" style="font-size:14px">{{ collect([Fmt::tanggal($a->mulai, 'H.i').($a->selesai ? '–'.Fmt::tanggal($a->selesai, 'H.i') : ''), $a->lokasi_tautan, $a->pembicara ? 'Pembicara: '.$a->pembicara : null])->filter()->implode(' · ') }}</span></div>@if ($a->buka_pendaftaran)<a class="btn btn-dark btn-sm" href="{{ route('public.formulir_isi', 'daftar-kegiatan') }}">Daftar</a>@endif</div>
+@empty
+@include('partials.kosong', ['judul' => 'Belum ada agenda mendatang', 'ikon' => 'kalender', 'kecil' => true])
+@endforelse
 </div></section>
-<section><div class="row-between section-head"><h2 style="font-size:26px">Kegiatan Terlaksana</h2><div class="chips" role="group" aria-label="Filter kategori kegiatan" data-filter="cat"><button class="chip" type="button" data-value="semua" aria-pressed="true">Semua</button><button class="chip" type="button" data-value="kuliah" aria-pressed="false">Kuliah Tamu</button><button class="chip" type="button" data-value="workshop" aria-pressed="false">Workshop</button><button class="chip" type="button" data-value="seminar" aria-pressed="false">Seminar</button><button class="chip" type="button" data-value="pkm" aria-pressed="false">Pengabdian</button><button class="chip" type="button" data-value="lomba" aria-pressed="false">Kompetisi</button><button class="chip" type="button" data-value="akademik" aria-pressed="false">Akademik</button></div></div>
-<div class="grid-auto" data-filter-items="cat"><a class="card card-media card-link" href="{{ route('public.kegiatan_detail') }}" data-cat="kuliah"><span class="ph" style="min-height:150px">[Foto dokumentasi]</span><span class="body"><span class="eyebrow" style="font-size:12px">Kuliah Tamu</span><strong style="color:var(--ink)">[Kuliah tamu: AI di industri perbankan]</strong><span class="muted" style="font-size:13px">[Tanggal] · [xx] peserta</span></span></a><a class="card card-media card-link" href="{{ route('public.kegiatan_detail') }}" data-cat="workshop"><span class="ph" style="min-height:150px">[Foto dokumentasi]</span><span class="body"><span class="eyebrow" style="font-size:12px">Workshop</span><strong style="color:var(--ink)">[Workshop DevOps &amp; CI/CD]</strong><span class="muted" style="font-size:13px">[Tanggal] · [xx] peserta</span></span></a><a class="card card-media card-link" href="{{ route('public.kegiatan_detail') }}" data-cat="seminar"><span class="ph" style="min-height:150px">[Foto dokumentasi]</span><span class="body"><span class="eyebrow" style="font-size:12px">Seminar</span><strong style="color:var(--ink)">[Seminar nasional informatika]</strong><span class="muted" style="font-size:13px">[Tanggal] · [xx] peserta</span></span></a><a class="card card-media card-link" href="{{ route('public.kegiatan_detail') }}" data-cat="pkm"><span class="ph" style="min-height:150px">[Foto dokumentasi]</span><span class="body"><span class="eyebrow" style="font-size:12px">Pengabdian</span><strong style="color:var(--ink)">[Pelatihan TIK untuk guru SMA]</strong><span class="muted" style="font-size:13px">[Tanggal] · [xx] peserta</span></span></a><a class="card card-media card-link" href="{{ route('public.kegiatan_detail') }}" data-cat="lomba"><span class="ph" style="min-height:150px">[Foto dokumentasi]</span><span class="body"><span class="eyebrow" style="font-size:12px">Kompetisi</span><strong style="color:var(--ink)">[Lomba coding antar-SMA]</strong><span class="muted" style="font-size:13px">[Tanggal] · [xx] peserta</span></span></a><a class="card card-media card-link" href="{{ route('public.kegiatan_detail') }}" data-cat="akademik"><span class="ph" style="min-height:150px">[Foto dokumentasi]</span><span class="body"><span class="eyebrow" style="font-size:12px">Akademik</span><strong style="color:var(--ink)">[Yudisium &amp; pelepasan lulusan]</strong><span class="muted" style="font-size:13px">[Tanggal] · [xx] peserta</span></span></a></div></section>
+<section><div class="row-between section-head"><h2 style="font-size:26px">Kegiatan Terlaksana</h2>
+@if ($kegiatan->isNotEmpty())<div class="chips" role="group" aria-label="Filter kategori kegiatan" data-filter="cat"><button class="chip" type="button" data-value="semua" aria-pressed="true">Semua</button>@foreach ($kegiatan->pluck('kategori')->unique() as $k)<button class="chip" type="button" data-value="{{ $slugKat($k) }}" aria-pressed="false">{{ $k }}</button>@endforeach</div>@endif
+</div>
+<div class="grid-auto" data-filter-items="cat">
+@forelse ($kegiatan as $k)
+<a class="card card-media card-link" href="{{ route('public.kegiatan_lihat', $k->id) }}" data-cat="{{ $slugKat($k->kategori) }}">@if ($k->poster)<img src="{{ asset('storage/'.$k->poster) }}" alt="" loading="lazy" style="width:100%;height:150px;object-fit:cover">@else<span class="ph" style="min-height:150px">[Foto dokumentasi]</span>@endif<span class="body"><span class="eyebrow" style="font-size:12px">{{ $k->kategori }}</span><strong style="color:var(--ink)">{{ $k->judul }}</strong><span class="muted" style="font-size:13px">{{ Fmt::tanggal($k->mulai) }}@if ($k->jumlah_hadir) · {{ $k->jumlah_hadir }} peserta @endif</span></span></a>
+@empty
+@include('partials.kosong', ['judul' => 'Belum ada kegiatan', 'pesan' => 'Kegiatan yang sudah terlaksana akan tampil di sini setelah diisi melalui panel admin.', 'ikon' => 'kalender'])
+@endforelse
+</div></section>
 <section><h2 style="font-size:26px;margin-bottom:18px">Galeri Dokumentasi</h2>
-<div class="grid-auto-sm"><span class="ph" style="aspect-ratio:4/3;min-height:0;border-radius:8px;background:#DDE5F0;color:var(--text)">[Foto 1]</span><span class="ph" style="aspect-ratio:4/3;min-height:0;border-radius:8px;background:#DDE5F0;color:var(--text)">[Foto 2]</span><span class="ph" style="aspect-ratio:4/3;min-height:0;border-radius:8px;background:#DDE5F0;color:var(--text)">[Foto 3]</span><span class="ph" style="aspect-ratio:4/3;min-height:0;border-radius:8px;background:#DDE5F0;color:var(--text)">[Foto 4]</span><span class="ph" style="aspect-ratio:4/3;min-height:0;border-radius:8px;background:#DDE5F0;color:var(--text)">[Foto 5]</span><span class="ph" style="aspect-ratio:4/3;min-height:0;border-radius:8px;background:#DDE5F0;color:var(--text)">[Foto 6]</span><span class="ph" style="aspect-ratio:4/3;min-height:0;border-radius:8px;background:#DDE5F0;color:var(--text)">[Foto 7]</span><span class="ph" style="aspect-ratio:4/3;min-height:0;border-radius:8px;background:#DDE5F0;color:var(--text)">[Foto 8]</span></div></section>
+<div class="grid-auto-sm">
+@forelse ($foto as $f)<img src="{{ asset('storage/'.$f->file) }}" alt="{{ $f->alt_text }}" loading="lazy" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px">
+@empty @include('partials.kosong', ['judul' => 'Belum ada foto dokumentasi', 'ikon' => 'inbox', 'kecil' => true]) @endforelse
+</div></section>
 </div>
 @endsection
