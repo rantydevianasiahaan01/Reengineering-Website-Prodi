@@ -1,16 +1,19 @@
 <?php
 
+use App\Http\Controllers\Admin\DosenController;
+use App\Http\Controllers\Admin\HalamanController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\PublikController;
 use Illuminate\Support\Facades\Route;
 
 /* ---------- Publik ---------- */
 Route::view('/', 'public.index')->name('public.index');
 Route::view('/profil', 'public.profil')->name('public.profil');
-Route::view('/dosen', 'public.dosen')->name('public.dosen');
+Route::get('/dosen', [PublikController::class, 'dosen'])->name('public.dosen');
 // Halaman profil dosen. Tanpa data, tampil "Profil dosen belum tersedia".
 Route::view('/dosen/detail', 'public.dosen-detail')->name('public.dosen_detail');
-// PB-07: ganti dengan controller, mis. fn (int $id) => view('public.dosen-detail', ['dosen' => Dosen::with([...])->findOrFail($id)])
-Route::get('/dosen/{id}', fn (int $id) => abort(404))->whereNumber('id')->name('public.dosen_profil');
+// PB-07: profil dosen dari database (404 bila tidak ada / tidak tampil publik)
+Route::get('/dosen/{id}', [PublikController::class, 'dosenProfil'])->whereNumber('id')->name('public.dosen_profil');
 Route::view('/mahasiswa', 'public.mahasiswa')->name('public.mahasiswa');
 Route::view('/kegiatan', 'public.kegiatan')->name('public.kegiatan');
 Route::view('/riset', 'public.riset')->name('public.riset');
@@ -38,13 +41,15 @@ Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')-
 
 /* ---------- Admin (PB-04): 'auth' lalu 'access' untuk SELURUH grup ---------- */
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(function () {
-    Route::view('/', 'admin.dashboard')->name('dashboard');
-    Route::view('/profil', 'admin.profil')->name('profil');
-    Route::view('/dosen', 'admin.dosen')->name('dosen');
-    Route::view('/mahasiswa', 'admin.mahasiswa')->name('mahasiswa');
-    Route::view('/riset', 'admin.riset')->name('riset');
-    Route::view('/kegiatan', 'admin.kegiatan')->name('kegiatan');
-    Route::view('/alumni', 'admin.alumni')->name('alumni');
+    // Semua halaman membaca data dari database (App\Http\Controllers\Admin\HalamanController)
+    Route::get('/', [HalamanController::class, 'dashboard'])->name('dashboard');
+    Route::get('/profil', [HalamanController::class, 'profil'])->name('profil');
+    Route::get('/dosen', [HalamanController::class, 'dosen'])->name('dosen');
+    Route::post('/dosen', [DosenController::class, 'simpan'])->name('dosen.simpan');
+    Route::get('/mahasiswa', [HalamanController::class, 'mahasiswa'])->name('mahasiswa');
+    Route::get('/riset', [HalamanController::class, 'riset'])->name('riset');
+    Route::get('/kegiatan', [HalamanController::class, 'kegiatan'])->name('kegiatan');
+    Route::get('/alumni', [HalamanController::class, 'alumni'])->name('alumni');
     Route::get('/segera/{slug}', fn (string $slug) => view('admin.segera', [
         'judul' => config('prodi.segera')[$slug]['label'],
     ]))->name('segera');

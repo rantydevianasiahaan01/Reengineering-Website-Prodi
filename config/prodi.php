@@ -5,8 +5,11 @@
  * Tambah halaman admin baru = 1 baris di 'access' + 1 baris di 'admin_menu'.
  */
 
-$SUPER = 'super_admin';
-$ADMIN = 'admin_prodi';
+// Kode peran = kolom roles.kode di database (seed V2__trigger_view_seed.sql).
+// Skema hanya punya satu peran admin ('admin' = "Mengelola seluruh data"),
+// jadi Super Admin dan Admin Prodi sama-sama memakai kode 'admin'.
+$SUPER = 'admin';
+$ADMIN = 'admin';
 $DOSEN = 'dosen';
 $EDITOR = 'editor';
 
@@ -21,10 +24,11 @@ $segera = [
 
 return [
     'roles' => [
-        $SUPER  => 'Super Admin',
-        $ADMIN  => 'Admin Prodi',
-        $DOSEN  => 'Dosen',
-        $EDITOR => 'Editor Berita',
+        'admin'     => 'Admin Prodi',
+        'dosen'     => 'Dosen',
+        'editor'    => 'Editor',
+        'reviewer'  => 'Reviewer',
+        'mahasiswa' => 'Mahasiswa',
     ],
 
     // route admin => peran yang boleh. Route yang TIDAK terdaftar ditolak (deny by default).
@@ -32,6 +36,7 @@ return [
         'admin.dashboard' => [$SUPER, $ADMIN, $DOSEN, $EDITOR],
         'admin.profil'    => [$SUPER, $ADMIN],
         'admin.dosen'     => [$SUPER, $ADMIN, $DOSEN],
+        'admin.dosen.simpan' => [$SUPER, $ADMIN],   // tambah/ubah dosen: hanya admin
         'admin.mahasiswa' => [$SUPER, $ADMIN],
         'admin.riset'     => [$SUPER, $ADMIN, $DOSEN],
         'admin.kegiatan'  => [$SUPER, $ADMIN, $EDITOR],

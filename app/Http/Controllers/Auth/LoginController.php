@@ -33,8 +33,11 @@ class LoginController extends Controller
             return $this->gagal($request, "Terlalu banyak percobaan gagal. Coba lagi dalam {$menit} menit.");
         }
 
-        // 'aktif' => 1 : akun nonaktif tidak bisa masuk. Pesan error sengaja generik.
-        if (!Auth::attempt(['email' => $data['email'], 'password' => $data['password'], 'aktif' => 1], $request->boolean('ingat'))) {
+        // 'aktif' => true : akun nonaktif tidak bisa masuk. Pesan error sengaja generik.
+        // Kunci 'password' tetap 'password' (aturan Laravel); kolomnya diarahkan ke
+        // password_hash oleh User::$authPasswordName.
+        $kredensial = ['email' => Str::lower($data['email']), 'password' => $data['password'], 'aktif' => true];
+        if (!Auth::attempt($kredensial, $request->boolean('ingat'))) {
             RateLimiter::hit($key, config('prodi.login_lock_minutes') * 60);
             return $this->gagal($request, 'Email atau kata sandi salah.');
         }
@@ -42,8 +45,8 @@ class LoginController extends Controller
         RateLimiter::clear($key);
         $request->session()->regenerate();            // cegah session fixation
         $user = Auth::user();
-        $user->forceFill(['last_login_at' => now()])->save();
-        ActivityLog::record($user->id, 'login', 'auth', $user->id);
+        $user->forceFill(['terakhir_login' => now()])->save();
+        ActivityLog::record($user->id, 'login', 'users', $user->id, 'Login berhasil');
 
         $next = $this->safeNext($request->input('next'));
         return redirect()->to($next ?? route('admin.dashboard'));
@@ -51,7 +54,7 @@ class LoginController extends Controller
 
     public function destroy(Request $request)
     {
-        ActivityLog::record(Auth::id(), 'logout', 'auth', Auth::id());
+        ActivityLog::record(Auth::id(), 'logout', 'users', Auth::id(), 'Logout');
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
