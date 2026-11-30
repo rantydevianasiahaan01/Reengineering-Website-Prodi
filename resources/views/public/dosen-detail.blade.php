@@ -17,7 +17,8 @@
 <div role="tabpanel" id="dosen-p-bio" aria-labelledby="dosen-t-bio" class="stack">
 <div class="card"><h2 style="font-size:22px">Ringkasan</h2><p style="font-size:16px;line-height:1.7">{{ $d['ringkasan'] }}</p>
 @if ($d['minat_riset'])<p style="font-size:16px;line-height:1.7"><strong style="color:var(--ink)">Minat riset:</strong> <span class="muted">{{ $d['minat_riset'] }}</span></p>@endif</div>
-<div class="card"><h2 style="font-size:22px">Riwayat Pendidikan</h2><ul class="list-plain">@foreach ($d['pendidikan'] as [$jenjang, $prodi, $ket])<li><div class="dsn-edu"><strong>{{ $jenjang }}</strong><span><strong style="color:var(--ink)">{{ $prodi }}</strong><br>{{ $ket }}</span></div></li>@endforeach</ul></div>
+<div class="card"><h2 style="font-size:22px">Riwayat Pendidikan</h2>@forelse ($d['pendidikan'] as [$jenjang, $prodi, $ket])@if ($loop->first)<ul class="list-plain">@endif<li><div class="dsn-edu"><strong>{{ $jenjang }}</strong><span><strong style="color:var(--ink)">{{ $prodi }}</strong><br>{{ $ket }}</span></div></li>@if ($loop->last)</ul>@endif
+@empty @include('partials.kosong', ['judul' => 'Riwayat pendidikan belum diisi', 'pesan' => 'Data pendidikan dosen akan tampil di sini.', 'ikon' => 'dokumen', 'kecil' => true]) @endforelse</div>
 <div class="card"><h2 style="font-size:22px">{{ $d['jabatan_judul'] }}</h2>
 @if ($d['jabatan'])<ul class="list-plain">@foreach ($d['jabatan'] as [$jab, $ket])<li><strong style="color:var(--ink)">{{ $jab }}</strong><br><span class="muted" style="font-size:15px">{{ $ket }}</span></li>@endforeach</ul>
 @else<p>{{ $d['jabatan_teks'] }}</p>@endif</div>

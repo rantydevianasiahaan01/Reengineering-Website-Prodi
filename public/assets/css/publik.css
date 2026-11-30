@@ -227,6 +227,21 @@ body.publik {
 .publik .login-card .btn-solid { min-height: 50px; font-size: 16px; }
 .publik .check input { accent-color: #0575C4; }
 
+/* ---------- Tampilan kosong (partials/kosong) ---------- */
+.kosong { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 44px 24px; background: #fff; border: 1.5px dashed var(--line-strong, #CDD5E1); border-radius: var(--radius, 14px); }
+.kosong strong { font-size: 18px; color: var(--ink); }
+.kosong .muted { font-size: 15px; max-width: 420px; line-height: 1.55; }
+.kosong .btn { margin-top: 8px; }
+.kosong-ikon { width: 56px; height: 56px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #E4ECFA; color: var(--accent, #0575C4); margin-bottom: 4px; }
+.kosong-ikon svg { width: 26px; height: 26px; }
+.kosong-kecil { padding: 20px 16px; border-width: 1px; gap: 4px; }
+.kosong-kecil .kosong-ikon { width: 40px; height: 40px; }
+.kosong-kecil .kosong-ikon svg { width: 20px; height: 20px; }
+.kosong-kecil strong { font-size: 16px; }
+.kosong-kecil .muted { font-size: 14px; }
+.kosong-baris td { padding: 16px !important; }
+.kosong-baris .kosong { border: none; padding: 24px 16px; }
+
 /* ---------- Responsif kecil ---------- */
 @media (max-width: 599px) {
   .publik .page-hero { padding: 40px 0; }

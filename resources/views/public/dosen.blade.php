@@ -17,13 +17,15 @@
 </div>
 <div class="chips" role="group" aria-label="Filter kelompok keahlian" data-filter="kk"><button class="chip" type="button" data-value="semua" aria-pressed="true">Semua</button><button class="chip" type="button" data-value="ai" aria-pressed="false">AI &amp; Sains Data</button><button class="chip" type="button" data-value="rpl" aria-pressed="false">Rekayasa Perangkat Lunak</button><button class="chip" type="button" data-value="jarkom" aria-pressed="false">Jaringan &amp; Keamanan</button><button class="chip" type="button" data-value="iot" aria-pressed="false">Sistem Cerdas &amp; IoT</button></div>
 <div class="grid-4" id="daftar-dosen" data-filter-items="kk">
-@foreach (config('dosen.daftar') as [$slug, $inisial, $kk, $kkLabel, $nama, $jabatan, $id, $keahlian])
+@forelse (config('dosen.daftar') as [$slug, $inisial, $kk, $kkLabel, $nama, $jabatan, $id, $keahlian])
 <a class="card card-media card-link dsn-card" href="{{ $slug ? route('public.dosen_profil', $slug) : route('public.dosen_detail') }}" data-cat="{{ $kk }}">
 <span class="dsn-foto" aria-hidden="true"><b>{{ $inisial }}</b></span>
 <span class="body"><span class="eyebrow">{{ $kkLabel }}</span><strong style="color:var(--ink)">{{ $nama }}</strong>
 <span class="muted" style="font-size:15px">{{ $jabatan }}</span><span style="font-size:14px">{{ $id }}</span><span style="font-size:14px">Keahlian: {{ $keahlian }}</span>
 <span class="more">Lihat profil →</span></span></a>
-@endforeach
+@empty
+@include('partials.kosong', ['judul' => 'Belum ada data dosen', 'pesan' => 'Daftar dosen akan tampil di sini setelah diisi melalui panel admin.', 'ikon' => 'orang'])
+@endforelse
 </div>
 <h2 style="font-size:24px;margin-top:24px">Tenaga Kependidikan &amp; Laboran</h2>
 <div class="grid-4"><div class="card" style="gap:2px"><strong style="color:var(--ink)">[Nama Tendik]</strong><span class="muted" style="font-size:14px">Administrasi Akademik</span></div><div class="card" style="gap:2px"><strong style="color:var(--ink)">[Nama Tendik]</strong><span class="muted" style="font-size:14px">Administrasi Keuangan</span></div><div class="card" style="gap:2px"><strong style="color:var(--ink)">[Nama Laboran]</strong><span class="muted" style="font-size:14px">Laboran Lab Pemrograman</span></div><div class="card" style="gap:2px"><strong style="color:var(--ink)">[Nama Laboran]</strong><span class="muted" style="font-size:14px">Laboran Lab Jaringan</span></div></div>
