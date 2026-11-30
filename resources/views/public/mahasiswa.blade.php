@@ -2,7 +2,9 @@
 @section('title', 'Mahasiswa')
 @section('description', 'Statistik, prestasi, dan karya mahasiswa Informatika')
 @section('content')
-<section class="page-hero"><div class="container">
+<section class="page-hero">
+@include('partials.hero-art', ['art' => 'orang'])
+<div class="container">
 <div class="breadcrumb"><a href="{{ route('public.index') }}">Beranda</a> / Mahasiswa</div>
 <h1>Mahasiswa Informatika</h1>
 <p class="lead">Statistik mahasiswa, prestasi, karya, dan wadah pengembangan diri. Data pribadi seperti IPK per mahasiswa hanya tersedia di SIAKAD.</p>

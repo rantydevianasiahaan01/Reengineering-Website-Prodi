@@ -2,7 +2,9 @@
 @section('title', 'Kegiatan &amp; Agenda')
 @section('description', 'Agenda dan dokumentasi kegiatan Program Studi S1 Informatika')
 @section('content')
-<section class="page-hero"><div class="container">
+<section class="page-hero">
+@include('partials.hero-art', ['art' => 'orang'])
+<div class="container">
 <div class="breadcrumb"><a href="{{ route('public.index') }}">Beranda</a> / Kegiatan</div>
 <h1>Kegiatan &amp; Agenda Prodi</h1>
 <p class="lead">Seminar, kuliah tamu, workshop, kompetisi, pengabdian, dan kegiatan akademik lainnya.</p>

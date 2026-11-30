@@ -7,11 +7,18 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'public.index')->name('public.index');
 Route::view('/profil', 'public.profil')->name('public.profil');
 Route::view('/dosen', 'public.dosen')->name('public.dosen');
-Route::view('/dosen/detail', 'public.dosen-detail')->name('public.dosen_detail'); // PB-07: jadi /dosen/{id}
+// Halaman contoh/template profil dosen (data: config/dosen.php)
+Route::get('/dosen/detail', fn () => view('public.dosen-detail', ['d' => config('dosen.contoh')]))->name('public.dosen_detail');
+// Profil dosen per slug, mis. /dosen/ranty-siahaan (PB-07: nanti dari tabel dosen)
+Route::get('/dosen/{slug}', fn (string $slug) => view('public.dosen-detail', [
+    'd' => array_replace(config('dosen.contoh'), config("dosen.profil.{$slug}") ?? abort(404)),
+]))->where('slug', '[a-z0-9-]+')->name('public.dosen_profil');
 Route::view('/mahasiswa', 'public.mahasiswa')->name('public.mahasiswa');
 Route::view('/kegiatan', 'public.kegiatan')->name('public.kegiatan');
 Route::view('/riset', 'public.riset')->name('public.riset');
 Route::view('/alumni', 'public.alumni')->name('public.alumni');
+Route::view('/kurikulum', 'public.kurikulum')->name('public.kurikulum');
+Route::view('/pmb', 'public.pmb')->name('public.pmb');
 
 /* ---------- Auth ---------- */
 Route::middleware('guest')->group(function () {

@@ -62,7 +62,7 @@ return [
     'public_menu' => [
         ['Beranda', 'public.index', []],
         ['Profil', 'public.profil', []],
-        ['Dosen', 'public.dosen', ['public.dosen_detail']],
+        ['Dosen', 'public.dosen', ['public.dosen_detail', 'public.dosen_profil']],
         ['Mahasiswa', 'public.mahasiswa', []],
         ['Kegiatan', 'public.kegiatan', []],
         ['Riset', 'public.riset', []],
@@ -76,7 +76,7 @@ return [
 
     // Identitas situs (nanti dipindah ke tabel pengaturan_situs)
     'site' => [
-        'universitas' => '[Nama Universitas]',
+        'universitas' => 'Institut Teknologi Del',
         'fakultas'    => '[Nama Fakultas]',
         'prodi'       => 'S1 Informatika',
         'alamat'      => '[Alamat gedung prodi]',

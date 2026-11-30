@@ -2,10 +2,12 @@
 @section('title', 'Profil &amp; Visi Misi')
 @section('description', 'Sejarah, visi, misi, tujuan, struktur organisasi, dan akreditasi prodi')
 @section('content')
-<section class="page-hero"><div class="container">
+<section class="page-hero">
+@include('partials.hero-art', ['art' => 'dokumen'])
+<div class="container">
 <div class="breadcrumb"><a href="{{ route('public.index') }}">Beranda</a> / Profil</div>
 <h1>Profil Program Studi</h1>
-<p class="lead">Identitas, arah pengembangan, dan tata kelola Program Studi S1 Informatika [Nama Universitas].</p>
+<p class="lead">Identitas, arah pengembangan, dan tata kelola Program Studi S1 Informatika {{ $site['universitas'] }}.</p>
 <nav class="anchor-nav" aria-label="Bagian halaman"><a href="#sejarah">Sejarah</a><a href="#vmts">Visi &amp; Misi</a><a href="#tujuan">Tujuan &amp; Sasaran</a><a href="#struktur">Struktur Organisasi</a><a href="#akreditasi">Akreditasi</a></nav>
 </div></section>
 <div class="container stack" style="gap:48px;padding-top:40px;padding-bottom:56px">

@@ -2,7 +2,9 @@
 @section('title', 'Alumni')
 @section('description', 'Tracer study, kegiatan alumni, dan lowongan kerja')
 @section('content')
-<section class="page-hero"><div class="container">
+<section class="page-hero">
+@include('partials.hero-art', ['art' => 'alumni'])
+<div class="container">
 <div class="breadcrumb"><a href="{{ route('public.index') }}">Beranda</a> / Alumni</div>
 <h1>Alumni Informatika</h1>
 <p class="lead">Jejak lulusan, kegiatan ikatan alumni, peluang karier, dan hasil tracer study.</p>

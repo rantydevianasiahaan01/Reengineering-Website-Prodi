@@ -2,7 +2,9 @@
 @section('title', 'Riset Dosen')
 @section('description', 'Roadmap, penelitian, publikasi, dan HKI dosen Informatika')
 @section('content')
-<section class="page-hero"><div class="container">
+<section class="page-hero">
+@include('partials.hero-art', ['art' => 'riset'])
+<div class="container">
 <div class="breadcrumb"><a href="{{ route('public.index') }}">Beranda</a> / Riset</div>
 <h1>Penelitian &amp; Publikasi Dosen</h1>
 <p class="lead">Roadmap, hibah, publikasi ilmiah, dan kekayaan intelektual dari sivitas Informatika.</p>
