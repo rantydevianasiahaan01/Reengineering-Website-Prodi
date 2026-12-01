@@ -252,3 +252,7 @@ body.publik {
 /* Foto dosen asli (jika ada) menutupi siluet placeholder */
 .dsn-foto img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; }
 .dsn-foto b { z-index: 2; }
+
+/* PB-06: chip filter berbentuk tautan (diproses server) */
+.publik a.chip { text-decoration: none; }
+.publik .chip[aria-current="true"] { background: var(--grad); border-color: transparent; color: #fff; }

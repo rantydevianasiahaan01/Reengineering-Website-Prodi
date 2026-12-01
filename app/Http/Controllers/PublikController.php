@@ -44,8 +44,14 @@ class PublikController extends Controller
     }
 
     /* ------------------------------------------------------------------ */
-    public function dosen()
+    public function dosen(\Illuminate\Http\Request $request)
     {
+        // PB-06: kata kunci (nama/NIDN/bidang keahlian), kelompok keahlian (kode), jabatan fungsional
+        $filter = [
+            'q' => trim(mb_substr((string) $request->query('q', ''), 0, 100)),
+            'kk' => strtolower(trim((string) $request->query('kk', ''))),
+            'jafung' => trim((string) $request->query('jafung', '')),
+        ];
         $struktural = $this->strukturalDosen();
         $pendidikan = $this->q('SELECT dosen_id, jenjang FROM riwayat_pendidikan_dosen')->groupBy('dosen_id');
 
@@ -75,7 +81,19 @@ class PublikController extends Controller
         $kelompokKeahlian = $this->q('SELECT id, kode, nama FROM kelompok_keahlian ORDER BY nama');
         $tendik = $this->q('SELECT nama, jabatan AS tugas FROM tendik WHERE aktif ORDER BY urutan, nama');
 
-        return view('public.dosen', compact('dosen', 'kelompokKeahlian', 'tendik'));
+        $semua = $dosen;
+        $cari = mb_strtolower($filter['q']);
+        $dosen = $semua->filter(function ($d) use ($filter, $cari) {
+            if ($cari !== '' && !str_contains(mb_strtolower($d->nama . ' ' . $d->nidn . ' ' . $d->bidang_keahlian), $cari)) {
+                return false;
+            }
+            if ($filter['kk'] !== '' && strtolower($d->kelompokKeahlian?->kode ?? '') !== $filter['kk']) {
+                return false;
+            }
+            return $filter['jafung'] === '' || $d->jabatan_fungsional === $filter['jafung'];
+        })->values();
+
+        return view('public.dosen', compact('dosen', 'semua', 'filter', 'kelompokKeahlian', 'tendik'));
     }
 
     /* ------------------------------------------------------------------ */
