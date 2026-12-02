@@ -42,6 +42,8 @@ return [
         'admin.dosen.simpan' => [$SUPER, $ADMIN],   // tambah/ubah dosen: hanya admin
         'admin.dosen.hapus'  => [$SUPER, $ADMIN],   // hapus dosen: hanya admin
         'admin.mahasiswa' => [$SUPER, $ADMIN],
+        'admin.mahasiswa.simpan' => [$SUPER, $ADMIN],   // PB-12
+        'admin.mahasiswa.hapus'  => [$SUPER, $ADMIN],
         'admin.riset'     => [$SUPER, $ADMIN, $DOSEN],
         'admin.kegiatan'  => [$SUPER, $ADMIN, $EDITOR],
         'admin.alumni'    => [$SUPER, $ADMIN],

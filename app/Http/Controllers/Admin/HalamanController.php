@@ -161,13 +161,44 @@ class HalamanController extends Controller
                                      AND EXTRACT(YEAR FROM COALESCE(tanggal, created_at)) = ?", [$th]),
         ];
 
+        // PB-12: pencarian (NIM/nama) + filter angkatan/status/dosen wali + paginasi 20 baris
+        $req = request();
+        $filter = [
+            'q' => trim(mb_substr((string) $req->query('q', ''), 0, 100)),
+            'angkatan' => $req->integer('angkatan') ?: null,
+            'status' => in_array($req->query('status'), MahasiswaController::STATUS, true) ? $req->query('status') : null,
+            'wali' => $req->integer('wali') ?: null,
+        ];
+        $where = ['TRUE'];
+        $b = [];
+        if ($filter['q'] !== '') {
+            $where[] = '(m.nim ILIKE ? OR m.nama ILIKE ?)';
+            $b[] = '%' . addcslashes($filter['q'], '%_\\') . '%';
+            $b[] = end($b);
+        }
+        foreach (['angkatan' => 'm.angkatan', 'status' => 'm.status', 'wali' => 'm.dosen_wali_id'] as $k => $kol) {
+            if ($filter[$k] !== null) {
+                $where[] = "{$kol} = ?";
+                $b[] = $filter[$k];
+            }
+        }
+        $kondisi = implode(' AND ', $where);
+        $perHalaman = 20;
+        $totalMhs = (int) $this->n("SELECT count(*) FROM mahasiswa m WHERE {$kondisi}", $b);
+        $halaman = min(max(1, $req->integer('halaman') ?: 1), max(1, (int) ceil($totalMhs / $perHalaman)));
         $mahasiswa = $this->q("
             SELECT m.id, m.nim, m.nama, m.angkatan, m.semester, m.ipk, m.sks_lulus, m.status,
                    p.nama AS peminatan, d.nama AS dosen_wali
               FROM mahasiswa m
               LEFT JOIN peminatan p ON p.id = m.peminatan_id
               LEFT JOIN dosen d     ON d.id = m.dosen_wali_id
-             ORDER BY m.angkatan DESC, m.nim");
+             WHERE {$kondisi}
+             ORDER BY m.angkatan DESC, m.nim
+             LIMIT {$perHalaman} OFFSET " . (($halaman - 1) * $perHalaman), $b);
+        $paginasi = ['halaman' => $halaman, 'total' => $totalMhs, 'per' => $perHalaman,
+                     'terakhir' => max(1, (int) ceil($totalMhs / $perHalaman))];
+        $editMhs = ($id = $req->integer('edit')) ? DB::selectOne('SELECT * FROM mahasiswa WHERE id = ?', [$id]) : null;
+        abort_if($req->integer('edit') && !$editMhs, 404);
 
         $prestasi = $this->q("
             SELECT p.id, p.nama_kegiatan, p.tingkat, p.peringkat, p.status, p.catatan_penolakan,
@@ -192,7 +223,8 @@ class HalamanController extends Controller
         $daftarDosen = $this->daftarDosen();
         $angkatan = $this->q('SELECT DISTINCT angkatan FROM mahasiswa ORDER BY angkatan DESC')->pluck('angkatan');
 
-        return view('admin.mahasiswa', compact('kpi', 'mahasiswa', 'prestasi', 'tugasAkhir', 'peminatan', 'daftarDosen', 'angkatan'));
+        return view('admin.mahasiswa', compact('kpi', 'mahasiswa', 'prestasi', 'tugasAkhir', 'peminatan', 'daftarDosen', 'angkatan',
+            'filter', 'paginasi', 'editMhs'));
     }
 
     /* ------------------------------------------------------------------ */

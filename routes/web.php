@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DosenController;
 use App\Http\Controllers\Admin\HalamanController;
+use App\Http\Controllers\Admin\MahasiswaController;
 use App\Http\Controllers\Admin\ProfilController;
 use App\Http\Controllers\Admin\ProfilSayaController;
 use App\Http\Controllers\Auth\LoginController;
@@ -55,6 +56,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     Route::post('/dosen', [DosenController::class, 'simpan'])->name('dosen.simpan');
     Route::delete('/dosen/{id}', [DosenController::class, 'hapus'])->whereNumber('id')->name('dosen.hapus');
     Route::get('/mahasiswa', [HalamanController::class, 'mahasiswa'])->name('mahasiswa');
+    Route::post('/mahasiswa', [MahasiswaController::class, 'simpan'])->name('mahasiswa.simpan');                         // PB-12
+    Route::delete('/mahasiswa/{id}', [MahasiswaController::class, 'hapus'])->whereNumber('id')->name('mahasiswa.hapus');
     Route::get('/riset', [HalamanController::class, 'riset'])->name('riset');
     Route::get('/kegiatan', [HalamanController::class, 'kegiatan'])->name('kegiatan');
     Route::get('/alumni', [HalamanController::class, 'alumni'])->name('alumni');
