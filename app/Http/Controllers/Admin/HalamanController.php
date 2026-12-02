@@ -197,34 +197,62 @@ class HalamanController extends Controller
              LIMIT {$perHalaman} OFFSET " . (($halaman - 1) * $perHalaman), $b);
         $paginasi = ['halaman' => $halaman, 'total' => $totalMhs, 'per' => $perHalaman,
                      'terakhir' => max(1, (int) ceil($totalMhs / $perHalaman))];
+        $riwayatImpor = $this->q('SELECT l.*, u.nama AS pengimpor FROM impor_mahasiswa_log l
+                                    JOIN users u ON u.id = l.diimpor_oleh ORDER BY l.created_at DESC LIMIT 5');   // PB-13
         $editMhs = ($id = $req->integer('edit')) ? DB::selectOne('SELECT * FROM mahasiswa WHERE id = ?', [$id]) : null;
         abort_if($req->integer('edit') && !$editMhs, 404);
 
+        // PB-14 · prestasi (menunggu di atas) + mode edit ?edit_prestasi=
         $prestasi = $this->q("
-            SELECT p.id, p.nama_kegiatan, p.tingkat, p.peringkat, p.status, p.catatan_penolakan,
-                   EXTRACT(YEAR FROM COALESCE(p.tanggal, p.created_at))::int AS tahun,
-                   p.bukti_berkas_id, p.tautan_portofolio, d.nama AS pembimbing,
+            SELECT p.*, EXTRACT(YEAR FROM COALESCE(p.tanggal, p.created_at))::int AS tahun, d.nama AS pembimbing,
                    (SELECT string_agg(m.nama, ', ' ORDER BY m.nama) FROM prestasi_mahasiswa pm
-                      JOIN mahasiswa m ON m.id = pm.mahasiswa_id WHERE pm.prestasi_id = p.id) AS nama_mahasiswa
+                      JOIN mahasiswa m ON m.id = pm.mahasiswa_id WHERE pm.prestasi_id = p.id) AS nama_mahasiswa,
+                   (SELECT string_agg(m.nim, ', ' ORDER BY m.nim) FROM prestasi_mahasiswa pm
+                      JOIN mahasiswa m ON m.id = pm.mahasiswa_id WHERE pm.prestasi_id = p.id) AS nim_anggota
               FROM prestasi p
               LEFT JOIN dosen d ON d.id = p.pembimbing_id
              ORDER BY (p.status = 'menunggu') DESC, p.created_at DESC");
+        $editPrestasi = ($pid = $req->integer('edit_prestasi')) ? $prestasi->firstWhere('id', $pid) : null;
+        abort_if($req->integer('edit_prestasi') && !$editPrestasi, 404);
 
-        $tugasAkhir = $this->q("
-            SELECT t.id, m.nim, m.nama, t.judul, t.tahap, t.tanggal_sidang, t.status,
-                   d1.nama AS pembimbing1, d2.nama AS pembimbing2
+        // PB-15 · tugas akhir: cari (NIM/nama/judul) + filter angkatan & status/tahap (server)
+        $filterTa = [
+            'q' => trim((string) $req->query('ta_q', '')),
+            'angkatan' => $req->integer('ta_angkatan') ?: null,
+            'status' => in_array($req->query('ta_status'), ['berjalan', 'lulus', 'tidak_lulus'], true) ? $req->query('ta_status') : null,
+            'tahap' => in_array($req->query('ta_tahap'), ['pengajuan_judul', 'proposal', 'seminar_hasil', 'sidang', 'revisi', 'selesai'], true) ? $req->query('ta_tahap') : null,
+        ];
+        $syarat = ['TRUE'];
+        $ikat = [];
+        if ($filterTa['q'] !== '') {
+            $syarat[] = '(m.nim ILIKE ? OR m.nama ILIKE ? OR t.judul ILIKE ?)';
+            array_push($ikat, ...array_fill(0, 3, '%' . addcslashes($filterTa['q'], '%_\\') . '%'));
+        }
+        foreach (['angkatan' => 'm.angkatan', 'status' => 't.status', 'tahap' => 't.tahap'] as $k => $kolom) {
+            if ($filterTa[$k] !== null) {
+                $syarat[] = "{$kolom} = ?";
+                $ikat[] = $filterTa[$k];
+            }
+        }
+        $tugasAkhir = $this->q('
+            SELECT t.*, m.nim, m.nama, m.angkatan, d1.nama AS pembimbing1, d2.nama AS pembimbing2
               FROM tugas_akhir t
               JOIN mahasiswa m   ON m.id = t.mahasiswa_id
               JOIN dosen d1      ON d1.id = t.pembimbing1_id
               LEFT JOIN dosen d2 ON d2.id = t.pembimbing2_id
-             ORDER BY t.updated_at DESC");
+             WHERE ' . implode(' AND ', $syarat) . '
+             ORDER BY t.updated_at DESC', $ikat);
+        $editTa = ($tid = $req->integer('edit_ta'))
+            ? DB::selectOne('SELECT t.*, m.nim FROM tugas_akhir t JOIN mahasiswa m ON m.id = t.mahasiswa_id WHERE t.id = ?', [$tid]) : null;
+        abort_if($req->integer('edit_ta') && !$editTa, 404);
 
+        $daftarNim = $this->q("SELECT nim, nama FROM mahasiswa WHERE status <> 'do' ORDER BY nim DESC LIMIT 2000");
         $peminatan = $this->q('SELECT id, nama FROM peminatan ORDER BY nama');
         $daftarDosen = $this->daftarDosen();
         $angkatan = $this->q('SELECT DISTINCT angkatan FROM mahasiswa ORDER BY angkatan DESC')->pluck('angkatan');
 
         return view('admin.mahasiswa', compact('kpi', 'mahasiswa', 'prestasi', 'tugasAkhir', 'peminatan', 'daftarDosen', 'angkatan',
-            'filter', 'paginasi', 'editMhs'));
+            'filter', 'paginasi', 'editMhs', 'riwayatImpor', 'editPrestasi', 'filterTa', 'editTa', 'daftarNim'));
     }
 
     /* ------------------------------------------------------------------ */

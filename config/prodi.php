@@ -44,6 +44,15 @@ return [
         'admin.mahasiswa' => [$SUPER, $ADMIN],
         'admin.mahasiswa.simpan' => [$SUPER, $ADMIN],   // PB-12
         'admin.mahasiswa.hapus'  => [$SUPER, $ADMIN],
+        'admin.mahasiswa.templat' => [$SUPER, $ADMIN],   // PB-13
+        'admin.mahasiswa.impor'   => [$SUPER, $ADMIN],
+        'admin.prestasi.simpan'     => [$SUPER, $ADMIN],   // PB-14
+        'admin.prestasi.verifikasi' => [$SUPER, $ADMIN],
+        'admin.prestasi.hapus'      => [$SUPER, $ADMIN],
+        'admin.prestasi.lihat'      => [$SUPER, $ADMIN],
+        'admin.ta.simpan' => [$SUPER, $ADMIN],             // PB-15
+        'admin.ta.hapus'  => [$SUPER, $ADMIN],
+        'admin.berkas.unduh' => [$SUPER, $ADMIN, $DOSEN, $EDITOR, 'reviewer'],   // PB-28 (dosen: hanya file miliknya)
         'admin.riset'     => [$SUPER, $ADMIN, $DOSEN],
         'admin.kegiatan'  => [$SUPER, $ADMIN, $EDITOR],
         'admin.alumni'    => [$SUPER, $ADMIN],

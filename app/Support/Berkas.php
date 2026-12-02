@@ -23,17 +23,34 @@ class Berkas
     public const ATURAN = [
         'foto' => ['file', 'mimes:jpg,jpeg,png', 'max:2048'],
         'dokumen' => ['file', 'mimes:pdf', 'max:5120'],
+        // bukti (sertifikat/scan): foto ATAU PDF. Foto > 2 MB tetap ditolak lewat aturan tambahan di aturan()
+        'bukti' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
     ];
 
     public const PESAN = [
         'foto' => 'Foto harus JPG atau PNG, maksimal 2 MB.',
         'dokumen' => 'Dokumen harus PDF, maksimal 5 MB.',
+        'bukti' => 'Bukti harus JPG/PNG (maks. 2 MB) atau PDF (maks. 5 MB).',
     ];
 
     /** Aturan validasi Laravel untuk satu jenis berkas (opsional / wajib). */
     public static function aturan(string $jenis, bool $wajib = false): array
     {
-        return array_merge([$wajib ? 'required' : 'nullable'], self::ATURAN[$jenis]);
+        $aturan = array_merge([$wajib ? 'required' : 'nullable'], self::ATURAN[$jenis]);
+        if ($jenis === 'bukti') {
+            $aturan[] = function ($attr, $f, $gagal) {
+                if ($f instanceof UploadedFile && self::jenisDari($f) === 'foto' && $f->getSize() > 2048 * 1024) {
+                    $gagal(self::PESAN['bukti']);
+                }
+            };
+        }
+        return $aturan;
+    }
+
+    /** 'foto' untuk JPG/PNG, 'dokumen' untuk PDF (dipakai berkas campuran seperti bukti prestasi). */
+    public static function jenisDari(UploadedFile $f): string
+    {
+        return in_array(strtolower($f->getClientOriginalExtension()), ['jpg', 'jpeg', 'png'], true) ? 'foto' : 'dokumen';
     }
 
     /** Disk penyimpanan: foto & dokumen publik -> 'public', dokumen lain -> 'local' (privat). */

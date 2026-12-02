@@ -44,6 +44,16 @@
         n.focus(); select(n);
       });
     });
+    // Buka tab dari URL: ?tab=prestasi  (id tab berakhiran "-t-prestasi"), atau #id elemen di dalam panel tersembunyi
+    var mau = new URLSearchParams(location.search).get('tab');
+    var target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+    tabs.forEach(function (t) {
+      var p = document.getElementById(t.getAttribute('aria-controls'));
+      if ((mau && t.id && t.id.slice(-(mau.length + 3)) === '-t-' + mau) || (target && p && p.contains(target))) {
+        select(t);
+        if (target) target.scrollIntoView();
+      }
+    });
   });
 
   // ---- Filter chip ----

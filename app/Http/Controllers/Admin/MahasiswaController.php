@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Support\ActivityLog;
+use App\Support\BacaTabel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 /**
  * PB-12 · CRUD data mahasiswa (+ PB-23: status "lulus" -> data alumni dibuat otomatis oleh trigger DB).
+ * PB-13 · Impor mahasiswa dari CSV / Excel (.xlsx) + unduh templat.
  */
 class MahasiswaController extends Controller
 {
@@ -88,6 +91,126 @@ class MahasiswaController extends Controller
         return redirect()->route('admin.mahasiswa')->with('ok',
             ($lama ? 'Data mahasiswa diperbarui.' : 'Mahasiswa ditambahkan.')
             . ($jadiAlumni ? ' Status Lulus: data alumni dibuat otomatis (lihat menu Alumni & Tracer).' : ''));
+    }
+
+    /* ===================== PB-13 · IMPOR ===================== */
+
+    public const KOLOM_TEMPLAT = ['nim', 'nama', 'email', 'angkatan', 'status', 'jenis_kelamin', 'hp', 'asal_sekolah',
+        'jalur_masuk', 'semester', 'ipk', 'sks_lulus', 'nidn_dosen_wali', 'kode_peminatan'];
+
+    /** Unduh templat CSV (judul kolom + 1 contoh baris). Buka di Excel, isi, simpan sebagai CSV atau XLSX. */
+    public function templat()
+    {
+        $contoh = ['11S24001', 'Nama Mahasiswa', '11s24001@students.del.ac.id', date('Y'), 'aktif', 'L', '081234567890',
+            'SMA N 1 Balige', 'SNBP', '1', '', '', '0011028801', DB::table('peminatan')->value('kode') ?? ''];
+        $isi = "\xEF\xBB\xBF" . implode(';', self::KOLOM_TEMPLAT) . "\r\n" . implode(';', $contoh) . "\r\n";
+        return response($isi, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="templat-impor-mahasiswa.csv"',
+        ]);
+    }
+
+    /**
+     * Validasi semua baris -> baris valid disimpan SEKALIGUS (satu transaksi),
+     * NIM yang sudah ada dilewati (tidak dibuat ganda), baris gagal dilaporkan beserta alasannya.
+     */
+    public function impor(Request $request)
+    {
+        // 'extensions' (bukan 'mimes'): file .xlsx kadang terbaca sebagai application/zip oleh server
+        $request->validate(['berkas' => ['required', 'file', 'extensions:csv,txt,xlsx', 'max:5120']], [
+            'berkas.required' => 'Pilih file CSV atau Excel (.xlsx) terlebih dahulu.',
+            'berkas.extensions' => 'Format file harus CSV atau Excel (.xlsx).',
+            'berkas.max' => 'Ukuran file maksimal 5 MB.',
+        ]);
+        $file = $request->file('berkas');
+        $ekstensi = strtolower($file->getClientOriginalExtension());
+
+        try {
+            $baris = BacaTabel::baca($file->getRealPath(), $ekstensi);
+        } catch (\RuntimeException $e) {
+            return redirect()->route('admin.mahasiswa', ['tab' => 'impor'])->withErrors(['berkas' => $e->getMessage()]);
+        }
+
+        $kurang = array_diff(['nim', 'nama', 'email', 'angkatan'], array_keys($baris[0] ?? []));
+        if ($kurang) {
+            return redirect()->route('admin.mahasiswa', ['tab' => 'impor'])->withErrors(['berkas' =>
+                'Kolom wajib tidak ditemukan: ' . implode(', ', $kurang) . '. Gunakan templat impor.']);
+        }
+
+        $dosen = DB::table('dosen')->pluck('id', 'nidn');
+        $peminatan = DB::table('peminatan')->pluck('id', DB::raw('lower(kode)'));
+        $nimAda = DB::table('mahasiswa')->pluck('nim')->map(fn ($n) => strtoupper($n))->flip();
+        $aturan = self::aturan();
+        $aturan['nim'] = ['required', 'regex:/^[A-Za-z0-9]{5,20}$/'];   // keunikan dicek manual (dilewati, bukan gagal)
+
+        $valid = [];
+        $dilewati = [];
+        $gagal = [];
+        $nimDiFile = [];
+        foreach ($baris as $i => $r) {
+            $nomor = $i + 2;                                            // +1 judul, +1 mulai dari 1
+            $nim = strtoupper((string) ($r['nim'] ?? ''));
+            $data = [
+                'nim' => $nim, 'nama' => $r['nama'] ?? null, 'email' => isset($r['email']) ? strtolower($r['email']) : null,
+                'angkatan' => $r['angkatan'] ?? null, 'status' => strtolower($r['status'] ?? '') ?: 'aktif',
+                'jenis_kelamin' => isset($r['jenis_kelamin']) ? strtoupper(substr($r['jenis_kelamin'], 0, 1)) : null,
+                'hp' => $r['hp'] ?? null, 'asal_sekolah' => $r['asal_sekolah'] ?? null, 'jalur_masuk' => $r['jalur_masuk'] ?? null,
+                'semester' => $r['semester'] ?? null, 'ipk' => isset($r['ipk']) ? str_replace(',', '.', $r['ipk']) : null,
+                'sks_lulus' => $r['sks_lulus'] ?? null,
+                'dosen_wali_id' => null, 'peminatan_id' => null, 'beasiswa' => 'tidak',
+            ];
+            $alasan = [];
+            if (filled($r['nidn_dosen_wali'] ?? null)) {
+                $data['dosen_wali_id'] = $dosen[$r['nidn_dosen_wali']] ?? null;
+                if (!$data['dosen_wali_id']) {
+                    $alasan[] = "NIDN dosen wali {$r['nidn_dosen_wali']} tidak ditemukan.";
+                }
+            }
+            if (filled($r['kode_peminatan'] ?? null)) {
+                $data['peminatan_id'] = $peminatan[strtolower($r['kode_peminatan'])] ?? null;
+                if (!$data['peminatan_id']) {
+                    $alasan[] = "Kode peminatan {$r['kode_peminatan']} tidak ditemukan.";
+                }
+            }
+            if ($nim !== '' && isset($nimAda[$nim])) {
+                $dilewati[] = ['baris' => $nomor, 'nim' => $nim, 'alasan' => 'NIM sudah terdaftar'];
+                continue;
+            }
+            if ($nim !== '' && isset($nimDiFile[$nim])) {
+                $alasan[] = "NIM ganda di file (sama dengan baris {$nimDiFile[$nim]}).";
+            }
+            $v = Validator::make($data, $aturan, self::PESAN, self::NAMA_KOLOM);
+            $alasan = array_merge($alasan, $v->errors()->all());
+            if ($alasan) {
+                $gagal[] = ['baris' => $nomor, 'nim' => $nim ?: '–', 'alasan' => implode(' ', $alasan)];
+                continue;
+            }
+            $nimDiFile[$nim] = $nomor;
+            $valid[] = $data + ['sumber_data' => 'impor'];
+        }
+
+        DB::transaction(function () use ($valid, $file, $ekstensi, $baris, $dilewati, $gagal, $request) {
+            foreach (array_chunk($valid, 500) as $potong) {
+                DB::table('mahasiswa')->insert($potong);
+            }
+            $logId = DB::table('impor_mahasiswa_log')->insertGetId([
+                'nama_file' => mb_substr($file->getClientOriginalName(), 0, 255),
+                'sumber' => $ekstensi === 'xlsx' ? 'excel' : 'csv',
+                'total_baris' => count($baris), 'berhasil' => count($valid),
+                'dilewati' => count($dilewati), 'gagal' => count($gagal),
+                'diimpor_oleh' => $request->user()->id,
+            ]);
+            foreach (array_chunk(array_merge($gagal, $dilewati), 500) as $potong) {   // simpan rincian untuk laporan
+                DB::table('impor_mahasiswa_gagal')->insert(array_map(fn ($g) => ['log_id' => $logId, 'no_baris' => $g['baris'],
+                    'nim' => $g['nim'] === '–' ? null : mb_substr($g['nim'], 0, 20), 'alasan' => mb_substr($g['alasan'], 0, 255)], $potong));
+            }
+            ActivityLog::record($request->user()->id, 'impor', 'mahasiswa', $logId,
+                'Impor mahasiswa: ' . count($valid) . ' berhasil, ' . count($dilewati) . ' dilewati, ' . count($gagal) . ' gagal');
+        });
+
+        return redirect()->route('admin.mahasiswa', ['tab' => 'impor'])
+            ->with('ok', 'Impor selesai: ' . count($valid) . ' mahasiswa tersimpan, ' . count($dilewati) . ' dilewati, ' . count($gagal) . ' gagal.')
+            ->with('impor_hasil', ['dilewati' => array_slice($dilewati, 0, 200), 'gagal' => array_slice($gagal, 0, 200)]);
     }
 
     /**

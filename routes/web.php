@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\Admin\BerkasController;
 use App\Http\Controllers\Admin\DosenController;
 use App\Http\Controllers\Admin\HalamanController;
 use App\Http\Controllers\Admin\MahasiswaController;
+use App\Http\Controllers\Admin\PrestasiController;
 use App\Http\Controllers\Admin\ProfilController;
 use App\Http\Controllers\Admin\ProfilSayaController;
+use App\Http\Controllers\Admin\TugasAkhirController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\PublikController;
 use Illuminate\Support\Facades\Route;
@@ -17,7 +20,7 @@ Route::get('/dosen', [PublikController::class, 'dosen'])->name('public.dosen');
 Route::view('/dosen/detail', 'public.dosen-detail')->name('public.dosen_detail');
 // PB-07: profil dosen dari database (404 bila tidak ada / tidak tampil publik)
 Route::get('/dosen/{id}', [PublikController::class, 'dosenProfil'])->whereNumber('id')->name('public.dosen_profil');
-Route::view('/mahasiswa', 'public.mahasiswa')->name('public.mahasiswa');
+Route::get('/mahasiswa', [PublikController::class, 'mahasiswa'])->name('public.mahasiswa');   // PB-14, PB-16
 Route::view('/kegiatan', 'public.kegiatan')->name('public.kegiatan');
 Route::view('/riset', 'public.riset')->name('public.riset');
 Route::view('/alumni', 'public.alumni')->name('public.alumni');
@@ -58,6 +61,19 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     Route::get('/mahasiswa', [HalamanController::class, 'mahasiswa'])->name('mahasiswa');
     Route::post('/mahasiswa', [MahasiswaController::class, 'simpan'])->name('mahasiswa.simpan');                         // PB-12
     Route::delete('/mahasiswa/{id}', [MahasiswaController::class, 'hapus'])->whereNumber('id')->name('mahasiswa.hapus');
+    Route::get('/mahasiswa/templat-impor', [MahasiswaController::class, 'templat'])->name('mahasiswa.templat');           // PB-13
+    Route::post('/mahasiswa/impor', [MahasiswaController::class, 'impor'])->name('mahasiswa.impor');
+    // PB-14 · prestasi (tautan notifikasi /admin/prestasi/{id} diarahkan ke tab Prestasi)
+    Route::post('/prestasi', [PrestasiController::class, 'simpan'])->name('prestasi.simpan');
+    Route::post('/prestasi/{id}/verifikasi', [PrestasiController::class, 'verifikasi'])->whereNumber('id')->name('prestasi.verifikasi');
+    Route::delete('/prestasi/{id}', [PrestasiController::class, 'hapus'])->whereNumber('id')->name('prestasi.hapus');
+    Route::get('/prestasi/{id}', fn (int $id) => redirect(route('admin.mahasiswa', ['tab' => 'prestasi']) . "#verif-{$id}"))
+        ->whereNumber('id')->name('prestasi.lihat');
+    // PB-15 · tugas akhir
+    Route::post('/tugas-akhir', [TugasAkhirController::class, 'simpan'])->name('ta.simpan');
+    Route::delete('/tugas-akhir/{id}', [TugasAkhirController::class, 'hapus'])->whereNumber('id')->name('ta.hapus');
+    // PB-28 · lihat / unduh berkas yang diunggah (file privat hanya lewat sini)
+    Route::get('/berkas/{id}', [BerkasController::class, 'unduh'])->whereNumber('id')->name('berkas.unduh');
     Route::get('/riset', [HalamanController::class, 'riset'])->name('riset');
     Route::get('/kegiatan', [HalamanController::class, 'kegiatan'])->name('kegiatan');
     Route::get('/alumni', [HalamanController::class, 'alumni'])->name('alumni');

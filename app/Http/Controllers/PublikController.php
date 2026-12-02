@@ -44,6 +44,54 @@ class PublikController extends Controller
     }
 
     /* ------------------------------------------------------------------ */
+    /**
+     * Halaman Mahasiswa publik.
+     *  PB-16 · rekap per angkatan (hanya angka agregat, TANPA nama/NIM/kontak), dihitung langsung dari tabel mahasiswa.
+     *  PB-14 · prestasi dari view v_prestasi_publik (hanya yang disetujui).
+     */
+    public function mahasiswa()
+    {
+        $r = DB::selectOne("
+            SELECT count(*) FILTER (WHERE status = 'aktif') AS aktif,
+                   CASE WHEN count(ipk) FILTER (WHERE status = 'aktif') >= 5 THEN avg(ipk) FILTER (WHERE status = 'aktif') END AS ipk,
+                   count(*) FILTER (WHERE status = 'aktif' AND beasiswa <> 'tidak') AS beasiswa,
+                   (SELECT count(*) FROM dosen WHERE aktif) AS dosen,
+                   (SELECT count(*) FROM v_prestasi_publik WHERE EXTRACT(YEAR FROM tanggal) = EXTRACT(YEAR FROM CURRENT_DATE)) AS prestasi,
+                   (SELECT round(avg((tahun_lulus - angkatan) * 12)) FROM alumni WHERE tahun_lulus >= angkatan) AS masa_studi
+              FROM mahasiswa");
+        $statMahasiswa = array_filter([
+            'aktif' => $r->aktif ?: null,
+            'ipk' => $r->ipk !== null ? number_format((float) $r->ipk, 2, ',', '') : null,
+            'rasio' => $r->aktif && $r->dosen ? (int) round($r->aktif / $r->dosen) : null,
+            'prestasi' => $r->prestasi ?: null,
+            'masa_studi' => $r->masa_studi ? (int) $r->masa_studi : null,
+            'beasiswa' => $r->beasiswa ?: null,
+        ], fn ($v) => $v !== null);
+
+        $perAngkatan = $this->q("
+            SELECT angkatan, count(*) AS diterima,
+                   count(*) FILTER (WHERE status = 'aktif') AS aktif,
+                   count(*) FILTER (WHERE status = 'cuti')  AS cuti,
+                   count(*) FILTER (WHERE status = 'lulus') AS lulus,
+                   CASE WHEN count(ipk) >= 5 THEN round(avg(ipk), 2) END AS rata_ipk   -- < 5 orang: disembunyikan (cegah IPK perorangan terbaca)
+              FROM mahasiswa GROUP BY angkatan ORDER BY angkatan DESC");
+
+        $prestasi = $this->q('SELECT * FROM v_prestasi_publik ORDER BY tanggal DESC NULLS LAST, id DESC LIMIT 60');
+
+        $karya = $this->q("
+            SELECT k.judul, k.jenis, k.ringkasan AS deskripsi, k.tautan AS tautan_demo, NULL AS tautan_repo,
+                   d.nama, d.gelar_depan, d.gelar_belakang, d.id AS pembimbing_id
+              FROM karya_mahasiswa k LEFT JOIN dosen d ON d.id = k.pembimbing_id
+             WHERE k.status = 'terbit' ORDER BY k.tahun DESC, k.id DESC LIMIT 12")
+            ->map(function ($k) {
+                $k->pembimbing = $k->pembimbing_id ? (object) ['nama' => $k->nama, 'gelar_depan' => $k->gelar_depan, 'gelar_belakang' => $k->gelar_belakang] : null;
+                return $k;
+            });
+
+        return view('public.mahasiswa', compact('statMahasiswa', 'perAngkatan', 'prestasi', 'karya'));
+    }
+
+    /* ------------------------------------------------------------------ */
     /** PB-10 · Profil prodi dari versi VMTS yang AKTIF (draf tidak pernah tampil). */
     public function profil()
     {
