@@ -10,6 +10,7 @@ $SUPER = 'super_admin';   // semua modul + Pengguna & Hak Akses + Pengaturan Sit
 $ADMIN = 'admin';         // Admin Prodi: semua modul data prodi
 $DOSEN = 'dosen';
 $EDITOR = 'editor';
+$REVIEWER = 'reviewer';   // PB-20: menelaah & menerbitkan kegiatan
 
 // Modul "Lainnya" yang layarnya belum dibuat -> halaman "segera hadir"
 $segera = [
@@ -32,7 +33,7 @@ return [
 
     // route admin => peran yang boleh. Route yang TIDAK terdaftar ditolak (deny by default).
     'access' => [
-        'admin.dashboard' => [$SUPER, $ADMIN, $DOSEN, $EDITOR],
+        'admin.dashboard' => [$SUPER, $ADMIN, $DOSEN, $EDITOR, $REVIEWER],
         'admin.profil'    => [$SUPER, $ADMIN],
         'admin.profil.simpan'   => [$SUPER, $ADMIN],   // PB-09
         'admin.profil.pulihkan' => [$SUPER, $ADMIN],   // PB-11
@@ -52,7 +53,7 @@ return [
         'admin.prestasi.lihat'      => [$SUPER, $ADMIN],
         'admin.ta.simpan' => [$SUPER, $ADMIN],             // PB-15
         'admin.ta.hapus'  => [$SUPER, $ADMIN],
-        'admin.berkas.unduh' => [$SUPER, $ADMIN, $DOSEN, $EDITOR, 'reviewer'],   // PB-28 (dosen: hanya file miliknya)
+        'admin.berkas.unduh' => [$SUPER, $ADMIN, $DOSEN, $EDITOR, $REVIEWER],   // PB-28 (dosen: hanya file miliknya)
         'admin.riset'     => [$SUPER, $ADMIN, $DOSEN],
         'admin.riset.simpan'     => [$SUPER, $ADMIN, $DOSEN],   // PB-17 (dosen: hanya miliknya, dicek di controller)
         'admin.riset.hapus'      => [$SUPER, $ADMIN, $DOSEN],
@@ -60,8 +61,23 @@ return [
         'admin.riset.verifikasi' => [$SUPER, $ADMIN],           // PB-18
         'admin.riset.roadmap.simpan' => [$SUPER, $ADMIN],       // PB-19
         'admin.riset.roadmap.hapus'  => [$SUPER, $ADMIN],
-        'admin.kegiatan'  => [$SUPER, $ADMIN, $EDITOR],
+        'admin.kegiatan'  => [$SUPER, $ADMIN, $EDITOR, $REVIEWER],
+        'admin.kegiatan.simpan' => [$SUPER, $ADMIN, $EDITOR],             // PB-20 (editor: hanya Draf, dicek di controller)
+        'admin.kegiatan.status' => [$SUPER, $ADMIN, $EDITOR, $REVIEWER],  // langkah mana yang boleh -> dicek per peran di controller
+        'admin.kegiatan.hapus'  => [$SUPER, $ADMIN, $EDITOR],
+        'admin.kegiatan.peserta'        => [$SUPER, $ADMIN, $EDITOR],     // PB-21
+        'admin.kegiatan.peserta.ekspor' => [$SUPER, $ADMIN, $EDITOR],
+        'admin.kegiatan.peserta.ubah'   => [$SUPER, $ADMIN, $EDITOR],
+        'admin.galeri.album.simpan' => [$SUPER, $ADMIN, $EDITOR],         // PB-22
+        'admin.galeri.album.hapus'  => [$SUPER, $ADMIN, $EDITOR],
+        'admin.galeri.foto.ubah'    => [$SUPER, $ADMIN, $EDITOR],
+        'admin.galeri.foto.hapus'   => [$SUPER, $ADMIN, $EDITOR],
         'admin.alumni'    => [$SUPER, $ADMIN],
+        'admin.tracer.simpan' => [$SUPER, $ADMIN],   // PB-24
+        'admin.tracer.hapus'  => [$SUPER, $ADMIN],
+        'admin.tracer.ekspor' => [$SUPER, $ADMIN],
+        'admin.lowongan.simpan' => [$SUPER, $ADMIN],   // PB-25
+        'admin.lowongan.hapus'  => [$SUPER, $ADMIN],
         // 'admin.segera' dicek per-slug lewat 'segera' di bawah
     ],
 
@@ -92,7 +108,7 @@ return [
         ['Mahasiswa', 'public.mahasiswa', []],
         ['Kegiatan', 'public.kegiatan', ['public.kegiatan_detail', 'public.kegiatan_lihat']],
         ['Riset', 'public.riset', []],
-        ['Alumni', 'public.alumni', []],
+        ['Alumni', 'public.alumni', ['public.tracer']],
     ],
 
     // Pembatas percobaan login
