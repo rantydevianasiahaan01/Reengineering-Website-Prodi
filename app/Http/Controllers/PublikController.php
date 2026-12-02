@@ -44,6 +44,44 @@ class PublikController extends Controller
     }
 
     /* ------------------------------------------------------------------ */
+    /** PB-10 · Profil prodi dari versi VMTS yang AKTIF (draf tidak pernah tampil). */
+    public function profil()
+    {
+        $v = DB::selectOne('SELECT * FROM v_vmts_aktif');
+        $profil = $v ? (object) [
+            'visi' => $v->visi, 'sk_visi' => $v->sk_visi_nomor, 'tujuan' => $v->tujuan,
+            'sejarah' => $v->sejarah, 'sambutan_kaprodi' => $v->sambutan_kaprodi,
+        ] : null;
+        $misi = $v ? $this->q('SELECT urutan, teks FROM vmts_misi WHERE versi_id = ? ORDER BY urutan', [$v->id]) : collect();
+        $sasaran = $v ? $this->q('SELECT sasaran, indikator, target FROM vmts_sasaran WHERE versi_id = ? ORDER BY urutan', [$v->id]) : collect();
+
+        $struktur = $this->q('SELECT s.jabatan, s.urutan, s.dosen_id, d.nama, d.gelar_depan, d.gelar_belakang,
+                                     COALESCE(t.nama, s.tendik_nama) AS tendik_nama
+                                FROM struktur_organisasi s
+                                LEFT JOIN dosen d  ON d.id = s.dosen_id
+                                LEFT JOIN tendik t ON t.id = s.tendik_id
+                               ORDER BY s.urutan, s.jabatan')
+            ->map(fn ($r) => (object) [
+                'jabatan' => $r->jabatan, 'urutan' => $r->urutan, 'tendik_nama' => $r->tendik_nama,
+                'dosen' => $r->dosen_id ? (object) ['nama' => $r->nama, 'gelar_depan' => $r->gelar_depan, 'gelar_belakang' => $r->gelar_belakang] : null,
+            ]);
+
+        $label = ['unggul' => 'Unggul', 'baik_sekali' => 'Baik Sekali', 'baik' => 'Baik'];
+        $akreditasi = $this->q('SELECT a.peringkat, a.lembaga, a.nomor_sk, a.berlaku_mulai, a.berlaku_sampai, a.aktif,
+                                       b.path_penyimpanan
+                                  FROM akreditasi a LEFT JOIN berkas b ON b.id = a.sertifikat_berkas_id
+                                 ORDER BY a.berlaku_mulai DESC')
+            ->map(fn ($a) => (object) [
+                'peringkat' => $label[$a->peringkat] ?? $a->peringkat, 'lembaga' => $a->lembaga, 'nomor_sk' => $a->nomor_sk,
+                'berlaku_mulai' => $a->berlaku_mulai, 'berlaku_sampai' => $a->berlaku_sampai, 'aktif' => (bool) $a->aktif,
+                // hanya dokumen publik (folder publik/) yang boleh ditautkan
+                'file_sertifikat' => $a->path_penyimpanan && str_starts_with($a->path_penyimpanan, 'publik/') ? $this->foto($a->path_penyimpanan) : null,
+            ]);
+
+        return view('public.profil', compact('profil', 'misi', 'sasaran', 'struktur', 'akreditasi'));
+    }
+
+    /* ------------------------------------------------------------------ */
     public function dosen(\Illuminate\Http\Request $request)
     {
         // PB-06: kata kunci (nama/NIDN/bidang keahlian), kelompok keahlian (kode), jabatan fungsional
