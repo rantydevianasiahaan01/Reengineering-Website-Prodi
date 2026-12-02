@@ -73,6 +73,7 @@ class AuthTest extends TestCase
     public function test_matriks_peran(): void
     {
         $cases = [
+            'reviewer' => ['/admin/kegiatan' => 200, '/admin/dosen' => 403, '/admin/mahasiswa' => 403],
             'editor' => ['/admin/kegiatan' => 200, '/admin/dosen' => 403, '/admin/profil' => 403, '/admin/segera/pengguna' => 403],
             'dosen' => ['/admin/dosen' => 200, '/admin/riset' => 200, '/admin/mahasiswa' => 403, '/admin/kegiatan' => 403],
             'admin' => ['/admin/profil' => 200, '/admin/alumni' => 200, '/admin/segera/pengguna' => 403],
@@ -167,7 +168,7 @@ class AuthTest extends TestCase
 
     public function test_peran_tanpa_panel_admin_ditolak_saat_login(): void
     {
-        foreach (['reviewer', 'mahasiswa'] as $peran) {
+        foreach (['mahasiswa'] as $peran) {   // reviewer kini punya panel (PB-20)
             $this->masuk($peran)->assertSessionHasErrors('email');
             $this->assertGuest();
         }

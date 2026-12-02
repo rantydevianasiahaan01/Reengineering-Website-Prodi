@@ -49,7 +49,7 @@ class PB12MahasiswaTest extends TestCase
     {
         $this->actingAs($this->admin)->post('/admin/mahasiswa', $this->isian());
         $this->actingAs($this->admin)->post('/admin/mahasiswa', $this->isian(['email' => 'lain@t.test']))->assertSessionHasErrors('nim');
-        $this->actingAs($this->admin)->post('/admin/mahasiswa', ['nim' => 'IF99002'])->assertSessionHasErrors(['nama', 'angkatan', 'dosen_wali_id']);
+        $this->actingAs($this->admin)->post('/admin/mahasiswa', ['nim' => 'IF99002'])->assertSessionHasErrors(['nama', 'email', 'angkatan', 'dosen_wali_id']);
     }
 
     public function test_pencarian_dan_paginasi(): void
