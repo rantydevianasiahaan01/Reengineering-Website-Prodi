@@ -5,11 +5,13 @@ use App\Http\Controllers\Admin\DosenController;
 use App\Http\Controllers\Admin\GaleriController;
 use App\Http\Controllers\Admin\HalamanController;
 use App\Http\Controllers\Admin\KegiatanController;
+use App\Http\Controllers\Admin\LowonganController;
 use App\Http\Controllers\Admin\MahasiswaController;
 use App\Http\Controllers\Admin\PrestasiController;
 use App\Http\Controllers\Admin\ProfilController;
 use App\Http\Controllers\Admin\ProfilSayaController;
 use App\Http\Controllers\Admin\RisetController;
+use App\Http\Controllers\Admin\TracerController;
 use App\Http\Controllers\Admin\TugasAkhirController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\PublikController;
@@ -26,7 +28,9 @@ Route::get('/dosen/{id}', [PublikController::class, 'dosenProfil'])->whereNumber
 Route::get('/mahasiswa', [PublikController::class, 'mahasiswa'])->name('public.mahasiswa');   // PB-14, PB-16
 Route::get('/kegiatan', [PublikController::class, 'kegiatan'])->name('public.kegiatan');   // PB-20, PB-22
 Route::get('/riset', [PublikController::class, 'riset'])->name('public.riset');   // PB-19
-Route::view('/alumni', 'public.alumni')->name('public.alumni');
+Route::get('/alumni', [PublikController::class, 'alumni'])->name('public.alumni');             // PB-24 rekap, PB-25 lowongan
+Route::get('/alumni/tracer', [PublikController::class, 'tracer'])->name('public.tracer');       // PB-24 formulir alumni
+Route::post('/alumni/tracer', [PublikController::class, 'kirimTracer'])->middleware('throttle:10,1')->name('public.tracer.kirim');
 Route::view('/kurikulum', 'public.kurikulum')->name('public.kurikulum');
 Route::view('/pmb', 'public.pmb')->name('public.pmb');
 Route::view('/kalender', 'public.kalender')->name('public.kalender');
@@ -104,6 +108,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     Route::post('/galeri/foto/{id}', [GaleriController::class, 'ubahFoto'])->whereNumber('id')->name('galeri.foto.ubah');
     Route::delete('/galeri/foto/{id}', [GaleriController::class, 'hapusFoto'])->whereNumber('id')->name('galeri.foto.hapus');
     Route::get('/alumni', [HalamanController::class, 'alumni'])->name('alumni');
+    // PB-24 · tracer study
+    Route::post('/tracer', [TracerController::class, 'simpan'])->name('tracer.simpan');
+    Route::delete('/tracer/{id}', [TracerController::class, 'hapus'])->whereNumber('id')->name('tracer.hapus');
+    Route::get('/tracer/{id}/ekspor', [TracerController::class, 'ekspor'])->whereNumber('id')->name('tracer.ekspor');
+    // PB-25 · lowongan
+    Route::post('/lowongan', [LowonganController::class, 'simpan'])->name('lowongan.simpan');
+    Route::delete('/lowongan/{id}', [LowonganController::class, 'hapus'])->whereNumber('id')->name('lowongan.hapus');
     Route::get('/segera/{slug}', fn (string $slug) => view('admin.segera', [
         'judul' => config('prodi.segera')[$slug]['label'],
     ]))->name('segera');

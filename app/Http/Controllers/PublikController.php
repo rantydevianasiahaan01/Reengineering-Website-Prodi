@@ -215,6 +215,127 @@ class PublikController extends Controller
     }
 
     /* ------------------------------------------------------------------ */
+    /** Halaman Alumni: rekap tracer terbit (PB-24), cerita alumni, lowongan aktif (PB-25). */
+    public function alumni()
+    {
+        $r = DB::selectOne('SELECT t.*, p.laporan_berkas_id FROM v_tracer_publik t JOIN tracer_periode p ON p.id = t.periode_id');
+        $tracer = null;
+        if ($r && $r->jumlah_responden > 0) {
+            $n = (int) $r->jumlah_responden;
+            $laporan = $r->laporan_berkas_id ? DB::selectOne('SELECT path_penyimpanan FROM berkas WHERE id = ?', [$r->laporan_berkas_id])?->path_penyimpanan : null;
+            $tracer = [
+                'periode' => $r->periode, 'responden' => $n, 'angkatan' => "{$r->tahun_lulus_dari}–{$r->tahun_lulus_sampai}",
+                'masa_tunggu' => $r->rata_masa_tunggu_bulan !== null ? str_replace('.', ',', (string) $r->rata_masa_tunggu_bulan) : null,
+                'sesuai' => (int) round(100 * $r->sesuai_bidang / $n),
+                'bekerja' => (int) round(100 * ($r->bekerja + $r->wirausaha + $r->studi_lanjut) / $n),
+                'bidang' => collect(\App\Http\Controllers\Admin\TracerController::STATUS_KERJA)
+                    ->mapWithKeys(fn ($l, $k) => [$l => (int) round(100 * $r->$k / $n)])->filter()->all(),
+                'laporan' => $laporan && str_starts_with($laporan, 'publik/') ? $laporan : null,
+            ];
+        }
+        $cerita = $this->q('SELECT * FROM v_alumni_publik ORDER BY tahun_lulus DESC LIMIT 6')
+            ->map(function ($c) {
+                $c->mahasiswa = (object) ['nama' => $c->nama, 'angkatan' => $c->angkatan];
+                return $c;
+            });
+        $kegiatanAlumni = $this->q("SELECT judul, jenis, tanggal, lokasi_tautan AS lokasi, NULL AS foto, deskripsi
+                                      FROM kegiatan_alumni WHERE status = 'terbit' ORDER BY tanggal DESC LIMIT 8");
+        $J = \App\Http\Controllers\Admin\LowonganController::JENIS;
+        $lowongan = $this->q('SELECT * FROM v_lowongan_publik ORDER BY tanggal_tutup')
+            ->map(function ($l) use ($J) {
+                $l->jenis = $J[$l->jenis] ?? $l->jenis;
+                $l->tutup = $l->tanggal_tutup;
+                $l->tautan = $l->tautan_lamaran;
+                return $l;
+            });
+        $tracerAktif = DB::selectOne('SELECT id FROM v_tracer_aktif LIMIT 1') !== null;
+
+        return view('public.alumni', compact('tracer', 'cerita', 'kegiatanAlumni', 'lowongan', 'tracerAktif'));
+    }
+
+    /** PB-24 #2 · Formulir tracer: hanya tampil selama ada periode aktif (status aktif & dalam tanggal buka–tutup). */
+    public function tracer()
+    {
+        $periode = DB::selectOne('SELECT * FROM v_tracer_aktif ORDER BY tanggal_tutup LIMIT 1');
+        $pertanyaan = $periode ? $this->q('SELECT * FROM tracer_pertanyaan WHERE periode_id = ? ORDER BY urutan', [$periode->id]) : collect();
+
+        return view('public.tracer', compact('periode', 'pertanyaan'));
+    }
+
+    /**
+     * Simpan jawaban tracer. Alumni diverifikasi dengan NIM + tahun lulus (fn_cari_alumni_tracer).
+     * Sekali per periode: UNIQUE (periode_id, alumni_id). Periode/ sasaran dijaga trigger TR001/TR002.
+     */
+    public function kirimTracer(\Illuminate\Http\Request $request)
+    {
+        $periode = DB::selectOne('SELECT * FROM v_tracer_aktif WHERE id = ?', [$request->integer('periode_id')]);
+        if (!$periode) {
+            return redirect()->route('public.tracer')->withErrors(['tracer' => 'Periode tracer study sedang tidak dibuka.']);
+        }
+        $T = \App\Http\Controllers\Admin\TracerController::class;
+        $pertanyaan = $this->q('SELECT * FROM tracer_pertanyaan WHERE periode_id = ? ORDER BY urutan', [$periode->id]);
+        $aturan = [
+            'nim' => ['required', 'string', 'max:20'],
+            'tahun_lulus' => ['required', 'integer', 'between:2000,2100'],
+            'status_kerja' => ['required', \Illuminate\Validation\Rule::in(array_keys($T::STATUS_KERJA))],
+            'masa_tunggu_bulan' => ['nullable', 'required_if:status_kerja,bekerja,wirausaha', 'integer', 'between:0,120'],
+            'kesesuaian_bidang' => ['nullable', 'required_if:status_kerja,bekerja,wirausaha', \Illuminate\Validation\Rule::in(array_keys($T::KESESUAIAN))],
+            'rentang_gaji' => ['nullable', \Illuminate\Validation\Rule::in(array_keys($T::GAJI))],
+            'setuju' => ['accepted'],
+        ];
+        $nama = ['nim' => 'NIM', 'tahun_lulus' => 'Tahun lulus', 'status_kerja' => 'Status saat ini',
+            'masa_tunggu_bulan' => 'Masa tunggu', 'kesesuaian_bidang' => 'Kesesuaian bidang'];
+        foreach ($pertanyaan as $q) {
+            $aturan["jawaban.{$q->id}"] = array_merge([$q->wajib ? 'required' : 'nullable'], match ($q->tipe) {
+                'skala' => ['integer', 'between:1,5'],
+                'angka' => ['numeric'],
+                'pilihan' => [\Illuminate\Validation\Rule::in(json_decode($q->opsi ?? '[]', true) ?: [])],
+                default => ['string', 'max:2000'],
+            });
+            $nama["jawaban.{$q->id}"] = '"' . \Illuminate\Support\Str::limit($q->teks, 60) . '"';
+        }
+        $data = $request->validate($aturan, [
+            'required' => ':attribute wajib diisi.',
+            'required_if' => ':attribute wajib diisi bila Anda bekerja / berwirausaha.',
+            'setuju.accepted' => 'Centang persetujuan penggunaan data.',
+        ], $nama);
+
+        $alumniId = DB::selectOne('SELECT fn_cari_alumni_tracer(?, ?::smallint) AS id', [strtoupper(trim($data['nim'])), $data['tahun_lulus']])->id;
+        if (!$alumniId) {
+            return back()->withInput()->withErrors(['nim' => 'Data alumni dengan NIM dan tahun lulus tersebut tidak ditemukan. Periksa kembali atau hubungi admin prodi.']);
+        }
+        if (DB::selectOne('SELECT 1 AS ada FROM tracer_respons WHERE periode_id = ? AND alumni_id = ?', [$periode->id, $alumniId])) {
+            return back()->withInput()->withErrors(['nim' => 'Anda sudah mengisi tracer study untuk periode ini. Terima kasih!']);
+        }
+
+        try {
+            DB::transaction(function () use ($periode, $alumniId, $data, $pertanyaan) {
+                $rid = DB::table('tracer_respons')->insertGetId([
+                    'periode_id' => $periode->id, 'alumni_id' => $alumniId, 'status_kerja' => $data['status_kerja'],
+                    'masa_tunggu_bulan' => $data['masa_tunggu_bulan'] ?? null, 'kesesuaian_bidang' => $data['kesesuaian_bidang'] ?? null,
+                    'rentang_gaji' => $data['rentang_gaji'] ?? null,
+                ]);
+                foreach ($pertanyaan as $q) {
+                    $v = $data['jawaban'][$q->id] ?? null;
+                    if ($v !== null && $v !== '') {
+                        DB::table('tracer_jawaban')->insert(['respons_id' => $rid, 'pertanyaan_id' => $q->id, 'nilai' => (string) $v]);
+                    }
+                }
+            });
+        } catch (\Illuminate\Database\QueryException $e) {
+            $pesan = match ($e->getCode()) {
+                'TR001' => 'Periode tracer study sedang tidak dibuka.',
+                'TR002' => "Periode ini untuk lulusan tahun {$periode->tahun_lulus_dari}–{$periode->tahun_lulus_sampai}.",
+                '23505' => 'Anda sudah mengisi tracer study untuk periode ini. Terima kasih!',
+                default => throw $e,
+            };
+            return back()->withInput()->withErrors(['nim' => $pesan]);
+        }
+
+        return redirect()->route('public.tracer')->with('tracer_ok', true);
+    }
+
+    /* ------------------------------------------------------------------ */
     /** PB-10 · Profil prodi dari versi VMTS yang AKTIF (draf tidak pernah tampil). */
     public function profil()
     {

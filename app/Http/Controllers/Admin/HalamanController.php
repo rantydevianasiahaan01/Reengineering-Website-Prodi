@@ -372,6 +372,10 @@ class HalamanController extends Controller
     /* ------------------------------------------------------------------ */
     public function alumni()
     {
+        $req = request();
+        // PB-25 · cadangan bila scheduler belum berjalan: arsipkan lowongan kedaluwarsa setiap halaman ini dibuka
+        DB::selectOne('SELECT arsipkan_lowongan_kedaluwarsa() AS n');
+
         $kpi = [
             'alumni' => $this->n('SELECT count(*) FROM alumni'),
             'respons' => $this->n('SELECT count(*) FROM tracer_respons'),
@@ -392,16 +396,31 @@ class HalamanController extends Controller
               FROM kegiatan_alumni k ORDER BY k.tanggal DESC");
 
         $tracer = $this->q("
-            SELECT r.*, p.laporan_berkas_id,
+            SELECT r.*, p.laporan_berkas_id, p.tanggal_buka, p.tanggal_tutup,
                    (SELECT count(*) FROM survei_pengguna s WHERE s.periode_id = r.periode_id) AS survei
               FROM v_rekap_tracer r JOIN tracer_periode p ON p.id = r.periode_id
              ORDER BY r.tahun_lulus_sampai DESC, r.periode_id DESC");
 
+        // PB-24 · ?periode=ID -> rekap rinci + formulir terisi
+        $periodeAktif = ($pid = $req->integer('periode')) ? DB::selectOne('SELECT * FROM tracer_periode WHERE id = ?', [$pid]) : null;
+        abort_if($req->integer('periode') && !$periodeAktif, 404);
+        $rekap = $periodeAktif ? $tracer->firstWhere('periode_id', $periodeAktif->id) : null;
+        $rekapGaji = $periodeAktif ? $this->q('SELECT rentang_gaji, count(*) AS n FROM tracer_respons
+                                                 WHERE periode_id = ? AND rentang_gaji IS NOT NULL GROUP BY 1', [$periodeAktif->id])->pluck('n', 'rentang_gaji') : collect();
+        $responTerbaru = $periodeAktif ? $this->q('SELECT a.nim, a.nama, a.tahun_lulus, r.diisi_pada, r.status_kerja FROM tracer_respons r
+                                                     JOIN alumni a ON a.id = r.alumni_id WHERE r.periode_id = ? ORDER BY r.diisi_pada DESC LIMIT 10', [$periodeAktif->id]) : collect();
+
+        // PB-25 · admin tetap melihat lowongan arsip; saring ?loker_status=tayang|arsip
+        $lokerStatus = in_array($req->query('loker_status'), ['tayang', 'arsip'], true) ? $req->query('loker_status') : null;
         $lowongan = $this->q('SELECT id, posisi, perusahaan, jenis, lokasi, tanggal_tutup, sumber, jumlah_klik, status
-                                FROM lowongan ORDER BY status, tanggal_tutup DESC');
+                                FROM lowongan' . ($lokerStatus ? ' WHERE status = ?' : '') . " ORDER BY (status = 'tayang') DESC, tanggal_tutup DESC",
+            $lokerStatus ? [$lokerStatus] : []);
+        $editLoker = ($lid = $req->integer('edit_loker')) ? DB::selectOne('SELECT * FROM lowongan WHERE id = ?', [$lid]) : null;
+        abort_if($req->integer('edit_loker') && !$editLoker, 404);
 
         $tahunLulus = $this->q('SELECT DISTINCT tahun_lulus FROM alumni ORDER BY tahun_lulus DESC')->pluck('tahun_lulus');
 
-        return view('admin.alumni', compact('kpi', 'alumni', 'kegiatanAlumni', 'tracer', 'lowongan', 'tahunLulus'));
+        return view('admin.alumni', compact('kpi', 'alumni', 'kegiatanAlumni', 'tracer', 'lowongan', 'tahunLulus',
+            'periodeAktif', 'rekap', 'rekapGaji', 'responTerbaru', 'lokerStatus', 'editLoker'));
     }
 }

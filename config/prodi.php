@@ -73,6 +73,11 @@ return [
         'admin.galeri.foto.ubah'    => [$SUPER, $ADMIN, $EDITOR],
         'admin.galeri.foto.hapus'   => [$SUPER, $ADMIN, $EDITOR],
         'admin.alumni'    => [$SUPER, $ADMIN],
+        'admin.tracer.simpan' => [$SUPER, $ADMIN],   // PB-24
+        'admin.tracer.hapus'  => [$SUPER, $ADMIN],
+        'admin.tracer.ekspor' => [$SUPER, $ADMIN],
+        'admin.lowongan.simpan' => [$SUPER, $ADMIN],   // PB-25
+        'admin.lowongan.hapus'  => [$SUPER, $ADMIN],
         // 'admin.segera' dicek per-slug lewat 'segera' di bawah
     ],
 
@@ -103,7 +108,7 @@ return [
         ['Mahasiswa', 'public.mahasiswa', []],
         ['Kegiatan', 'public.kegiatan', ['public.kegiatan_detail', 'public.kegiatan_lihat']],
         ['Riset', 'public.riset', []],
-        ['Alumni', 'public.alumni', []],
+        ['Alumni', 'public.alumni', ['public.tracer']],
     ],
 
     // Pembatas percobaan login
