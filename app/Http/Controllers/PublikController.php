@@ -76,7 +76,11 @@ class PublikController extends Controller
                    CASE WHEN count(ipk) >= 5 THEN round(avg(ipk), 2) END AS rata_ipk   -- < 5 orang: disembunyikan (cegah IPK perorangan terbaca)
               FROM mahasiswa GROUP BY angkatan ORDER BY angkatan DESC");
 
-        $prestasi = $this->q('SELECT * FROM v_prestasi_publik ORDER BY tanggal DESC NULLS LAST, id DESC LIMIT 60');
+        $prestasi = $this->q('SELECT * FROM v_prestasi_publik ORDER BY tanggal DESC NULLS LAST, id DESC LIMIT 60')
+            ->map(function ($p) {
+                $p->foto = $this->foto($p->foto_path ?? null);   // null bila tidak ada / file hilang
+                return $p;
+            });
 
         $karya = $this->q("
             SELECT k.judul, k.jenis, k.ringkasan AS deskripsi, k.tautan AS tautan_demo, NULL AS tautan_repo,
@@ -423,7 +427,38 @@ class PublikController extends Controller
             return $filter['jafung'] === '' || $d->jabatan_fungsional === $filter['jafung'];
         })->values();
 
-        return view('public.dosen', compact('dosen', 'semua', 'filter', 'kelompokKeahlian', 'tendik'));
+        // React (Inertia) -> resources/js/Pages/Publik/Dosen/Index.jsx.
+        // Statistik dihitung di server dari SEMUA dosen; ke browser hanya dikirim dosen hasil filter.
+        $jafung = fn ($j) => $semua->where('jabatan_fungsional', $j)->count();
+        return \Inertia\Inertia::render('Publik/Dosen/Index', [
+            'dosen' => $dosen->map(fn ($d) => [
+                'id' => $d->id,
+                'nama_lengkap' => \App\Support\Fmt::namaDosen($d),
+                'inisial' => \App\Support\Fmt::inisial($d->nama),
+                'nidn' => $d->nidn,
+                'sinta_id' => $d->sinta_id,
+                'kk_nama' => $d->kelompokKeahlian?->nama,
+                'jabatan_fungsional' => $d->jabatan_fungsional,
+                'jabatan_struktural' => $d->jabatan_struktural,
+                'jenjang' => collect($d->pendidikan)->pluck('jenjang')->sort()->last(),
+                'bidang_keahlian' => $d->bidang_keahlian,
+                'foto_url' => $d->foto ? asset('storage/' . $d->foto) : null,
+                'url' => route('public.dosen_profil', $d->id),
+            ])->values(),
+            'statistik' => [
+                'total' => $semua->count(),
+                'tetap' => $semua->where('status_kepegawaian', 'tetap')->count(),
+                'guru_besar' => $jafung('Guru Besar'),
+                'lektor_kepala' => $jafung('Lektor Kepala'),
+                'lektor' => $jafung('Lektor'),
+                's3' => $semua->filter(fn ($d) => collect($d->pendidikan)->contains('jenjang', 'S3'))->count(),
+            ],
+            'kelompokKeahlian' => $kelompokKeahlian->map(fn ($k) => ['kode' => strtolower($k->kode), 'nama' => $k->nama])->values(),
+            'tendik' => $tendik->values(),
+            'filter' => $filter,
+            'jafungPilihan' => ['Guru Besar', 'Lektor Kepala', 'Lektor', 'Asisten Ahli', 'Tenaga Pengajar'],
+            'urlDasar' => route('public.dosen'),
+        ]);
     }
 
     /* ------------------------------------------------------------------ */
@@ -508,6 +543,47 @@ class PublikController extends Controller
                 ->map(function ($x) { $x->jenis = ucfirst(str_replace('_', ' ', $x->jenis)); return $x; })->all(),
         ];
 
-        return view('public.dosen-detail', compact('dosen'));
+        // React (Inertia) -> resources/js/Pages/Publik/Dosen/Profil.jsx
+        $info = array_values(array_filter([
+            ['NIDN', $dosen->nidn, true],
+            ['Jabatan', $dosen->jabatan_struktural, false],
+            ['Jabatan fungsional', $dosen->jabatan_fungsional, false],
+            ['Email', $dosen->tampil_email ? $dosen->email : null, false],
+            ['Serdos', $dosen->serdos ? 'Ya' : null, false],
+            ['SINTA ID', $dosen->sinta_id, true],
+            ['Scopus ID', $dosen->scopus_id, true],
+        ], fn ($x) => filled($x[1])));
+        $tautan = array_values(array_filter([
+            ['SINTA', $dosen->sinta_id ? 'https://sinta.kemdiktisaintek.go.id/authors/profile/' . $dosen->sinta_id : null],
+            ['Google Scholar', $dosen->scholar_url],
+            ['Scopus', $dosen->scopus_id ? 'https://www.scopus.com/authid/detail.uri?authorId=' . $dosen->scopus_id : null],
+            ['ORCID', $dosen->orcid ? 'https://orcid.org/' . $dosen->orcid : null],
+        ], fn ($x) => filled($x[1])));
+
+        return \Inertia\Inertia::render('Publik/Dosen/Profil', [
+            'dosen' => [
+                'nama' => $dosen->nama,
+                'nama_lengkap' => \App\Support\Fmt::namaDosen($dosen),
+                'inisial' => \App\Support\Fmt::inisial($dosen->nama),
+                'foto_url' => $dosen->foto ? asset('storage/' . $dosen->foto) : null,
+                'jabatan_fungsional' => $dosen->jabatan_fungsional,
+                'jabatan_struktural' => $dosen->jabatan_struktural,
+                'kk_nama' => $dosen->kelompokKeahlian?->nama,
+                'biografi' => $dosen->biografi,
+                'bidang_keahlian' => $dosen->bidang_keahlian,
+                'pendidikan' => collect($dosen->pendidikan)->sortByDesc('jenjang')->values(),
+                'riwayatJafung' => collect($dosen->riwayatJafung)->values(),
+                'pengampu' => collect($dosen->pengampu)->map(fn ($a) => [
+                    'kode' => $a->mataKuliah->kode, 'nama' => $a->mataKuliah->nama, 'sks' => $a->mataKuliah->sks, 'semester' => $a->semester,
+                ])->values(),
+                'penelitian' => collect($dosen->penelitian)->values(),
+                'publikasi' => collect($dosen->publikasi)->values(),
+                'pkm' => collect($dosen->pkm)->values(),
+                'hki' => collect($dosen->hki)->values(),
+            ],
+            'info' => $info,
+            'tautan' => $tautan,
+            'urlDaftar' => route('public.dosen'),
+        ]);
     }
 }

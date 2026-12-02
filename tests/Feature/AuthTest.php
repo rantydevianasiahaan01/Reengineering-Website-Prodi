@@ -235,10 +235,14 @@ class AuthTest extends TestCase
     /* ---------- PB-02 ---------- */
     public function test_header_footer_komponen_tunggal_dan_menu_aktif(): void
     {
-        foreach (['/', '/profil', '/dosen', '/mahasiswa', '/kegiatan', '/riset', '/alumni'] as $p) {
+        foreach (['/', '/profil', '/mahasiswa', '/kegiatan', '/riset', '/alumni'] as $p) {   // halaman Blade
             $this->get($p)->assertSee('site-footer', false)->assertSee('Menu utama', false);
         }
-        $this->get('/dosen')->assertSee('href="' . route('public.dosen') . '" aria-current="page"', false);
+        // Halaman React (/dosen): Header & Footer = komponen React bersama; menu dikirim server sebagai props
+        $this->get('/dosen')->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->component('Publik/Dosen/Index')
+            ->where('menu.publik', fn ($m) => collect($m)->contains(fn ($x) => $x['href'] === route('public.dosen') && $x['current']))
+            ->has('site')->has('url'));
     }
 
     /* ---------- PB-05: tambah & hapus dosen ---------- */
@@ -252,7 +256,8 @@ class AuthTest extends TestCase
 
         $this->assertDatabaseHas('dosen', ['nidn' => '0101010101', 'nama' => 'Dosen Uji']);
         $this->assertDatabaseHas('riwayat_pendidikan_dosen', ['jenjang' => 'S1', 'institusi' => 'IT Del']);
-        $this->get('/dosen')->assertSee('Dosen Uji');
+        $this->get('/dosen')->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->where('dosen', fn ($d) => collect($d)->contains(fn ($x) => str_contains($x['nama_lengkap'], 'Dosen Uji'))));
     }
 
     public function test_nidn_ganda_ditolak(): void

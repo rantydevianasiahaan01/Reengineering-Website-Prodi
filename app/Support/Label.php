@@ -7,7 +7,7 @@ use Illuminate\Support\HtmlString;
 /** Label & badge untuk nilai status dari database (dipakai view admin). */
 class Label
 {
-    private const BADGE = [
+    public const BADGE = [   // public: juga dikirim ke React (HandleInertiaRequests)
         // verifikasi (riset, prestasi, pengajuan)
         'menunggu' => ['Menunggu', 'badge-warn'],
         'disetujui' => ['Terverifikasi', 'badge-ok'],

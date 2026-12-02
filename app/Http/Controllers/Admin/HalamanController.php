@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\Label;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -145,7 +146,49 @@ class HalamanController extends Controller
                                             WHERE dosen_id = ? ORDER BY tmt DESC LIMIT 1', [$idEdit]);
         }
 
-        return view('admin.dosen', compact('kpi', 'dosen', 'kelompokKeahlian', 'edit'));
+        // React (Inertia): kirim data siap pakai -> resources/js/Pages/Admin/Dosen/Index.jsx
+        $foto = fn (?string $p) => $p && \Illuminate\Support\Facades\Storage::disk('public')->exists($p) ? asset('storage/' . $p) : null;
+        return \Inertia\Inertia::render('Admin/Dosen/Index', [
+            'kpi' => $kpi,
+            'dosen' => $dosen->map(fn ($d) => [
+                'id' => $d->id,
+                'nama_lengkap' => Label::namaDosen($d),
+                'inisial' => Label::inisial($d->nama),
+                'nidn' => $d->nidn,
+                'jafung' => $d->jafung,
+                'pendidikan' => $d->pendidikan,
+                'kelompok' => $d->kelompok,
+                'serdos' => (bool) $d->sertifikasi_dosen,
+                'aktif' => (bool) $d->aktif,
+                'status_kepegawaian' => $d->status_kepegawaian,
+                'persen' => $d->persen_kelengkapan !== null ? (int) $d->persen_kelengkapan : null,
+                'url_edit' => route('admin.dosen', ['edit' => $d->id]) . '#form',
+                'url_hapus' => route('admin.dosen.hapus', $d->id),
+                'url_publik' => route('public.dosen_profil', $d->id),
+            ])->values(),
+            'kelompokKeahlian' => $kelompokKeahlian->map(fn ($k) => ['id' => $k->id, 'nama' => $k->nama])->values(),
+            'edit' => $edit ? [
+                'id' => $edit->id,
+                'nama_lengkap' => Label::namaDosen($edit),
+                'nama' => $edit->nama, 'gelar_depan' => $edit->gelar_depan, 'gelar_belakang' => $edit->gelar_belakang,
+                'jenis_kelamin' => $edit->jenis_kelamin ?? null, 'email' => $edit->email, 'no_telepon' => $edit->no_telepon ?? null,
+                'nidn' => $edit->nidn, 'nip' => $edit->nip, 'status_kepegawaian' => $edit->status_kepegawaian,
+                'jafung' => $edit->jafung?->jabatan, 'tmt_jabatan' => $edit->jafung?->tmt,
+                'sertifikasi_dosen' => (bool) $edit->sertifikasi_dosen,
+                'kelompok_keahlian_id' => $edit->kelompok_keahlian_id, 'bidang_keahlian' => $edit->bidang_keahlian,
+                'sinta_id' => $edit->sinta_id, 'scopus_id' => $edit->scopus_id,
+                'google_scholar' => $edit->google_scholar ?? $edit->tautan_google_scholar ?? null,
+                'orcid' => $edit->orcid, 'garuda_id' => $edit->garuda_id ?? null, 'biografi' => $edit->biografi,
+                'tampil_publik' => (bool) $edit->tampil_publik, 'tampil_email' => (bool) $edit->tampil_email,
+                'akses_login' => (bool) ($edit->user_id && $edit->login_aktif), 'aktif' => (bool) $edit->aktif,
+                'foto_url' => $foto($edit->foto_path),
+                'pendidikan' => $edit->pendidikan->map(fn ($p) => [
+                    'institusi' => $p->institusi, 'program_studi' => $p->program_studi, 'tahun_lulus' => $p->tahun_lulus,
+                ]),
+                'punya_ijazah' => $edit->pendidikan->map(fn ($p) => (bool) $p->ijazah_berkas_id),
+            ] : null,
+            'url' => ['simpan' => route('admin.dosen.simpan'), 'kosong' => route('admin.dosen') . '#form'],
+        ]);
     }
 
     /* ------------------------------------------------------------------ */
@@ -209,8 +252,10 @@ class HalamanController extends Controller
                       JOIN mahasiswa m ON m.id = pm.mahasiswa_id WHERE pm.prestasi_id = p.id) AS nama_mahasiswa,
                    (SELECT string_agg(m.nim, ', ' ORDER BY m.nim) FROM prestasi_mahasiswa pm
                       JOIN mahasiswa m ON m.id = pm.mahasiswa_id WHERE pm.prestasi_id = p.id) AS nim_anggota
+                   , f.path_penyimpanan AS foto_path
               FROM prestasi p
               LEFT JOIN dosen d ON d.id = p.pembimbing_id
+              LEFT JOIN berkas f ON f.id = p.foto_berkas_id
              ORDER BY (p.status = 'menunggu') DESC, p.created_at DESC");
         $editPrestasi = ($pid = $req->integer('edit_prestasi')) ? $prestasi->firstWhere('id', $pid) : null;
         abort_if($req->integer('edit_prestasi') && !$editPrestasi, 404);
