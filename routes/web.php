@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Admin\BerkasController;
 use App\Http\Controllers\Admin\DosenController;
+use App\Http\Controllers\Admin\GaleriController;
 use App\Http\Controllers\Admin\HalamanController;
+use App\Http\Controllers\Admin\KegiatanController;
 use App\Http\Controllers\Admin\MahasiswaController;
 use App\Http\Controllers\Admin\PrestasiController;
 use App\Http\Controllers\Admin\ProfilController;
@@ -22,16 +24,17 @@ Route::view('/dosen/detail', 'public.dosen-detail')->name('public.dosen_detail')
 // PB-07: profil dosen dari database (404 bila tidak ada / tidak tampil publik)
 Route::get('/dosen/{id}', [PublikController::class, 'dosenProfil'])->whereNumber('id')->name('public.dosen_profil');
 Route::get('/mahasiswa', [PublikController::class, 'mahasiswa'])->name('public.mahasiswa');   // PB-14, PB-16
-Route::view('/kegiatan', 'public.kegiatan')->name('public.kegiatan');
+Route::get('/kegiatan', [PublikController::class, 'kegiatan'])->name('public.kegiatan');   // PB-20, PB-22
 Route::get('/riset', [PublikController::class, 'riset'])->name('public.riset');   // PB-19
 Route::view('/alumni', 'public.alumni')->name('public.alumni');
 Route::view('/kurikulum', 'public.kurikulum')->name('public.kurikulum');
 Route::view('/pmb', 'public.pmb')->name('public.pmb');
 Route::view('/kalender', 'public.kalender')->name('public.kalender');
 Route::view('/layanan', 'public.layanan')->name('public.layanan');
-Route::view('/kegiatan/detail', 'public.kegiatan-detail')->name('public.kegiatan_detail');
-// Ganti dengan controller, mis. fn (int $id) => view('public.kegiatan-detail', ['kegiatan' => Kegiatan::with('album.foto')->findOrFail($id)])
-Route::get('/kegiatan/{id}', fn (int $id) => abort(404))->whereNumber('id')->name('public.kegiatan_lihat');
+Route::redirect('/kegiatan/detail', '/kegiatan')->name('public.kegiatan_detail');   // URL prototipe lama
+Route::get('/kegiatan/{id}', [PublikController::class, 'kegiatanLihat'])->whereNumber('id')->name('public.kegiatan_lihat');
+Route::post('/kegiatan/{id}/daftar', [PublikController::class, 'daftarKegiatan'])->whereNumber('id')
+    ->middleware('throttle:10,1')->name('public.kegiatan_daftar');   // PB-21 (dibatasi 10x/menit per IP)
 // Formulir layanan publik (data: config/formulir.php)
 Route::view('/formulir', 'public.formulir')->name('public.formulir');
 Route::get('/formulir/{slug}', fn (string $slug) => view('public.formulir-isi', [
@@ -86,6 +89,20 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     Route::get('/{jenis}/{id}', fn (string $jenis, int $id) => redirect(route('admin.riset', ['tab' => $jenis, 'edit' => "{$jenis}:{$id}"]) . "#form-{$jenis}"))
         ->whereIn('jenis', ['penelitian', 'publikasi', 'pkm', 'hki'])->whereNumber('id')->name('riset.lihat');
     Route::get('/kegiatan', [HalamanController::class, 'kegiatan'])->name('kegiatan');
+    // PB-20 · alur Draf -> Review -> Terbit
+    Route::post('/kegiatan', [KegiatanController::class, 'simpan'])->name('kegiatan.simpan');
+    Route::post('/kegiatan/{id}/status', [KegiatanController::class, 'ubahStatus'])->whereNumber('id')->name('kegiatan.status');
+    Route::delete('/kegiatan/{id}', [KegiatanController::class, 'hapus'])->whereNumber('id')->name('kegiatan.hapus');
+    // PB-21 · pendaftar (tautan notifikasi DB: /admin/kegiatan/{id}/peserta)
+    Route::get('/kegiatan/{id}/peserta', fn (int $id) => redirect()->route('admin.kegiatan', ['tab' => 'daftar', 'peserta_kegiatan' => $id]))
+        ->whereNumber('id')->name('kegiatan.peserta');
+    Route::get('/kegiatan/{id}/peserta.csv', [KegiatanController::class, 'eksporPeserta'])->whereNumber('id')->name('kegiatan.peserta.ekspor');
+    Route::post('/peserta/{id}', [KegiatanController::class, 'ubahPeserta'])->whereNumber('id')->name('kegiatan.peserta.ubah');
+    // PB-22 · galeri
+    Route::post('/galeri/album', [GaleriController::class, 'simpanAlbum'])->name('galeri.album.simpan');
+    Route::delete('/galeri/album/{id}', [GaleriController::class, 'hapusAlbum'])->whereNumber('id')->name('galeri.album.hapus');
+    Route::post('/galeri/foto/{id}', [GaleriController::class, 'ubahFoto'])->whereNumber('id')->name('galeri.foto.ubah');
+    Route::delete('/galeri/foto/{id}', [GaleriController::class, 'hapusFoto'])->whereNumber('id')->name('galeri.foto.hapus');
     Route::get('/alumni', [HalamanController::class, 'alumni'])->name('alumni');
     Route::get('/segera/{slug}', fn (string $slug) => view('admin.segera', [
         'judul' => config('prodi.segera')[$slug]['label'],

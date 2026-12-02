@@ -134,6 +134,87 @@ class PublikController extends Controller
     }
 
     /* ------------------------------------------------------------------ */
+    /** PB-20 #4 · hanya kegiatan TERBIT (v_kegiatan_publik) · PB-22 #4 · galeri album terbit */
+    public function kegiatan()
+    {
+        $KAT = \App\Http\Controllers\Admin\KegiatanController::KATEGORI;
+        $semua = $this->q('SELECT v.*, k.jumlah_hadir FROM v_kegiatan_publik v JOIN kegiatan k ON k.id = v.id ORDER BY v.mulai')
+            ->map(function ($k) use ($KAT) {
+                $k->kategori = $KAT[$k->kategori] ?? $k->kategori;
+                $k->poster = $this->foto($k->poster_path);
+                $k->buka_pendaftaran = (bool) $k->pendaftaran_dibuka && ($k->sisa_kuota === null || $k->sisa_kuota > 0);
+                return $k;
+            });
+        $sekarang = now();
+        $agenda = $semua->filter(fn ($k) => \Illuminate\Support\Carbon::parse($k->selesai ?? $k->mulai)->gte($sekarang))->values();
+        $kegiatan = $semua->filter(fn ($k) => \Illuminate\Support\Carbon::parse($k->selesai ?? $k->mulai)->lt($sekarang))->sortByDesc('mulai')->values();
+        $foto = $this->q("SELECT b.path_penyimpanan AS file, f.alt_text, f.keterangan
+                            FROM foto f JOIN album a ON a.id = f.album_id JOIN berkas b ON b.id = f.berkas_id
+                           WHERE a.status = 'terbit' AND (a.kegiatan_id IS NULL OR a.kegiatan_id IN (SELECT id FROM kegiatan WHERE status IN ('terbit','arsip')))
+                           ORDER BY f.created_at DESC LIMIT 24")
+            ->filter(fn ($f) => $this->foto($f->file))->values();
+
+        return view('public.kegiatan', compact('agenda', 'kegiatan', 'foto'));
+    }
+
+    /** Detail kegiatan + formulir pendaftaran (PB-21). Kegiatan draf/review/arsip -> 404. */
+    public function kegiatanLihat(int $id)
+    {
+        $k = DB::selectOne('SELECT v.*, k.buka_pendaftaran AS buka FROM v_kegiatan_publik v JOIN kegiatan k ON k.id = v.id WHERE v.id = ?', [$id]) ?? abort(404);
+        $k->kategori_label = \App\Http\Controllers\Admin\KegiatanController::KATEGORI[$k->kategori] ?? $k->kategori;
+        $k->poster = $this->foto($k->poster_path);
+        $k->bisa_daftar = (bool) $k->pendaftaran_dibuka && ($k->sisa_kuota === null || $k->sisa_kuota > 0);
+        $k->alasan_tutup = !$k->bisa_daftar && $k->buka
+            ? ($k->sisa_kuota === 0 ? 'Kuota pendaftaran sudah penuh.' : 'Batas waktu pendaftaran sudah lewat.') : null;
+        $fotoKegiatan = $this->q("SELECT b.path_penyimpanan AS file, f.alt_text, f.keterangan FROM foto f
+                                    JOIN album a ON a.id = f.album_id JOIN berkas b ON b.id = f.berkas_id
+                                   WHERE a.kegiatan_id = ? AND a.status = 'terbit' ORDER BY f.urutan, f.id", [$id])
+            ->filter(fn ($f) => $this->foto($f->file))->values();
+
+        return view('public.kegiatan-detail', ['kegiatan' => $k, 'fotoKegiatan' => $fotoKegiatan]);
+    }
+
+    /**
+     * PB-21 · Pendaftaran online. Aturan buka/kuota/batas waktu dijaga TRIGGER database
+     * (PD001 tidak dibuka, PD002 lewat batas, PD003 kuota penuh) -> aman walau dua orang mendaftar bersamaan.
+     */
+    public function daftarKegiatan(\Illuminate\Http\Request $request, int $id)
+    {
+        abort_unless(DB::selectOne('SELECT 1 AS ada FROM v_kegiatan_publik WHERE id = ?', [$id]), 404);
+        $data = $request->validate([
+            'nama' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'email', 'max:190'],
+            'nim_instansi' => ['nullable', 'string', 'max:150'],
+            'hp' => ['nullable', 'regex:/^[+]?[0-9 -]{8,24}$/'],
+            'setuju' => ['accepted'],
+        ], [
+            'required' => ':attribute wajib diisi.', 'email' => 'Format email tidak valid.',
+            'hp.regex' => 'Nomor HP hanya angka (8–24 digit).', 'setuju.accepted' => 'Centang persetujuan penggunaan data.',
+        ], ['nama' => 'Nama', 'email' => 'Email']);
+        unset($data['setuju']);
+        $data['email'] = strtolower($data['email']);
+
+        if (DB::table('peserta_kegiatan')->where('kegiatan_id', $id)->where('email', $data['email'])->where('status', '<>', 'batal')->exists()) {
+            return back()->withInput()->withErrors(['email' => 'Email ini sudah terdaftar pada kegiatan ini.']);
+        }
+        try {
+            // transaksi = savepoint: bila trigger menolak, koneksi tetap bersih
+            $pid = DB::transaction(fn () => DB::table('peserta_kegiatan')->insertGetId($data + ['kegiatan_id' => $id]));
+        } catch (\Illuminate\Database\QueryException $e) {
+            $pesan = match ($e->getCode()) {
+                'PD001' => 'Pendaftaran kegiatan ini tidak dibuka.',
+                'PD002' => 'Maaf, batas waktu pendaftaran sudah lewat.',
+                'PD003' => 'Maaf, kuota pendaftaran sudah penuh.',
+                default => throw $e,
+            };
+            return back()->withInput()->withErrors(['daftar' => $pesan]);
+        }
+        $kode = DB::table('peserta_kegiatan')->where('id', $pid)->value('kode_pendaftaran');
+
+        return redirect()->route('public.kegiatan_lihat', $id)->with('pendaftaran', ['kode' => $kode, 'nama' => $data['nama'], 'email' => $data['email']]);
+    }
+
+    /* ------------------------------------------------------------------ */
     /** PB-10 · Profil prodi dari versi VMTS yang AKTIF (draf tidak pernah tampil). */
     public function profil()
     {
