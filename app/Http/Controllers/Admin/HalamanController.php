@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\Label;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -145,7 +146,49 @@ class HalamanController extends Controller
                                             WHERE dosen_id = ? ORDER BY tmt DESC LIMIT 1', [$idEdit]);
         }
 
-        return view('admin.dosen', compact('kpi', 'dosen', 'kelompokKeahlian', 'edit'));
+        // React (Inertia): kirim data siap pakai -> resources/js/Pages/Admin/Dosen/Index.jsx
+        $foto = fn (?string $p) => $p && \Illuminate\Support\Facades\Storage::disk('public')->exists($p) ? asset('storage/' . $p) : null;
+        return \Inertia\Inertia::render('Admin/Dosen/Index', [
+            'kpi' => $kpi,
+            'dosen' => $dosen->map(fn ($d) => [
+                'id' => $d->id,
+                'nama_lengkap' => Label::namaDosen($d),
+                'inisial' => Label::inisial($d->nama),
+                'nidn' => $d->nidn,
+                'jafung' => $d->jafung,
+                'pendidikan' => $d->pendidikan,
+                'kelompok' => $d->kelompok,
+                'serdos' => (bool) $d->sertifikasi_dosen,
+                'aktif' => (bool) $d->aktif,
+                'status_kepegawaian' => $d->status_kepegawaian,
+                'persen' => $d->persen_kelengkapan !== null ? (int) $d->persen_kelengkapan : null,
+                'url_edit' => route('admin.dosen', ['edit' => $d->id]) . '#form',
+                'url_hapus' => route('admin.dosen.hapus', $d->id),
+                'url_publik' => route('public.dosen_profil', $d->id),
+            ])->values(),
+            'kelompokKeahlian' => $kelompokKeahlian->map(fn ($k) => ['id' => $k->id, 'nama' => $k->nama])->values(),
+            'edit' => $edit ? [
+                'id' => $edit->id,
+                'nama_lengkap' => Label::namaDosen($edit),
+                'nama' => $edit->nama, 'gelar_depan' => $edit->gelar_depan, 'gelar_belakang' => $edit->gelar_belakang,
+                'jenis_kelamin' => $edit->jenis_kelamin ?? null, 'email' => $edit->email, 'no_telepon' => $edit->no_telepon ?? null,
+                'nidn' => $edit->nidn, 'nip' => $edit->nip, 'status_kepegawaian' => $edit->status_kepegawaian,
+                'jafung' => $edit->jafung?->jabatan, 'tmt_jabatan' => $edit->jafung?->tmt,
+                'sertifikasi_dosen' => (bool) $edit->sertifikasi_dosen,
+                'kelompok_keahlian_id' => $edit->kelompok_keahlian_id, 'bidang_keahlian' => $edit->bidang_keahlian,
+                'sinta_id' => $edit->sinta_id, 'scopus_id' => $edit->scopus_id,
+                'google_scholar' => $edit->google_scholar ?? $edit->tautan_google_scholar ?? null,
+                'orcid' => $edit->orcid, 'garuda_id' => $edit->garuda_id ?? null, 'biografi' => $edit->biografi,
+                'tampil_publik' => (bool) $edit->tampil_publik, 'tampil_email' => (bool) $edit->tampil_email,
+                'akses_login' => (bool) ($edit->user_id && $edit->login_aktif), 'aktif' => (bool) $edit->aktif,
+                'foto_url' => $foto($edit->foto_path),
+                'pendidikan' => $edit->pendidikan->map(fn ($p) => [
+                    'institusi' => $p->institusi, 'program_studi' => $p->program_studi, 'tahun_lulus' => $p->tahun_lulus,
+                ]),
+                'punya_ijazah' => $edit->pendidikan->map(fn ($p) => (bool) $p->ijazah_berkas_id),
+            ] : null,
+            'url' => ['simpan' => route('admin.dosen.simpan'), 'kosong' => route('admin.dosen') . '#form'],
+        ]);
     }
 
     /* ------------------------------------------------------------------ */
@@ -209,8 +252,10 @@ class HalamanController extends Controller
                       JOIN mahasiswa m ON m.id = pm.mahasiswa_id WHERE pm.prestasi_id = p.id) AS nama_mahasiswa,
                    (SELECT string_agg(m.nim, ', ' ORDER BY m.nim) FROM prestasi_mahasiswa pm
                       JOIN mahasiswa m ON m.id = pm.mahasiswa_id WHERE pm.prestasi_id = p.id) AS nim_anggota
+                   , f.path_penyimpanan AS foto_path
               FROM prestasi p
               LEFT JOIN dosen d ON d.id = p.pembimbing_id
+              LEFT JOIN berkas f ON f.id = p.foto_berkas_id
              ORDER BY (p.status = 'menunggu') DESC, p.created_at DESC");
         $editPrestasi = ($pid = $req->integer('edit_prestasi')) ? $prestasi->firstWhere('id', $pid) : null;
         abort_if($req->integer('edit_prestasi') && !$editPrestasi, 404);
@@ -306,8 +351,17 @@ class HalamanController extends Controller
     }
 
     /* ------------------------------------------------------------------ */
+    /** PB-20 alur Draf-Review-Terbit · PB-21 pendaftar · PB-22 galeri */
     public function kegiatan()
     {
+        $req = request();
+        $peran = $req->user()?->role?->kode;
+        $hak = [
+            'tulis' => in_array($peran, ['super_admin', 'admin', 'editor'], true),
+            'review' => in_array($peran, ['super_admin', 'admin', 'reviewer'], true),
+            'admin' => in_array($peran, ['super_admin', 'admin'], true),
+            'editor' => $peran === 'editor',
+        ];
         $th = (int) date('Y');
         $kpi = [
             'tahun_ini' => $this->n("SELECT count(*) FROM kegiatan WHERE status <> 'arsip' AND EXTRACT(YEAR FROM mulai) = ?", [$th]),
@@ -317,39 +371,56 @@ class HalamanController extends Controller
             'foto' => $this->n('SELECT count(*) FROM foto'),
         ];
 
+        $filterStatus = in_array($req->query('status'), ['draf', 'review', 'terbit', 'arsip'], true) ? $req->query('status')
+            : ($peran === 'reviewer' && !$req->has('status') ? 'review' : null);   // reviewer langsung melihat antrean review
         $kegiatan = $this->q("
-            SELECT k.id, k.judul, k.kategori, k.mulai, k.lokasi_tautan, k.status, d.nama AS penanggung_jawab,
+            SELECT k.id, k.judul, k.kategori, k.mulai, k.lokasi_tautan, k.status, k.catatan_review, k.kuota, k.buka_pendaftaran,
+                   d.nama AS penanggung_jawab, u.nama AS pembuat,
                    (SELECT count(*) FROM peserta_kegiatan p WHERE p.kegiatan_id = k.id AND p.status <> 'batal') AS peserta,
                    (SELECT count(*) FROM foto f JOIN album a ON a.id = f.album_id WHERE a.kegiatan_id = k.id) AS foto
-              FROM kegiatan k LEFT JOIN dosen d ON d.id = k.penanggung_jawab_id
-             ORDER BY k.mulai DESC");
+              FROM kegiatan k LEFT JOIN dosen d ON d.id = k.penanggung_jawab_id JOIN users u ON u.id = k.dibuat_oleh
+             " . ($filterStatus ? 'WHERE k.status = ?' : '') . "
+             ORDER BY (k.status = 'review') DESC, k.mulai DESC", $filterStatus ? [$filterStatus] : []);
 
+        $editKeg = ($eid = $req->integer('edit')) ? DB::selectOne('SELECT * FROM kegiatan WHERE id = ?', [$eid]) : null;
+        abort_if($req->integer('edit') && !$editKeg, 404);
+        $riwayat = $editKeg ? $this->q('SELECT r.*, u.nama AS oleh_nama FROM kegiatan_riwayat_status r JOIN users u ON u.id = r.oleh
+                                         WHERE r.kegiatan_id = ? ORDER BY r.waktu DESC, r.id DESC', [$editKeg->id]) : collect();
+
+        $pesertaKeg = $req->integer('peserta_kegiatan') ?: null;
         $peserta = $this->q("
-            SELECT p.id, p.nama, p.nim_instansi, p.email, p.waktu_daftar, p.hadir, p.nomor_sertifikat,
-                   p.status, p.kode_pendaftaran, k.judul AS kegiatan
+            SELECT p.id, p.nama, p.nim_instansi, p.email, p.hp, p.waktu_daftar, p.hadir, p.nomor_sertifikat,
+                   p.status, p.kode_pendaftaran, k.judul AS kegiatan, k.id AS kegiatan_id
               FROM peserta_kegiatan p JOIN kegiatan k ON k.id = p.kegiatan_id
-             ORDER BY p.waktu_daftar DESC LIMIT 200");
+             " . ($pesertaKeg ? 'WHERE p.kegiatan_id = ?' : '') . "
+             ORDER BY p.waktu_daftar DESC LIMIT 500", $pesertaKeg ? [$pesertaKeg] : []);
 
         $album = $this->q("
-            SELECT a.id, a.nama, a.created_at, a.tampil_beranda, a.status, u.nama AS pengunggah,
-                   COALESCE(k.judul, ka.judul) AS kegiatan,
+            SELECT a.*, u.nama AS pengunggah, COALESCE(k.judul, ka.judul) AS kegiatan,
                    (SELECT count(*) FROM foto f WHERE f.album_id = a.id) AS jumlah_foto
               FROM album a
               JOIN users u ON u.id = a.diunggah_oleh
               LEFT JOIN kegiatan k         ON k.id = a.kegiatan_id
               LEFT JOIN kegiatan_alumni ka ON ka.id = a.kegiatan_alumni_id
              ORDER BY a.created_at DESC");
+        $albumAktif = ($aid = $req->integer('album')) ? ($album->firstWhere('id', $aid) ?? abort(404)) : null;
+        $fotoAlbum = $albumAktif ? $this->q('SELECT f.*, b.path_penyimpanan AS path FROM foto f JOIN berkas b ON b.id = f.berkas_id
+                                              WHERE f.album_id = ? ORDER BY f.urutan, f.id', [$albumAktif->id]) : collect();
 
         $daftarKegiatan = $this->q("SELECT id, judul FROM kegiatan WHERE status <> 'arsip' ORDER BY mulai DESC");
         $daftarDosen = $this->daftarDosen();
-        $tahunKegiatan = $this->q('SELECT DISTINCT EXTRACT(YEAR FROM mulai)::int AS th FROM kegiatan ORDER BY th DESC')->pluck('th');
 
-        return view('admin.kegiatan', compact('kpi', 'kegiatan', 'peserta', 'album', 'daftarKegiatan', 'daftarDosen', 'tahunKegiatan'));
+        return view('admin.kegiatan', compact('kpi', 'kegiatan', 'peserta', 'album', 'daftarKegiatan', 'daftarDosen', 'hak',
+            'filterStatus', 'editKeg', 'riwayat', 'pesertaKeg', 'albumAktif', 'fotoAlbum'));
     }
 
     /* ------------------------------------------------------------------ */
     public function alumni()
     {
+        $req = request();
+        // PB-25 · cadangan bila scheduler belum berjalan: arsipkan lowongan kedaluwarsa setiap halaman ini dibuka
+        DB::selectOne('SELECT arsipkan_lowongan_kedaluwarsa() AS n');
+
         $kpi = [
             'alumni' => $this->n('SELECT count(*) FROM alumni'),
             'respons' => $this->n('SELECT count(*) FROM tracer_respons'),
@@ -370,16 +441,31 @@ class HalamanController extends Controller
               FROM kegiatan_alumni k ORDER BY k.tanggal DESC");
 
         $tracer = $this->q("
-            SELECT r.*, p.laporan_berkas_id,
+            SELECT r.*, p.laporan_berkas_id, p.tanggal_buka, p.tanggal_tutup,
                    (SELECT count(*) FROM survei_pengguna s WHERE s.periode_id = r.periode_id) AS survei
               FROM v_rekap_tracer r JOIN tracer_periode p ON p.id = r.periode_id
              ORDER BY r.tahun_lulus_sampai DESC, r.periode_id DESC");
 
+        // PB-24 · ?periode=ID -> rekap rinci + formulir terisi
+        $periodeAktif = ($pid = $req->integer('periode')) ? DB::selectOne('SELECT * FROM tracer_periode WHERE id = ?', [$pid]) : null;
+        abort_if($req->integer('periode') && !$periodeAktif, 404);
+        $rekap = $periodeAktif ? $tracer->firstWhere('periode_id', $periodeAktif->id) : null;
+        $rekapGaji = $periodeAktif ? $this->q('SELECT rentang_gaji, count(*) AS n FROM tracer_respons
+                                                 WHERE periode_id = ? AND rentang_gaji IS NOT NULL GROUP BY 1', [$periodeAktif->id])->pluck('n', 'rentang_gaji') : collect();
+        $responTerbaru = $periodeAktif ? $this->q('SELECT a.nim, a.nama, a.tahun_lulus, r.diisi_pada, r.status_kerja FROM tracer_respons r
+                                                     JOIN alumni a ON a.id = r.alumni_id WHERE r.periode_id = ? ORDER BY r.diisi_pada DESC LIMIT 10', [$periodeAktif->id]) : collect();
+
+        // PB-25 · admin tetap melihat lowongan arsip; saring ?loker_status=tayang|arsip
+        $lokerStatus = in_array($req->query('loker_status'), ['tayang', 'arsip'], true) ? $req->query('loker_status') : null;
         $lowongan = $this->q('SELECT id, posisi, perusahaan, jenis, lokasi, tanggal_tutup, sumber, jumlah_klik, status
-                                FROM lowongan ORDER BY status, tanggal_tutup DESC');
+                                FROM lowongan' . ($lokerStatus ? ' WHERE status = ?' : '') . " ORDER BY (status = 'tayang') DESC, tanggal_tutup DESC",
+            $lokerStatus ? [$lokerStatus] : []);
+        $editLoker = ($lid = $req->integer('edit_loker')) ? DB::selectOne('SELECT * FROM lowongan WHERE id = ?', [$lid]) : null;
+        abort_if($req->integer('edit_loker') && !$editLoker, 404);
 
         $tahunLulus = $this->q('SELECT DISTINCT tahun_lulus FROM alumni ORDER BY tahun_lulus DESC')->pluck('tahun_lulus');
 
-        return view('admin.alumni', compact('kpi', 'alumni', 'kegiatanAlumni', 'tracer', 'lowongan', 'tahunLulus'));
+        return view('admin.alumni', compact('kpi', 'alumni', 'kegiatanAlumni', 'tracer', 'lowongan', 'tahunLulus',
+            'periodeAktif', 'rekap', 'rekapGaji', 'responTerbaru', 'lokerStatus', 'editLoker'));
     }
 }
