@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\MahasiswaController;
 use App\Http\Controllers\Admin\PrestasiController;
 use App\Http\Controllers\Admin\ProfilController;
 use App\Http\Controllers\Admin\ProfilSayaController;
+use App\Http\Controllers\Admin\RisetController;
 use App\Http\Controllers\Admin\TugasAkhirController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\PublikController;
@@ -22,7 +23,7 @@ Route::view('/dosen/detail', 'public.dosen-detail')->name('public.dosen_detail')
 Route::get('/dosen/{id}', [PublikController::class, 'dosenProfil'])->whereNumber('id')->name('public.dosen_profil');
 Route::get('/mahasiswa', [PublikController::class, 'mahasiswa'])->name('public.mahasiswa');   // PB-14, PB-16
 Route::view('/kegiatan', 'public.kegiatan')->name('public.kegiatan');
-Route::view('/riset', 'public.riset')->name('public.riset');
+Route::get('/riset', [PublikController::class, 'riset'])->name('public.riset');   // PB-19
 Route::view('/alumni', 'public.alumni')->name('public.alumni');
 Route::view('/kurikulum', 'public.kurikulum')->name('public.kurikulum');
 Route::view('/pmb', 'public.pmb')->name('public.pmb');
@@ -75,6 +76,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     // PB-28 · lihat / unduh berkas yang diunggah (file privat hanya lewat sini)
     Route::get('/berkas/{id}', [BerkasController::class, 'unduh'])->whereNumber('id')->name('berkas.unduh');
     Route::get('/riset', [HalamanController::class, 'riset'])->name('riset');
+    // PB-17 / PB-18 / PB-19 · {jenis} = penelitian | publikasi | pkm | hki
+    Route::post('/riset/roadmap', [RisetController::class, 'simpanRoadmap'])->name('riset.roadmap.simpan');
+    Route::delete('/riset/roadmap/{id}', [RisetController::class, 'hapusRoadmap'])->whereNumber('id')->name('riset.roadmap.hapus');
+    Route::post('/riset/{jenis}', [RisetController::class, 'simpan'])->whereIn('jenis', ['penelitian', 'publikasi', 'pkm', 'hki'])->name('riset.simpan');
+    Route::post('/riset/{jenis}/{id}/verifikasi', [RisetController::class, 'verifikasi'])->whereIn('jenis', ['penelitian', 'publikasi', 'pkm', 'hki'])->whereNumber('id')->name('riset.verifikasi');
+    Route::delete('/riset/{jenis}/{id}', [RisetController::class, 'hapus'])->whereIn('jenis', ['penelitian', 'publikasi', 'pkm', 'hki'])->whereNumber('id')->name('riset.hapus');
+    // tautan di notifikasi database (/admin/penelitian/12, dst.) -> formulir terkait
+    Route::get('/{jenis}/{id}', fn (string $jenis, int $id) => redirect(route('admin.riset', ['tab' => $jenis, 'edit' => "{$jenis}:{$id}"]) . "#form-{$jenis}"))
+        ->whereIn('jenis', ['penelitian', 'publikasi', 'pkm', 'hki'])->whereNumber('id')->name('riset.lihat');
     Route::get('/kegiatan', [HalamanController::class, 'kegiatan'])->name('kegiatan');
     Route::get('/alumni', [HalamanController::class, 'alumni'])->name('alumni');
     Route::get('/segera/{slug}', fn (string $slug) => view('admin.segera', [

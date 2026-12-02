@@ -54,6 +54,12 @@ return [
         'admin.ta.hapus'  => [$SUPER, $ADMIN],
         'admin.berkas.unduh' => [$SUPER, $ADMIN, $DOSEN, $EDITOR, 'reviewer'],   // PB-28 (dosen: hanya file miliknya)
         'admin.riset'     => [$SUPER, $ADMIN, $DOSEN],
+        'admin.riset.simpan'     => [$SUPER, $ADMIN, $DOSEN],   // PB-17 (dosen: hanya miliknya, dicek di controller)
+        'admin.riset.hapus'      => [$SUPER, $ADMIN, $DOSEN],
+        'admin.riset.lihat'      => [$SUPER, $ADMIN, $DOSEN],
+        'admin.riset.verifikasi' => [$SUPER, $ADMIN],           // PB-18
+        'admin.riset.roadmap.simpan' => [$SUPER, $ADMIN],       // PB-19
+        'admin.riset.roadmap.hapus'  => [$SUPER, $ADMIN],
         'admin.kegiatan'  => [$SUPER, $ADMIN, $EDITOR],
         'admin.alumni'    => [$SUPER, $ADMIN],
         // 'admin.segera' dicek per-slug lewat 'segera' di bawah

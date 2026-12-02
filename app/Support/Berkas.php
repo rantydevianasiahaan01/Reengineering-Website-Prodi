@@ -70,38 +70,20 @@ class Berkas
         $ekstensi = $ekstensi === 'jpeg' ? 'jpg' : $ekstensi;
         $nama = Str::uuid() . '.' . $ekstensi;
         $disk = self::disk($jenis, $folder . '/');
-
-        // Foto diperkecil & dikompres dulu (lihat App\Support\Gambar) agar halaman tetap ringan
-        $optimasi = $jenis === 'foto' ? Gambar::optimasi($f->getRealPath(), $ekstensi) : null;
-        if ($optimasi) {
-            $path = trim($folder . '/' . $nama, '/');
-            $stream = fopen($optimasi, 'r');
-            Storage::disk($disk)->put($path, $stream);
-            fclose($stream);
-            $sumber = $optimasi;
-        } else {
-            $path = $f->storeAs($folder, $nama, $disk);
-            $sumber = $f->getRealPath();
-        }
+        $path = $f->storeAs($folder, $nama, $disk);
         $fileBaru[] = [$disk, $path];
 
-        try {
-            return DB::table('berkas')->insertGetId([
-                'nama_asli' => Str::limit(basename($f->getClientOriginalName()), 250, ''),
-                'nama_tersimpan' => $nama,
-                'path_penyimpanan' => $path,
-                'jenis' => $jenis,
-                'mime_type' => $f->getMimeType(),
-                'ekstensi' => $ekstensi,
-                'ukuran_byte' => filesize($sumber),
-                'checksum_sha256' => hash_file('sha256', $sumber),
-                'diunggah_oleh' => $userId,
-            ]);
-        } finally {
-            if ($optimasi) {
-                @unlink($optimasi);
-            }
-        }
+        return DB::table('berkas')->insertGetId([
+            'nama_asli' => Str::limit(basename($f->getClientOriginalName()), 250, ''),
+            'nama_tersimpan' => $nama,
+            'path_penyimpanan' => $path,
+            'jenis' => $jenis,
+            'mime_type' => $f->getMimeType(),
+            'ekstensi' => $ekstensi,
+            'ukuran_byte' => $f->getSize(),
+            'checksum_sha256' => hash_file('sha256', $f->getRealPath()),
+            'diunggah_oleh' => $userId,
+        ]);
     }
 
     /** Hapus file fisik yang sudah terlanjur ditulis (dipakai saat transaksi gagal). */
