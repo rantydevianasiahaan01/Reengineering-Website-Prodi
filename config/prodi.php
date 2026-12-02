@@ -34,6 +34,8 @@ return [
     'access' => [
         'admin.dashboard' => [$SUPER, $ADMIN, $DOSEN, $EDITOR],
         'admin.profil'    => [$SUPER, $ADMIN],
+        'admin.profil_saya'        => [$DOSEN],   // PB-08: hanya dosen, hanya profilnya sendiri
+        'admin.profil_saya.simpan' => [$DOSEN],
         'admin.dosen'     => [$SUPER, $ADMIN, $DOSEN],
         'admin.dosen.simpan' => [$SUPER, $ADMIN],   // tambah/ubah dosen: hanya admin
         'admin.dosen.hapus'  => [$SUPER, $ADMIN],   // hapus dosen: hanya admin
@@ -48,7 +50,7 @@ return [
 
     // [teks, nama route, parameter]
     'admin_menu' => [
-        'Utama' => [['Dashboard', 'admin.dashboard', []]],
+        'Utama' => [['Dashboard', 'admin.dashboard', []], ['Profil Saya', 'admin.profil_saya', []]],
         'Konten prodi' => [
             ['Profil & Visi Misi', 'admin.profil', []],
             ['Data Dosen', 'admin.dosen', []],

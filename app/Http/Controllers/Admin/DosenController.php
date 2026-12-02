@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Support\ActivityLog;
+use App\Support\Berkas;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -49,13 +49,13 @@ class DosenController extends Controller
             'orcid' => ['nullable', 'regex:/^[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$/'],
             'garuda_id' => ['nullable', 'string', 'max:20'],
             'biografi' => ['nullable', 'string', 'max:5000'],
-            'foto' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:2048'],
+            'foto' => Berkas::aturan('foto'),
         ];
         foreach (self::JENJANG as $j) {
             $aturan["pendidikan.$j.perguruan_tinggi"] = ['nullable', 'string', 'max:150'];
             $aturan["pendidikan.$j.program_studi"] = ['nullable', "required_with:pendidikan.$j.perguruan_tinggi", 'string', 'max:150'];
             $aturan["pendidikan.$j.tahun_lulus"] = ['nullable', "required_with:pendidikan.$j.perguruan_tinggi", 'integer', 'between:1950,2100'];
-            $aturan["ijazah.$j"] = ['nullable', 'file', 'mimes:pdf', 'max:5120'];
+            $aturan["ijazah.$j"] = Berkas::aturan('dokumen');
         }
 
         $data = $request->validate($aturan, [
@@ -118,7 +118,7 @@ class DosenController extends Controller
                 ];
 
                 if ($request->hasFile('foto')) {
-                    $baris['foto_id'] = $this->simpanBerkas($request->file('foto'), 'foto', 'public', 'dosen', $adminId, $fileBaru);
+                    $baris['foto_id'] = Berkas::simpan($request->file('foto'), 'foto', 'dosen', $adminId, $fileBaru);
                 }
 
                 if ($id) {
@@ -133,7 +133,7 @@ class DosenController extends Controller
                     $p = $data['pendidikan'][$j] ?? [];
                     $lamaP = DB::table('riwayat_pendidikan_dosen')->where('dosen_id', $id)->where('jenjang', $j)->first();
                     $ijazahId = $request->hasFile("ijazah.$j")
-                        ? $this->simpanBerkas($request->file("ijazah.$j"), 'dokumen', 'local', 'ijazah', $adminId, $fileBaru)
+                        ? Berkas::simpan($request->file("ijazah.$j"), 'dokumen', 'ijazah', $adminId, $fileBaru)
                         : ($lamaP->ijazah_berkas_id ?? null);
                     DB::table('riwayat_pendidikan_dosen')->where('dosen_id', $id)->where('jenjang', $j)->delete();
                     if (filled($p['perguruan_tinggi'] ?? null)) {
@@ -164,9 +164,7 @@ class DosenController extends Controller
                 return $id;
             });
         } catch (\Throwable $e) {
-            foreach ($fileBaru as [$disk, $path]) {
-                Storage::disk($disk)->delete($path);
-            }
+            Berkas::hapusFisik($fileBaru);
             throw $e;
         }
 
@@ -243,27 +241,6 @@ class DosenController extends Controller
         }
 
         return redirect()->route('admin.dosen')->with('ok', "Data dosen {$dosen->nama} telah dihapus.");
-    }
-
-    /** Simpan file ke disk + catat di tabel berkas. Mengembalikan berkas.id. */
-    private function simpanBerkas(UploadedFile $f, string $jenis, string $disk, string $folder, int $adminId, array &$fileBaru): int
-    {
-        $ekstensi = strtolower($f->getClientOriginalExtension() === 'jpeg' ? 'jpg' : $f->getClientOriginalExtension());
-        $nama = Str::uuid() . '.' . $ekstensi;
-        $path = $f->storeAs($folder, $nama, $disk);
-        $fileBaru[] = [$disk, $path];
-
-        return DB::table('berkas')->insertGetId([
-            'nama_asli' => Str::limit($f->getClientOriginalName(), 250, ''),
-            'nama_tersimpan' => $nama,
-            'path_penyimpanan' => $path,
-            'jenis' => $jenis,
-            'mime_type' => $f->getMimeType(),
-            'ekstensi' => $ekstensi,
-            'ukuran_byte' => $f->getSize(),
-            'checksum_sha256' => hash_file('sha256', $f->getRealPath()),
-            'diunggah_oleh' => $adminId,
-        ]);
     }
 
     /**

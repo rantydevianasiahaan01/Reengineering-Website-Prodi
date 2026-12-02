@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DosenController;
 use App\Http\Controllers\Admin\HalamanController;
+use App\Http\Controllers\Admin\ProfilSayaController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\PublikController;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +45,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     // Semua halaman membaca data dari database (App\Http\Controllers\Admin\HalamanController)
     Route::get('/', [HalamanController::class, 'dashboard'])->name('dashboard');
     Route::get('/profil', [HalamanController::class, 'profil'])->name('profil');
+    // PB-08 · dosen mengedit profilnya sendiri
+    Route::get('/profil-saya', [ProfilSayaController::class, 'tampil'])->name('profil_saya');
+    Route::post('/profil-saya', [ProfilSayaController::class, 'simpan'])->name('profil_saya.simpan');
     Route::get('/dosen', [HalamanController::class, 'dosen'])->name('dosen');
     Route::post('/dosen', [DosenController::class, 'simpan'])->name('dosen.simpan');
     Route::delete('/dosen/{id}', [DosenController::class, 'hapus'])->whereNumber('id')->name('dosen.hapus');
