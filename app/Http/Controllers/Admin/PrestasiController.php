@@ -37,11 +37,13 @@ class PrestasiController extends Controller
             'pembimbing_id' => ['nullable', 'integer', 'exists:dosen,id'],
             'tautan_portofolio' => ['nullable', 'url:http,https', 'max:500'],
             'bukti' => Berkas::aturan('bukti', !$lama?->bukti_berkas_id && !$request->filled('tautan_portofolio')),
+            'foto' => Berkas::aturan('foto'),                 // foto dokumentasi (tampil publik), opsional
         ], [
             'nim_anggota.required' => 'Isi minimal satu NIM mahasiswa.',
             'bukti.required' => 'Lampirkan bukti (sertifikat/foto) atau isi tautan portofolio.',
             'bukti.mimes' => Berkas::PESAN['bukti'],
             'bukti.max' => Berkas::PESAN['bukti'],
+            'foto.mimes' => 'Foto: ' . Berkas::PESAN['foto'], 'foto.max' => 'Foto: ' . Berkas::PESAN['foto'],
             'required' => ':attribute wajib diisi.',
             'tanggal.before_or_equal' => 'Tanggal prestasi tidak boleh di masa depan.',
             'url' => 'Tautan harus diawali http:// atau https://',
@@ -54,16 +56,24 @@ class PrestasiController extends Controller
         if ($tak = $nims->diff($mhs->keys())->implode(', ')) {
             return back()->withInput()->withErrors(['nim_anggota' => "NIM tidak ditemukan: {$tak}"]);
         }
-        unset($data['nim_anggota'], $data['bukti']);
+        unset($data['nim_anggota'], $data['bukti'], $data['foto']);
 
         $fileBaru = [];
         $buktiLama = null;
+        $fotoLama = null;
         try {
-            DB::transaction(function () use ($request, &$id, $lama, $data, $mhs, &$fileBaru, &$buktiLama) {
+            DB::transaction(function () use ($request, &$id, $lama, $data, $mhs, &$fileBaru, &$buktiLama, &$fotoLama) {
                 if ($request->hasFile('bukti')) {
                     $data['bukti_berkas_id'] = Berkas::simpan($request->file('bukti'), Berkas::jenisDari($request->file('bukti')),
                         'prestasi', $request->user()->id, $fileBaru);
                     $buktiLama = $lama?->bukti_berkas_id;
+                }
+                if ($request->hasFile('foto')) {
+                    $data['foto_berkas_id'] = Berkas::simpan($request->file('foto'), 'foto', 'prestasi', $request->user()->id, $fileBaru);
+                    $fotoLama = $lama?->foto_berkas_id;
+                } elseif ($lama && $request->boolean('hapus_foto')) {
+                    $data['foto_berkas_id'] = null;
+                    $fotoLama = $lama->foto_berkas_id;
                 }
                 $data['status'] = 'menunggu';     // baru / diubah -> perlu disetujui (lagi)
                 $data['updated_at'] = now();
@@ -81,6 +91,7 @@ class PrestasiController extends Controller
             throw $e;
         }
         Berkas::hapus($buktiLama);
+        Berkas::hapus($fotoLama);
 
         return redirect()->route('admin.mahasiswa', ['tab' => 'prestasi'])
             ->with('ok', 'Prestasi disimpan dengan status Menunggu persetujuan.');
@@ -96,8 +107,8 @@ class PrestasiController extends Controller
         abort_unless(DB::table('prestasi')->where('id', $id)->exists(), 404);
 
         try {
-            DB::selectOne('SELECT fn_verifikasi_pengajuan(?, ?, ?, ?, ?) AS ok',
-                ['prestasi', $id, $request->user()->id, $v['keputusan'], $v['catatan'] ?? null]);
+            DB::transaction(fn () => DB::selectOne('SELECT fn_verifikasi_pengajuan(?, ?, ?, ?, ?) AS ok',
+                ['prestasi', $id, $request->user()->id, $v['keputusan'], $v['catatan'] ?? null]));
         } catch (QueryException $e) {
             return back()->withErrors(['verifikasi' => 'Verifikasi gagal: ' . (str_contains($e->getMessage(), 'tidak berwenang')
                 ? 'Anda tidak berwenang memverifikasi prestasi.' : 'periksa catatan penolakan.')]);
@@ -112,6 +123,7 @@ class PrestasiController extends Controller
         $p = DB::table('prestasi')->find($id) ?? abort(404);
         DB::table('prestasi')->where('id', $id)->delete();       // prestasi_mahasiswa ikut terhapus (CASCADE)
         Berkas::hapus($p->bukti_berkas_id);
+        Berkas::hapus($p->foto_berkas_id ?? null);
         ActivityLog::record($request->user()->id, 'hapus', 'prestasi', $id, "Prestasi: {$p->nama_kegiatan}");
 
         return redirect()->route('admin.mahasiswa', ['tab' => 'prestasi'])->with('ok', 'Prestasi dihapus.');

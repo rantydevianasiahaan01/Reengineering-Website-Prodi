@@ -86,4 +86,18 @@ class PB14PrestasiTest extends TestCase
             'role_id' => Role::where('kode', 'editor')->value('id'), 'aktif' => true]);
         $this->actingAs($editor)->post('/admin/prestasi/' . DB::table('prestasi')->value('id') . '/verifikasi', ['keputusan' => 'disetujui'])->assertForbidden();
     }
+
+    /* Revisi: foto dokumentasi tampil di kartu publik, sertifikat (bukti) tidak */
+    public function test_foto_dokumentasi_tampil_di_publik_setelah_disetujui(): void
+    {
+        $this->catat(['foto' => UploadedFile::fake()->create('juara.jpg', 300, 'image/jpeg')])->assertSessionHas('ok');
+        $p = DB::table('prestasi')->first();
+        $this->assertNotNull($p->foto_berkas_id);
+        $path = DB::table('berkas')->where('id', $p->foto_berkas_id)->value('path_penyimpanan');
+        Storage::disk('public')->assertExists($path);
+
+        $this->get('/mahasiswa')->assertDontSee($path);
+        $this->actingAs($this->admin)->post("/admin/prestasi/{$p->id}/verifikasi", ['keputusan' => 'disetujui']);
+        $this->get('/mahasiswa')->assertSee('storage/' . $path, false);
+    }
 }
