@@ -1,34 +1,62 @@
 @extends('layouts.public')
 @section('title', 'Riset Dosen')
-@section('description', 'Roadmap, penelitian, publikasi, dan HKI dosen Informatika')
+@section('description', 'Roadmap, penelitian, publikasi, PkM, dan HKI dosen Informatika')
 @section('content')
-<section class="page-hero"><div class="container">
+@php
+    use App\Support\Fmt;
+    // PB-19 · data dari PublikController::riset() — hanya yang sudah DISETUJUI admin (view v_*_publik)
+    $INDEKS = ['scopus' => 'Scopus', 'wos' => 'Web of Science', 'sinta_1' => 'SINTA 1', 'sinta_2' => 'SINTA 2', 'sinta_3' => 'SINTA 3', 'sinta_4' => 'SINTA 4', 'sinta_5' => 'SINTA 5', 'sinta_6' => 'SINTA 6', 'garuda' => 'Garuda', 'tidak_terindeks' => 'Tidak terindeks'];
+    $SKEMA = ['internal' => 'Internal PT', 'hibah_nasional' => 'Hibah nasional', 'mandiri' => 'Mandiri', 'kerja_sama' => 'Kerja sama', 'internasional' => 'Internasional'];
+    $HKI = ['paten' => 'Paten', 'paten_sederhana' => 'Paten sederhana', 'hak_cipta' => 'Hak cipta', 'merek' => 'Merek', 'desain_industri' => 'Desain industri', 'lainnya' => 'Lainnya'];
+    $adaFilter = $filter['tahun'] || $filter['kk'];
+@endphp
+<section class="page-hero">
+@include('partials.hero-art', ['art' => 'riset'])
+<div class="container">
 <div class="breadcrumb"><a href="{{ route('public.index') }}">Beranda</a> / Riset</div>
 <h1>Penelitian &amp; Publikasi Dosen</h1>
-<p class="lead">Roadmap, hibah, publikasi ilmiah, dan kekayaan intelektual dari sivitas Informatika.</p>
-<div class="grid-auto-sm" style="margin-top:24px"><div class="stat stat-dark"><div class="n">[xx]</div><div class="l">Penelitian aktif</div></div><div class="stat stat-dark"><div class="n">Rp [x,x] M</div><div class="l">Total dana hibah 3 tahun</div></div><div class="stat stat-dark"><div class="n">[xx]</div><div class="l">Artikel Scopus</div></div><div class="stat stat-dark"><div class="n">[xx]</div><div class="l">Artikel SINTA</div></div><div class="stat stat-dark"><div class="n">[xx]</div><div class="l">HKI terdaftar</div></div></div>
+<p class="lead">Roadmap, penelitian, publikasi ilmiah, pengabdian, dan kekayaan intelektual dosen Informatika yang telah diverifikasi prodi.</p>
+<div class="grid-auto-sm" style="margin-top:24px"><div class="stat stat-dark"><div class="n">{{ $stat['penelitian'] ?: '–' }}</div><div class="l">Penelitian</div></div><div class="stat stat-dark"><div class="n">{{ $stat['publikasi'] ?: '–' }}</div><div class="l">Publikasi</div></div><div class="stat stat-dark"><div class="n">{{ $stat['scopus'] ?: '–' }}</div><div class="l">Terindeks Scopus</div></div><div class="stat stat-dark"><div class="n">{{ $stat['pkm'] ?: '–' }}</div><div class="l">Pengabdian (PkM)</div></div><div class="stat stat-dark"><div class="n">{{ $stat['hki'] ?: '–' }}</div><div class="l">HKI</div></div></div>
 </div></section>
 <div class="container stack" style="gap:48px;padding-top:40px;padding-bottom:56px">
-<section><div class="section-head"><h2 style="font-size:26px">Roadmap Penelitian [20xx–20xx]</h2><p class="muted">Tema unggulan per kelompok keahlian dalam tiga tahap.</p></div>
-<div class="table-wrap"><table class="data" style="min-width:760px"><thead><tr><th scope="col">Kelompok keahlian</th><th scope="col">Tahap 1 · [20xx–20xx]</th><th scope="col">Tahap 2 · [20xx–20xx]</th><th scope="col">Tahap 3 · [20xx–20xx]</th></tr></thead><tbody>
-<tr><td><strong style="color:var(--ink)">AI &amp; Sains Data</strong></td><td>[Pengolahan bahasa daerah]</td><td>[Model AI untuk layanan publik]</td><td>[AI terapan untuk pertanian &amp; pariwisata]</td></tr>
-<tr><td><strong style="color:var(--ink)">Rekayasa Perangkat Lunak</strong></td><td>[Kualitas &amp; pengujian software]</td><td>[Platform layanan digital]</td><td>[Ekosistem e-government]</td></tr>
-<tr><td><strong style="color:var(--ink)">Jaringan &amp; Keamanan</strong></td><td>[Deteksi intrusi]</td><td>[Keamanan cloud &amp; IoT]</td><td>[Ketahanan siber daerah]</td></tr>
-<tr><td><strong style="color:var(--ink)">Sistem Cerdas &amp; IoT</strong></td><td>[Sensor lingkungan]</td><td>[Smart farming]</td><td>[Smart campus &amp; smart village]</td></tr>
+
+<section><div class="section-head"><h2 style="font-size:26px">Roadmap Penelitian</h2><p class="muted">Tema unggulan prodi beserta periodenya.</p></div>
+<div class="grid-auto">
+@forelse ($roadmap as $r)
+<div class="card"><span class="eyebrow" style="font-size:12px">{{ $r->tahun_mulai }}–{{ $r->tahun_selesai }} · {{ $r->kelompok ?? 'Lintas KK' }}</span><strong style="color:var(--ink);font-size:17px">{{ $r->tema }}</strong>@if ($r->deskripsi)<span style="font-size:14px">{{ $r->deskripsi }}</span>@endif<span class="muted" style="font-size:13px">{{ $r->jumlah_penelitian }} penelitian terkait</span></div>
+@empty
+@include('partials.kosong', ['judul' => 'Roadmap penelitian belum diisi', 'ikon' => 'dokumen', 'kecil' => true])
+@endforelse
+</div></section>
+
+<form class="card row" method="get" action="{{ route('public.riset') }}" role="search" aria-label="Saring riset" style="align-items:flex-end">
+<label class="field">Tahun<select class="input" name="tahun"><option value="">Semua tahun</option>@foreach ($daftarTahun as $t)<option value="{{ $t }}" @selected($filter['tahun'] == $t)>{{ $t }}</option>@endforeach</select></label>
+<label class="field">Kelompok keahlian<select class="input" name="kk"><option value="">Semua KK</option>@foreach ($kelompokKeahlian as $k)<option value="{{ $k->id }}" @selected($filter['kk'] == $k->id)>{{ $k->nama }}</option>@endforeach</select></label>
+<button class="btn" type="submit">Terapkan</button>@if ($adaFilter)<a class="btn btn-outline" href="{{ route('public.riset') }}">Reset</a>@endif
+</form>
+
+<section id="penelitian"><div class="section-head"><h2 style="font-size:26px">Daftar Penelitian</h2>@if ($adaFilter)<p class="muted">{{ $penelitian->count() }} penelitian sesuai filter</p>@endif</div>
+<div class="table-wrap"><table class="data" style="min-width:760px"><caption class="sr-only">Daftar penelitian dosen</caption><thead><tr><th scope="col">Judul</th><th scope="col">Peneliti</th><th scope="col">Skema</th><th scope="col">Kelompok keahlian</th><th scope="col">Tahun</th></tr></thead><tbody>
+@forelse ($penelitian as $p)
+<tr><td><strong style="color:var(--ink)">{{ $p->judul }}</strong>@if ($p->tautan) · <a href="{{ $p->tautan }}" target="_blank" rel="noopener">Tautan<span class="sr-only"> (tab baru)</span></a>@endif</td><td><a href="{{ route('public.dosen_profil', $p->dosen_id) }}">{{ $p->nama_dosen }}</a></td><td>{{ $SKEMA[$p->skema] ?? $p->skema }}</td><td>{{ $p->kelompok_keahlian ?? '–' }}</td><td>{{ $p->tahun }}</td></tr>
+@empty @include('partials.kosong', ['judul' => $adaFilter ? 'Tidak ada penelitian untuk filter ini' : 'Belum ada data penelitian', 'ikon' => 'dokumen', 'kecil' => true, 'kolom' => 5]) @endforelse
 </tbody></table></div></section>
-<section><div class="row-between section-head"><h2 style="font-size:26px">Daftar Penelitian</h2>
-<label class="field">Tahun<select class="input"><option>Semua tahun</option><option>[2026]</option><option>[2025]</option><option>[2024]</option></select></label></div>
-<div class="table-wrap"><table class="data" style="min-width:860px"><thead><tr><th scope="col">Judul</th><th scope="col">Ketua</th><th scope="col">Skema / sumber dana</th><th scope="col">Tahun</th><th scope="col">Dana</th><th scope="col">Status</th></tr></thead><tbody>
-<tr><td><strong style="color:var(--ink)">[Judul penelitian 1]</strong></td><td><a href="{{ route('public.dosen_detail') }}">[Nama Dosen 1]</a></td><td>[Hibah Kemdiktisaintek — Penelitian Fundamental]</td><td>[20xx]</td><td>Rp [xx] jt</td><td><span class="badge badge-warn">Berjalan</span></td></tr>
-<tr><td><strong style="color:var(--ink)">[Judul penelitian 2]</strong></td><td><a href="{{ route('public.dosen_detail') }}">[Nama Dosen 3]</a></td><td>[Hibah internal universitas]</td><td>[20xx]</td><td>Rp [xx] jt</td><td><span class="badge badge-ok">Selesai</span></td></tr>
-<tr><td><strong style="color:var(--ink)">[Judul penelitian 3]</strong></td><td><a href="{{ route('public.dosen_detail') }}">[Nama Dosen 6]</a></td><td>[Kerja sama industri — PT xxx]</td><td>[20xx]</td><td>Rp [xx] jt</td><td><span class="badge badge-warn">Berjalan</span></td></tr>
-<tr><td><strong style="color:var(--ink)">[Judul penelitian 4]</strong></td><td><a href="{{ route('public.dosen_detail') }}">[Nama Dosen 8]</a></td><td>[Hibah pemerintah daerah]</td><td>[20xx]</td><td>Rp [xx] jt</td><td><span class="badge badge-ok">Selesai</span></td></tr>
-<tr><td><strong style="color:var(--ink)">[Judul penelitian 5]</strong></td><td><a href="{{ route('public.dosen_detail') }}">[Nama Dosen 2]</a></td><td>[Hibah internal prodi]</td><td>[20xx]</td><td>Rp [xx] jt</td><td><span class="badge badge-ok">Selesai</span></td></tr>
-</tbody></table></div></section>
-<section><div class="row-between section-head"><h2 style="font-size:26px">Publikasi Terbaru</h2><div class="chips" role="group" aria-label="Jenis publikasi" data-filter="pub"><button class="chip" type="button" data-value="semua" aria-pressed="true">Semua</button><button class="chip" type="button" data-value="scopus" aria-pressed="false">Jurnal Scopus</button><button class="chip" type="button" data-value="sinta" aria-pressed="false">Jurnal SINTA</button><button class="chip" type="button" data-value="pros" aria-pressed="false">Prosiding</button><button class="chip" type="button" data-value="buku" aria-pressed="false">Buku</button></div></div>
-<div class="card" style="padding-top:4px;padding-bottom:4px"><ul class="list-plain" data-filter-items="pub"><li data-cat="scopus" style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline"><strong style="width:110px;flex:none;font-size:12px;color:var(--accent)">Jurnal Scopus</strong><span style="flex:1 1 360px"><strong style="color:var(--ink)">[Judul artikel jurnal internasional]</strong><br><span class="muted" style="font-size:14px">[Penulis] · [Nama jurnal] · [20xx]</span></span><a href="#" style="font-weight:700;font-size:14px">DOI</a></li><li data-cat="sinta" style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline"><strong style="width:110px;flex:none;font-size:12px;color:var(--accent)">Jurnal SINTA</strong><span style="flex:1 1 360px"><strong style="color:var(--ink)">[Judul artikel jurnal nasional]</strong><br><span class="muted" style="font-size:14px">[Penulis] · [Nama jurnal] · [20xx]</span></span><a href="#" style="font-weight:700;font-size:14px">DOI</a></li><li data-cat="pros" style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline"><strong style="width:110px;flex:none;font-size:12px;color:var(--accent)">Prosiding</strong><span style="flex:1 1 360px"><strong style="color:var(--ink)">[Judul makalah konferensi]</strong><br><span class="muted" style="font-size:14px">[Penulis] · [Nama konferensi] · [20xx]</span></span><a href="#" style="font-weight:700;font-size:14px">DOI</a></li><li data-cat="sinta" style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline"><strong style="width:110px;flex:none;font-size:12px;color:var(--accent)">Jurnal SINTA</strong><span style="flex:1 1 360px"><strong style="color:var(--ink)">[Judul artikel jurnal nasional]</strong><br><span class="muted" style="font-size:14px">[Penulis] · [Nama jurnal] · [20xx]</span></span><a href="#" style="font-weight:700;font-size:14px">DOI</a></li><li data-cat="buku" style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline"><strong style="width:110px;flex:none;font-size:12px;color:var(--accent)">Buku</strong><span style="flex:1 1 360px"><strong style="color:var(--ink)">[Judul buku ajar / monograf]</strong><br><span class="muted" style="font-size:14px">[Penulis] · [Penerbit] · [20xx]</span></span><a href="#" style="font-weight:700;font-size:14px">DOI</a></li></ul></div></section>
+
+<section id="publikasi"><div class="section-head"><h2 style="font-size:26px">Publikasi</h2></div>
+@forelse ($publikasi as $p)@if ($loop->first)<div class="card" style="padding-top:4px;padding-bottom:4px"><ul class="list-plain">@endif
+<li style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline"><strong style="width:110px;flex:none;font-size:12px;color:var(--accent)">{{ $INDEKS[$p->indeksasi] ?? '' }}{{ $p->kuartil ? ' '.$p->kuartil : '' }}</strong><span style="flex:1 1 360px"><strong style="color:var(--ink)">{{ $p->judul }}</strong><br><span class="muted" style="font-size:14px"><a href="{{ route('public.dosen_profil', $p->dosen_id) }}">{{ $p->nama_dosen }}</a> · {{ $p->nama_media }} · {{ $p->tahun }}@if ($p->doi) · <a href="https://doi.org/{{ $p->doi }}" target="_blank" rel="noopener">DOI<span class="sr-only"> (tab baru)</span></a>@elseif ($p->tautan) · <a href="{{ $p->tautan }}" target="_blank" rel="noopener">Tautan<span class="sr-only"> (tab baru)</span></a>@endif</span></span></li>
+@if ($loop->last)</ul></div>@endif
+@empty
+@include('partials.kosong', ['judul' => $adaFilter ? 'Tidak ada publikasi untuk filter ini' : 'Belum ada data publikasi', 'ikon' => 'dokumen'])
+@endforelse
+</section>
+
 <section class="grid-2">
-<div class="card"><h2 style="font-size:20px">Jurnal yang Dikelola Prodi</h2><p><strong>[Nama Jurnal Informatika]</strong> · Terakreditasi SINTA [x] · e-ISSN [xxxx-xxxx]</p><a href="#" style="font-weight:700">Kunjungi situs jurnal →</a></div>
-<div class="card"><h2 style="font-size:20px">Kekayaan Intelektual</h2><p>[xx] hak cipta perangkat lunak · [x] paten sederhana terdaftar.</p><a href="#" style="font-weight:700">Lihat daftar HKI →</a></div>
+<div class="card" id="pkm"><h2 style="font-size:20px">Pengabdian kepada Masyarakat</h2>
+@forelse ($pkm as $p)<p style="margin:0"><strong style="color:var(--ink)">{{ $p->judul }}</strong><br><span class="muted" style="font-size:14px">{{ collect([$p->nama_dosen, $p->mitra, $p->tahun])->filter()->implode(' · ') }}</span></p>
+@empty<p class="muted" style="margin:0">Belum ada data PkM.</p>@endforelse</div>
+<div class="card" id="hki"><h2 style="font-size:20px">Kekayaan Intelektual</h2>
+@forelse ($hki as $h)<p style="margin:0"><strong style="color:var(--ink)">{{ $h->judul }}</strong><br><span class="muted" style="font-size:14px">{{ collect([$HKI[$h->jenis] ?? $h->jenis, $h->nama_dosen, $h->tahun])->filter()->implode(' · ') }}</span></p>
+@empty<p class="muted" style="margin:0">Belum ada data HKI.</p>@endforelse</div>
 </section></div>
 @endsection

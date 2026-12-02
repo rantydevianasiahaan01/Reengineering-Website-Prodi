@@ -2,59 +2,47 @@
 
 namespace Database\Seeders;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
+/**
+ * Struktur tabel & data referensi (peran, izin, kelompok keahlian, akun admin awal)
+ * dibuat oleh file SQL V0/V1/V2 — BUKAN oleh migrasi Laravel.
+ * Seeder ini hanya menambah akun demo untuk development: php artisan db:seed
+ * Data contoh (dosen, riset, dst.): php artisan db:seed --class=ContohDataSeeder
+ */
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Data referensi (aman di semua lingkungan)
-        foreach ([['AIDS', 'AI & Sains Data'], ['RPL', 'Rekayasa Perangkat Lunak'],
-                  ['JKS', 'Jaringan & Keamanan'], ['SCI', 'Sistem Cerdas & IoT']] as [$kode, $nama]) {
-            DB::table('kelompok_keahlian')->insertOrIgnore(['kode' => $kode, 'nama' => $nama]);
-        }
-        DB::table('profil_prodi')->insertOrIgnore(['id' => 1, 'visi' => '']);
-
         if (app()->environment('production')) {
             $this->command?->warn('Akun demo tidak dibuat di production. Pakai: php artisan prodi:buat-user');
+            return;
+        }
+        if (!Role::exists()) {
+            $this->command?->error('Tabel roles kosong. Jalankan V0, V1, V2 SQL terlebih dahulu.');
             return;
         }
 
         $password = env('SEED_PASSWORD', 'Prodi#2026');
         $akun = [
-            ['Super Admin', 'superadmin@prodi.test', 'super_admin'],
-            ['Admin Prodi', 'adminprodi@prodi.test', 'admin_prodi'],
-            ['Editor Berita', 'editor@prodi.test', 'editor'],
+            ['Super Admin Demo', 'superadmin@prodi.test', 'super_admin'],
+            ['Admin Prodi Demo', 'adminprodi@prodi.test', 'admin'],
+            ['Editor Demo', 'editor@prodi.test', 'editor'],
+            ['Dosen Demo', 'dosen@prodi.test', 'dosen'],
         ];
         foreach ($akun as [$nama, $email, $peran]) {
-            $this->buatUser($nama, $email, $peran, $password);
-        }
-
-        // Akun dosen demo terhubung ke satu data dosen
-        if (!User::where('email', 'dosen@prodi.test')->exists()) {
-            $dosenId = DB::table('dosen')->insertGetId([
-                'nama' => 'Dosen Demo', 'gelar_belakang' => 'M.Kom.', 'nidn' => '0000000001',
-                'email' => 'dosen@prodi.test', 'status_kepegawaian' => 'tetap', 'jabatan_fungsional' => 'Lektor',
-                'kelompok_keahlian_id' => DB::table('kelompok_keahlian')->orderBy('id')->value('id'),
-                'created_at' => now(), 'updated_at' => now(),
+            if (User::where('email', $email)->exists()) {
+                continue;
+            }
+            // forceCreate: role_id/aktif tidak mass-assignable. Hash oleh cast 'hashed'.
+            User::forceCreate([
+                'nama' => $nama, 'email' => $email, 'password_hash' => $password,
+                'role_id' => Role::where('kode', $peran)->value('id'), 'aktif' => true,
             ]);
-            $this->buatUser('Dosen Demo', 'dosen@prodi.test', 'dosen', $password, $dosenId);
         }
 
         $this->command?->info("Akun demo dibuat (kata sandi: {$password}): superadmin@, adminprodi@, editor@, dosen@ + prodi.test");
-    }
-
-    private function buatUser(string $nama, string $email, string $peran, string $password, ?int $dosenId = null): void
-    {
-        if (User::where('email', $email)->exists()) {
-            return;
-        }
-        // forceCreate: 'peran'/'aktif' tidak mass-assignable. Password di-hash oleh cast 'hashed'.
-        User::forceCreate([
-            'name' => $nama, 'email' => $email, 'password' => $password,
-            'peran' => $peran, 'aktif' => true, 'dosen_id' => $dosenId,
-        ]);
     }
 }

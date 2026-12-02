@@ -1,58 +1,117 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Website Prodi S1 Informatika — IT Del (Kelompok 8)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Website profil Program Studi S1 Informatika beserta panel admin untuk mengelola data dosen,
+mahasiswa, riset, kegiatan, alumni, dan tracer study.
 
-## About Laravel
+**Stack:** Laravel 13 (Blade) · PHP 8.4 · PostgreSQL 16/17 · CSS/JS biasa di `public/assets`
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## 1. Prasyarat
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Perangkat | Versi | Cek |
+|---|---|---|
+| PHP | 8.2+ (dengan ekstensi `pdo_pgsql`) | `php -v` |
+| Composer | 2.x | `composer -V` |
+| PostgreSQL + pgAdmin | 16 atau 17 | buka pgAdmin |
+| Git | — | `git --version` |
 
-## Learning Laravel
+Di `php.ini`, pastikan baris `extension=pdo_pgsql` dan `extension=pgsql` **tidak** diawali `;`.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## 2. Menjalankan di komputer sendiri
 
 ```bash
-composer require laravel/boost --dev
+# 1) Ambil kode
+git clone <url-repo> website-prodi
+cd website-prodi
+composer install
 
-php artisan boost:install
+# 2) Konfigurasi
+cp .env.example .env          # Windows (cmd): copy .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Buka `.env`, isi **`DB_PASSWORD`** dengan kata sandi PostgreSQL kamu (bagian lain sudah benar).
 
-## Contributing
+```bash
+# 3) Buat database kosong di pgAdmin: klik kanan Databases → Create → Database
+#    Nama: prodi_informatika   (dan prodi_informatika_test untuk tes otomatis)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+# 4) Pasang skema (67 tabel, view, trigger, data referensi) + akun demo
+php artisan migrate --seed
 
-## Code of Conduct
+# 5) (opsional) Data contoh: 3 dosen, riset, mahasiswa, kegiatan, alumni
+php artisan db:seed --class=ContohDataSeeder
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+# 6) Supaya foto yang diunggah bisa tampil
+php artisan storage:link
 
-## Security Vulnerabilities
+# 7) Jalankan
+php artisan serve             # buka http://127.0.0.1:8000
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Akun untuk login (`/login`)
 
-## License
+| Peran | Email | Kata sandi |
+|---|---|---|
+| Super Admin (akun awal dari skema) | `admin@prodi.example.ac.id` | `Admin#Prodi2026` |
+| Super Admin (demo) | `superadmin@prodi.test` | `Prodi#2026` |
+| Admin Prodi (demo) | `adminprodi@prodi.test` | `Prodi#2026` |
+| Editor (demo) | `editor@prodi.test` | `Prodi#2026` |
+| Dosen (demo) | `dosen@prodi.test` | `Prodi#2026` |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Akun demo hanya dibuat bila `APP_ENV` bukan `production`. Di production, buat akun dengan
+`php artisan prodi:buat-user` dan **ganti kata sandi akun awal**.
+
+### Memulai ulang database dari nol (development)
+
+```bash
+php artisan migrate:fresh --seed     # SEMUA DATA DIHAPUS lalu skema dipasang ulang
+```
+
+## 3. Database
+
+- **Sumber kebenaran skema:** file SQL di `database/sql/` (sejalan dengan ERD & SRS):
+  `V0__inti_akun_dosen_riset.sql` → `V1__tabel_modul.sql` → `V2__trigger_view_seed.sql`.
+  Penjelasan lengkap & pemetaan ERD ada di `database/sql/BACA_DULU.md`.
+- Migrasi Laravel hanya satu: `database/migrations/2026_12_01_000000_pasang_skema_prodi.php`,
+  yang menjalankan ketiga file SQL itu. **Jangan** menambah `Schema::create()` untuk tabel yang sudah ada di SQL.
+- Mengubah skema: ubah file SQL lalu `php artisan migrate:fresh --seed` (development).
+  Bila data production sudah dipakai, buat `V3__*.sql` + migrasi baru yang menjalankannya.
+- Hanya PostgreSQL (skema memakai trigger plpgsql, JSONB, partial index).
+
+## 4. Tes otomatis
+
+```bash
+php artisan test
+```
+
+Tes memakai database `prodi_informatika_test` (dibuat kosong di pgAdmin, lihat langkah 3)
+dan **mengosongkannya setiap kali dijalankan**, jadi jangan arahkan ke database utama.
+
+## 5. Struktur penting
+
+| Berkas | Fungsi |
+|---|---|
+| `config/prodi.php` | ★ Peran, hak akses per route, menu admin — satu-satunya sumber |
+| `app/Http/Middleware/EnforceAccess.php` | Proteksi admin: belum login → `/login`, tidak berhak → 403, route tak terdaftar → 403 |
+| `app/Http/Controllers/Auth/LoginController.php` | Login, logout, kunci 15 menit setelah 5 gagal, anti open-redirect |
+| `app/Http/Controllers/Admin/HalamanController.php` | Semua halaman admin membaca database |
+| `app/Http/Controllers/Admin/DosenController.php` | Tambah, ubah, hapus dosen |
+| `app/Http/Controllers/PublikController.php` | Halaman publik dari database (dosen, profil dosen) |
+| `resources/views/layouts/*`, `partials/*` | Komponen tunggal: header, footer, sidebar, tampilan kosong |
+| `database/sql/*` | Skema, seed contoh, query acuan per PB |
+
+## 6. Peran & hak akses
+
+| Peran | Akses |
+|---|---|
+| Super Admin | Semua modul + Pengguna & Hak Akses + Pengaturan Situs |
+| Admin Prodi | Semua modul data prodi (profil, dosen, mahasiswa, riset, kegiatan, alumni) |
+| Editor | Dashboard, Kegiatan, Berita & Pengumuman |
+| Dosen | Dashboard, Data Dosen (lihat), Riset |
+| Reviewer, Mahasiswa | Belum punya panel admin (login ditolak dengan pesan) |
+
+Menambah halaman admin: tambah route bernama `admin.xxx` di `routes/web.php`, lalu daftarkan
+perannya di `config/prodi.php` → `access` (dan `admin_menu` bila perlu muncul di menu).
+Route admin yang tidak terdaftar otomatis ditolak (403).

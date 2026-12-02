@@ -1,0 +1,311 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Halaman publik yang membaca database (skema SQL V0–V2).
+ * Hanya data yang boleh tampil ke publik yang diambil:
+ *   - dosen: aktif + tampil_publik (lewat v_dosen_publik), email hanya bila tampil_email
+ *   - riset/publikasi/PkM/HKI: hanya yang sudah 'disetujui'
+ * Bentuk objek disesuaikan dengan nama field yang dipakai view publik.
+ */
+class PublikController extends Controller
+{
+    private function q(string $sql, array $b = []): Collection
+    {
+        return collect(DB::select($sql, $b));
+    }
+
+    /** Path foto hanya dikirim bila filenya benar-benar ada (mencegah gambar rusak). */
+    private function foto(?string $path): ?string
+    {
+        return $path && Storage::disk('public')->exists($path) ? $path : null;
+    }
+
+    /** Label jabatan fungsional untuk tampilan publik. */
+    private function jafung(?string $j): ?string
+    {
+        return $j === 'Profesor' ? 'Guru Besar' : $j;
+    }
+
+    private function kelompok(?int $id, ?string $nama, ?string $kode): ?object
+    {
+        return $id ? (object) ['id' => $id, 'nama' => $nama, 'kode' => $kode] : null;
+    }
+
+    private function strukturalDosen(): Collection
+    {
+        return $this->q('SELECT dosen_id, jabatan FROM struktur_organisasi WHERE dosen_id IS NOT NULL')
+            ->groupBy('dosen_id')->map(fn ($g) => $g->pluck('jabatan')->implode(', '));
+    }
+
+    /* ------------------------------------------------------------------ */
+    /**
+     * Halaman Mahasiswa publik.
+     *  PB-16 · rekap per angkatan (hanya angka agregat, TANPA nama/NIM/kontak), dihitung langsung dari tabel mahasiswa.
+     *  PB-14 · prestasi dari view v_prestasi_publik (hanya yang disetujui).
+     */
+    public function mahasiswa()
+    {
+        $r = DB::selectOne("
+            SELECT count(*) FILTER (WHERE status = 'aktif') AS aktif,
+                   CASE WHEN count(ipk) FILTER (WHERE status = 'aktif') >= 5 THEN avg(ipk) FILTER (WHERE status = 'aktif') END AS ipk,
+                   count(*) FILTER (WHERE status = 'aktif' AND beasiswa <> 'tidak') AS beasiswa,
+                   (SELECT count(*) FROM dosen WHERE aktif) AS dosen,
+                   (SELECT count(*) FROM v_prestasi_publik WHERE EXTRACT(YEAR FROM tanggal) = EXTRACT(YEAR FROM CURRENT_DATE)) AS prestasi,
+                   (SELECT round(avg((tahun_lulus - angkatan) * 12)) FROM alumni WHERE tahun_lulus >= angkatan) AS masa_studi
+              FROM mahasiswa");
+        $statMahasiswa = array_filter([
+            'aktif' => $r->aktif ?: null,
+            'ipk' => $r->ipk !== null ? number_format((float) $r->ipk, 2, ',', '') : null,
+            'rasio' => $r->aktif && $r->dosen ? (int) round($r->aktif / $r->dosen) : null,
+            'prestasi' => $r->prestasi ?: null,
+            'masa_studi' => $r->masa_studi ? (int) $r->masa_studi : null,
+            'beasiswa' => $r->beasiswa ?: null,
+        ], fn ($v) => $v !== null);
+
+        $perAngkatan = $this->q("
+            SELECT angkatan, count(*) AS diterima,
+                   count(*) FILTER (WHERE status = 'aktif') AS aktif,
+                   count(*) FILTER (WHERE status = 'cuti')  AS cuti,
+                   count(*) FILTER (WHERE status = 'lulus') AS lulus,
+                   CASE WHEN count(ipk) >= 5 THEN round(avg(ipk), 2) END AS rata_ipk   -- < 5 orang: disembunyikan (cegah IPK perorangan terbaca)
+              FROM mahasiswa GROUP BY angkatan ORDER BY angkatan DESC");
+
+        $prestasi = $this->q('SELECT * FROM v_prestasi_publik ORDER BY tanggal DESC NULLS LAST, id DESC LIMIT 60');
+
+        $karya = $this->q("
+            SELECT k.judul, k.jenis, k.ringkasan AS deskripsi, k.tautan AS tautan_demo, NULL AS tautan_repo,
+                   d.nama, d.gelar_depan, d.gelar_belakang, d.id AS pembimbing_id
+              FROM karya_mahasiswa k LEFT JOIN dosen d ON d.id = k.pembimbing_id
+             WHERE k.status = 'terbit' ORDER BY k.tahun DESC, k.id DESC LIMIT 12")
+            ->map(function ($k) {
+                $k->pembimbing = $k->pembimbing_id ? (object) ['nama' => $k->nama, 'gelar_depan' => $k->gelar_depan, 'gelar_belakang' => $k->gelar_belakang] : null;
+                return $k;
+            });
+
+        return view('public.mahasiswa', compact('statMahasiswa', 'perAngkatan', 'prestasi', 'karya'));
+    }
+
+    /* ------------------------------------------------------------------ */
+    /**
+     * PB-19 · Halaman Riset publik (tanpa login): roadmap + penelitian/publikasi/PkM/HKI yang SUDAH DISETUJUI,
+     * dapat disaring per tahun & kelompok keahlian (?tahun=2025&kk=2).
+     */
+    public function riset(\Illuminate\Http\Request $request)
+    {
+        $filter = ['tahun' => $request->integer('tahun') ?: null, 'kk' => $request->integer('kk') ?: null];
+        $syarat = ' WHERE TRUE';
+        $ikat = [];
+        if ($filter['tahun']) {
+            $syarat .= ' AND x.tahun = ?';
+            $ikat[] = $filter['tahun'];
+        }
+        if ($filter['kk']) {
+            $syarat .= ' AND d.kelompok_keahlian_id = ?';
+            $ikat[] = $filter['kk'];
+        }
+        $ambil = fn (string $view, string $urut) => $this->q("SELECT x.*, d.kelompok_keahlian_id AS kk FROM {$view} x
+            JOIN dosen d ON d.id = x.dosen_id{$syarat} ORDER BY {$urut}", $ikat);
+
+        $penelitian = $ambil('v_penelitian_publik', 'x.tahun DESC, x.judul');
+        $publikasi = $ambil('v_publikasi_publik', 'x.tahun DESC, x.judul');
+        $pkm = $ambil('v_pkm_publik', 'x.tahun DESC, x.judul');
+        $hki = $this->q("SELECT h.id, h.judul, h.jenis, h.tahun, d.nama AS nama_dosen FROM hki h JOIN dosen d ON d.id = h.dosen_id
+            WHERE h.status = 'disetujui'" . str_replace(['WHERE TRUE', 'x.'], ['', 'h.'], $syarat) . ' ORDER BY h.tahun DESC', $ikat);
+
+        $roadmap = $this->q('SELECT r.*, k.nama AS kelompok,
+                (SELECT count(*) FROM penelitian p WHERE p.roadmap_id = r.id AND p.status = \'disetujui\') AS jumlah_penelitian
+              FROM roadmap_penelitian r LEFT JOIN kelompok_keahlian k ON k.id = r.kelompok_keahlian_id
+             WHERE r.aktif ORDER BY r.urutan, r.tahun_mulai');
+        $stat = (array) DB::selectOne("SELECT
+              (SELECT count(*) FROM v_penelitian_publik) AS penelitian, (SELECT count(*) FROM v_publikasi_publik) AS publikasi,
+              (SELECT count(*) FROM v_publikasi_publik WHERE indeksasi = 'scopus') AS scopus,
+              (SELECT count(*) FROM v_pkm_publik) AS pkm, (SELECT count(*) FROM hki WHERE status = 'disetujui') AS hki");
+        $daftarTahun = $this->q("SELECT DISTINCT tahun FROM (SELECT tahun FROM v_penelitian_publik UNION SELECT tahun FROM v_publikasi_publik
+            UNION SELECT tahun FROM v_pkm_publik) t ORDER BY tahun DESC")->pluck('tahun');
+        $kelompokKeahlian = $this->q('SELECT id, nama FROM kelompok_keahlian ORDER BY nama');
+
+        return view('public.riset', compact('filter', 'penelitian', 'publikasi', 'pkm', 'hki', 'roadmap', 'stat', 'daftarTahun', 'kelompokKeahlian'));
+    }
+
+    /* ------------------------------------------------------------------ */
+    /** PB-10 · Profil prodi dari versi VMTS yang AKTIF (draf tidak pernah tampil). */
+    public function profil()
+    {
+        $v = DB::selectOne('SELECT * FROM v_vmts_aktif');
+        $profil = $v ? (object) [
+            'visi' => $v->visi, 'sk_visi' => $v->sk_visi_nomor, 'tujuan' => $v->tujuan,
+            'sejarah' => $v->sejarah, 'sambutan_kaprodi' => $v->sambutan_kaprodi,
+        ] : null;
+        $misi = $v ? $this->q('SELECT urutan, teks FROM vmts_misi WHERE versi_id = ? ORDER BY urutan', [$v->id]) : collect();
+        $sasaran = $v ? $this->q('SELECT sasaran, indikator, target FROM vmts_sasaran WHERE versi_id = ? ORDER BY urutan', [$v->id]) : collect();
+
+        $struktur = $this->q('SELECT s.jabatan, s.urutan, s.dosen_id, d.nama, d.gelar_depan, d.gelar_belakang,
+                                     COALESCE(t.nama, s.tendik_nama) AS tendik_nama
+                                FROM struktur_organisasi s
+                                LEFT JOIN dosen d  ON d.id = s.dosen_id
+                                LEFT JOIN tendik t ON t.id = s.tendik_id
+                               ORDER BY s.urutan, s.jabatan')
+            ->map(fn ($r) => (object) [
+                'jabatan' => $r->jabatan, 'urutan' => $r->urutan, 'tendik_nama' => $r->tendik_nama,
+                'dosen' => $r->dosen_id ? (object) ['nama' => $r->nama, 'gelar_depan' => $r->gelar_depan, 'gelar_belakang' => $r->gelar_belakang] : null,
+            ]);
+
+        $label = ['unggul' => 'Unggul', 'baik_sekali' => 'Baik Sekali', 'baik' => 'Baik'];
+        $akreditasi = $this->q('SELECT a.peringkat, a.lembaga, a.nomor_sk, a.berlaku_mulai, a.berlaku_sampai, a.aktif,
+                                       b.path_penyimpanan
+                                  FROM akreditasi a LEFT JOIN berkas b ON b.id = a.sertifikat_berkas_id
+                                 ORDER BY a.berlaku_mulai DESC')
+            ->map(fn ($a) => (object) [
+                'peringkat' => $label[$a->peringkat] ?? $a->peringkat, 'lembaga' => $a->lembaga, 'nomor_sk' => $a->nomor_sk,
+                'berlaku_mulai' => $a->berlaku_mulai, 'berlaku_sampai' => $a->berlaku_sampai, 'aktif' => (bool) $a->aktif,
+                // hanya dokumen publik (folder publik/) yang boleh ditautkan
+                'file_sertifikat' => $a->path_penyimpanan && str_starts_with($a->path_penyimpanan, 'publik/') ? $this->foto($a->path_penyimpanan) : null,
+            ]);
+
+        return view('public.profil', compact('profil', 'misi', 'sasaran', 'struktur', 'akreditasi'));
+    }
+
+    /* ------------------------------------------------------------------ */
+    public function dosen(\Illuminate\Http\Request $request)
+    {
+        // PB-06: kata kunci (nama/NIDN/bidang keahlian), kelompok keahlian (kode), jabatan fungsional
+        $filter = [
+            'q' => trim(mb_substr((string) $request->query('q', ''), 0, 100)),
+            'kk' => strtolower(trim((string) $request->query('kk', ''))),
+            'jafung' => trim((string) $request->query('jafung', '')),
+        ];
+        $struktural = $this->strukturalDosen();
+        $pendidikan = $this->q('SELECT dosen_id, jenjang FROM riwayat_pendidikan_dosen')->groupBy('dosen_id');
+
+        $dosen = $this->q("
+            SELECT v.id, v.nidn, v.nama, d.gelar_depan, d.gelar_belakang, d.status_kepegawaian, v.bidang_keahlian, v.sinta_id,
+                   v.jabatan_fungsional, v.foto_path, v.kelompok_keahlian_id, k.nama AS kk_nama, k.kode AS kk_kode
+              FROM v_dosen_publik v
+              JOIN dosen d ON d.id = v.id
+              LEFT JOIN kelompok_keahlian k ON k.id = v.kelompok_keahlian_id
+             ORDER BY v.nama")
+            ->map(fn ($r) => (object) [
+                'id' => $r->id,
+                'nidn' => $r->nidn,
+                'nama' => $r->nama,
+                'gelar_depan' => $r->gelar_depan,
+                'gelar_belakang' => $r->gelar_belakang,
+                'status_kepegawaian' => $r->status_kepegawaian,
+                'bidang_keahlian' => $r->bidang_keahlian,
+                'sinta_id' => $r->sinta_id,
+                'jabatan_fungsional' => $this->jafung($r->jabatan_fungsional),
+                'jabatan_struktural' => $struktural[$r->id] ?? null,
+                'foto' => $this->foto($r->foto_path),
+                'kelompokKeahlian' => $this->kelompok($r->kelompok_keahlian_id, $r->kk_nama, $r->kk_kode),
+                'pendidikan' => ($pendidikan[$r->id] ?? collect())->values()->all(),
+            ]);
+
+        $kelompokKeahlian = $this->q('SELECT id, kode, nama FROM kelompok_keahlian ORDER BY nama');
+        $tendik = $this->q('SELECT nama, jabatan AS tugas FROM tendik WHERE aktif ORDER BY urutan, nama');
+
+        $semua = $dosen;
+        $cari = mb_strtolower($filter['q']);
+        $dosen = $semua->filter(function ($d) use ($filter, $cari) {
+            if ($cari !== '' && !str_contains(mb_strtolower($d->nama . ' ' . $d->nidn . ' ' . $d->bidang_keahlian), $cari)) {
+                return false;
+            }
+            if ($filter['kk'] !== '' && strtolower($d->kelompokKeahlian?->kode ?? '') !== $filter['kk']) {
+                return false;
+            }
+            return $filter['jafung'] === '' || $d->jabatan_fungsional === $filter['jafung'];
+        })->values();
+
+        return view('public.dosen', compact('dosen', 'semua', 'filter', 'kelompokKeahlian', 'tendik'));
+    }
+
+    /* ------------------------------------------------------------------ */
+    public function dosenProfil(int $id)
+    {
+        $r = DB::selectOne("
+            SELECT v.*, d.gelar_depan, d.gelar_belakang, d.nip, d.sertifikasi_dosen, d.tampil_email,
+                   k.kode AS kk_kode
+              FROM v_dosen_publik v
+              JOIN dosen d ON d.id = v.id
+              LEFT JOIN kelompok_keahlian k ON k.id = v.kelompok_keahlian_id
+             WHERE v.id = ?", [$id]);
+        abort_if(!$r, 404);   // tidak ada / tidak aktif / disembunyikan dari publik
+
+        $dosen = (object) [
+            'id' => $r->id,
+            'nidn' => $r->nidn,
+            'nip_nik' => null,                       // NIP tidak ditampilkan ke publik
+            'nama' => $r->nama,
+            'gelar_depan' => $r->gelar_depan,
+            'gelar_belakang' => $r->gelar_belakang,
+            'email' => $r->email,                    // view sudah NULL-kan bila tampil_email = false
+            'tampil_email' => (bool) $r->tampil_email,
+            'bidang_keahlian' => $r->bidang_keahlian,
+            'biografi' => $r->biografi,
+            'foto' => $this->foto($r->foto_path),
+            'jabatan_fungsional' => $this->jafung($r->jabatan_fungsional),
+            'jabatan_struktural' => $this->strukturalDosen()[$r->id] ?? null,
+            'kelompokKeahlian' => $this->kelompok($r->kelompok_keahlian_id, $r->kelompok_keahlian, $r->kk_kode),
+            'serdos' => (bool) $r->sertifikasi_dosen,
+            'no_serdos' => null,
+            'sinta_id' => $r->sinta_id,
+            'scopus_id' => $r->scopus_id,
+            'orcid' => $r->orcid,
+            'scholar_url' => $r->tautan_google_scholar,
+            'ruang' => null,
+            'jam_konsultasi' => null,
+
+            'pendidikan' => $this->q("
+                SELECT jenjang, institusi AS perguruan_tinggi, program_studi AS prodi, tahun_lulus
+                  FROM riwayat_pendidikan_dosen WHERE dosen_id = ?
+                 ORDER BY tahun_lulus DESC", [$id])->all(),
+
+            'riwayatJafung' => $this->q('SELECT jabatan, tmt FROM riwayat_jabatan_fungsional
+                                          WHERE dosen_id = ? ORDER BY tmt DESC', [$id])
+                ->map(fn ($j) => (object) ['jabatan' => $this->jafung($j->jabatan), 'tmt' => $j->tmt])->all(),
+
+            'pengampu' => $this->q('SELECT mk.kode, mk.nama, mk.sks, p.tahun_akademik, p.periode
+                                      FROM pengampu p JOIN mata_kuliah mk ON mk.id = p.mata_kuliah_id
+                                     WHERE p.dosen_id = ? ORDER BY p.tahun_akademik DESC, mk.kode', [$id])
+                ->map(fn ($a) => (object) [
+                    'semester' => ucfirst($a->periode) . ' ' . $a->tahun_akademik,
+                    'mataKuliah' => (object) ['kode' => $a->kode, 'nama' => $a->nama, 'sks' => $a->sks],
+                ])->all(),
+
+            'penelitian' => $this->q("
+                SELECT judul, skema, sumber_dana, jumlah_dana AS dana, make_date(tahun, 1, 1) AS mulai
+                  FROM penelitian WHERE dosen_id = ? AND status = 'disetujui'
+                 ORDER BY tahun DESC, id DESC", [$id])
+                ->map(function ($x) { $x->skema = $x->skema ? ucfirst(str_replace('_', ' ', $x->skema)) : null; return $x; })->all(),
+
+            'publikasi' => $this->q("
+                SELECT judul, jenis, tahun, doi, nama_media AS nama_forum,
+                       NULLIF(concat_ws(', ', CASE WHEN volume IS NOT NULL THEN 'Vol. ' || volume END,
+                                              CASE WHEN nomor  IS NOT NULL THEN 'No. ' || nomor END,
+                                              CASE WHEN halaman IS NOT NULL THEN 'hlm. ' || halaman END), '') AS volume_hal,
+                       CASE WHEN indeksasi = 'tidak_terindeks' THEN NULL
+                            ELSE upper(replace(indeksasi, '_', ' ')) END AS indeks
+                  FROM publikasi WHERE dosen_id = ? AND status = 'disetujui'
+                 ORDER BY tahun DESC, id DESC", [$id])
+                ->map(function ($x) { $x->jenis = ucfirst($x->jenis); return $x; })->all(),
+
+            'pkm' => $this->q("
+                SELECT judul, lokasi, mitra, make_date(tahun, 1, 1) AS tanggal
+                  FROM pkm WHERE dosen_id = ? AND status = 'disetujui'
+                 ORDER BY tahun DESC, id DESC", [$id])->all(),
+
+            'hki' => $this->q("
+                SELECT judul, jenis, COALESCE(nomor_sertifikat, nomor_pendaftaran) AS nomor
+                  FROM hki WHERE dosen_id = ? AND status = 'disetujui'
+                 ORDER BY tahun DESC, id DESC", [$id])
+                ->map(function ($x) { $x->jenis = ucfirst(str_replace('_', ' ', $x->jenis)); return $x; })->all(),
+        ];
+
+        return view('public.dosen-detail', compact('dosen'));
+    }
+}

@@ -44,6 +44,16 @@
         n.focus(); select(n);
       });
     });
+    // Buka tab dari URL: ?tab=prestasi  (id tab berakhiran "-t-prestasi"), atau #id elemen di dalam panel tersembunyi
+    var mau = new URLSearchParams(location.search).get('tab');
+    var target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+    tabs.forEach(function (t) {
+      var p = document.getElementById(t.getAttribute('aria-controls'));
+      if ((mau && t.id && t.id.slice(-(mau.length + 3)) === '-t-' + mau) || (target && p && p.contains(target))) {
+        select(t);
+        if (target) target.scrollIntoView();
+      }
+    });
   });
 
   // ---- Filter chip ----
@@ -109,3 +119,27 @@
     });
   });
 })();
+
+/* Konfirmasi sebelum aksi berbahaya (mis. hapus data): <form data-confirm="Pesan…"> */
+document.addEventListener('submit', function (e) {
+  var f = e.target;
+  if (f instanceof HTMLFormElement && f.hasAttribute('data-confirm') && !window.confirm(f.getAttribute('data-confirm'))) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+}, true);
+
+/* Tambah baris tabel isian: <button data-tambah-baris="id-tabel"> menyalin baris terakhir (isi dikosongkan) */
+document.addEventListener('click', function (e) {
+  var btn = e.target.closest('[data-tambah-baris]');
+  if (!btn) return;
+  var tbody = document.querySelector('#' + btn.getAttribute('data-tambah-baris') + ' tbody');
+  if (!tbody || !tbody.lastElementChild) return;
+  var baris = tbody.lastElementChild.cloneNode(true);
+  baris.querySelectorAll('input, textarea, select').forEach(function (el) {
+    if (el.type === 'checkbox' || el.type === 'radio') el.checked = false; else el.value = '';
+  });
+  tbody.appendChild(baris);
+  var pertama = baris.querySelector('input, textarea, select');
+  if (pertama) pertama.focus();
+});

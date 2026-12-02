@@ -5,8 +5,9 @@
  * Tambah halaman admin baru = 1 baris di 'access' + 1 baris di 'admin_menu'.
  */
 
-$SUPER = 'super_admin';
-$ADMIN = 'admin_prodi';
+// Kode peran = kolom roles.kode di database (seed V2__trigger_view_seed.sql).
+$SUPER = 'super_admin';   // semua modul + Pengguna & Hak Akses + Pengaturan Situs
+$ADMIN = 'admin';         // Admin Prodi: semua modul data prodi
 $DOSEN = 'dosen';
 $EDITOR = 'editor';
 
@@ -21,19 +22,44 @@ $segera = [
 
 return [
     'roles' => [
-        $SUPER  => 'Super Admin',
-        $ADMIN  => 'Admin Prodi',
-        $DOSEN  => 'Dosen',
-        $EDITOR => 'Editor Berita',
+        'super_admin' => 'Super Admin',
+        'admin'     => 'Admin Prodi',
+        'dosen'     => 'Dosen',
+        'editor'    => 'Editor',
+        'reviewer'  => 'Reviewer',
+        'mahasiswa' => 'Mahasiswa',
     ],
 
     // route admin => peran yang boleh. Route yang TIDAK terdaftar ditolak (deny by default).
     'access' => [
         'admin.dashboard' => [$SUPER, $ADMIN, $DOSEN, $EDITOR],
         'admin.profil'    => [$SUPER, $ADMIN],
+        'admin.profil.simpan'   => [$SUPER, $ADMIN],   // PB-09
+        'admin.profil.pulihkan' => [$SUPER, $ADMIN],   // PB-11
+        'admin.profil_saya'        => [$DOSEN],   // PB-08: hanya dosen, hanya profilnya sendiri
+        'admin.profil_saya.simpan' => [$DOSEN],
         'admin.dosen'     => [$SUPER, $ADMIN, $DOSEN],
+        'admin.dosen.simpan' => [$SUPER, $ADMIN],   // tambah/ubah dosen: hanya admin
+        'admin.dosen.hapus'  => [$SUPER, $ADMIN],   // hapus dosen: hanya admin
         'admin.mahasiswa' => [$SUPER, $ADMIN],
+        'admin.mahasiswa.simpan' => [$SUPER, $ADMIN],   // PB-12
+        'admin.mahasiswa.hapus'  => [$SUPER, $ADMIN],
+        'admin.mahasiswa.templat' => [$SUPER, $ADMIN],   // PB-13
+        'admin.mahasiswa.impor'   => [$SUPER, $ADMIN],
+        'admin.prestasi.simpan'     => [$SUPER, $ADMIN],   // PB-14
+        'admin.prestasi.verifikasi' => [$SUPER, $ADMIN],
+        'admin.prestasi.hapus'      => [$SUPER, $ADMIN],
+        'admin.prestasi.lihat'      => [$SUPER, $ADMIN],
+        'admin.ta.simpan' => [$SUPER, $ADMIN],             // PB-15
+        'admin.ta.hapus'  => [$SUPER, $ADMIN],
+        'admin.berkas.unduh' => [$SUPER, $ADMIN, $DOSEN, $EDITOR, 'reviewer'],   // PB-28 (dosen: hanya file miliknya)
         'admin.riset'     => [$SUPER, $ADMIN, $DOSEN],
+        'admin.riset.simpan'     => [$SUPER, $ADMIN, $DOSEN],   // PB-17 (dosen: hanya miliknya, dicek di controller)
+        'admin.riset.hapus'      => [$SUPER, $ADMIN, $DOSEN],
+        'admin.riset.lihat'      => [$SUPER, $ADMIN, $DOSEN],
+        'admin.riset.verifikasi' => [$SUPER, $ADMIN],           // PB-18
+        'admin.riset.roadmap.simpan' => [$SUPER, $ADMIN],       // PB-19
+        'admin.riset.roadmap.hapus'  => [$SUPER, $ADMIN],
         'admin.kegiatan'  => [$SUPER, $ADMIN, $EDITOR],
         'admin.alumni'    => [$SUPER, $ADMIN],
         // 'admin.segera' dicek per-slug lewat 'segera' di bawah
@@ -43,7 +69,7 @@ return [
 
     // [teks, nama route, parameter]
     'admin_menu' => [
-        'Utama' => [['Dashboard', 'admin.dashboard', []]],
+        'Utama' => [['Dashboard', 'admin.dashboard', []], ['Profil Saya', 'admin.profil_saya', []]],
         'Konten prodi' => [
             ['Profil & Visi Misi', 'admin.profil', []],
             ['Data Dosen', 'admin.dosen', []],
@@ -62,9 +88,9 @@ return [
     'public_menu' => [
         ['Beranda', 'public.index', []],
         ['Profil', 'public.profil', []],
-        ['Dosen', 'public.dosen', ['public.dosen_detail']],
+        ['Dosen', 'public.dosen', ['public.dosen_detail', 'public.dosen_profil']],
         ['Mahasiswa', 'public.mahasiswa', []],
-        ['Kegiatan', 'public.kegiatan', []],
+        ['Kegiatan', 'public.kegiatan', ['public.kegiatan_detail', 'public.kegiatan_lihat']],
         ['Riset', 'public.riset', []],
         ['Alumni', 'public.alumni', []],
     ],
@@ -76,7 +102,7 @@ return [
 
     // Identitas situs (nanti dipindah ke tabel pengaturan_situs)
     'site' => [
-        'universitas' => '[Nama Universitas]',
+        'universitas' => 'Institut Teknologi Del',
         'fakultas'    => '[Nama Fakultas]',
         'prodi'       => 'S1 Informatika',
         'alamat'      => '[Alamat gedung prodi]',

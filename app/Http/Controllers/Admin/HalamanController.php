@@ -1,0 +1,385 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Halaman panel admin — SEMUA angka & tabel dibaca dari database (skema SQL V0–V2).
+ * Bila tabel masih kosong, view menampilkan 0 / "Belum ada data" (partials.kosong).
+ * Penyimpanan formulir (tambah/ubah) dikerjakan terpisah per modul.
+ */
+class HalamanController extends Controller
+{
+    /** Jalankan SELECT dan kembalikan Collection of stdClass. */
+    private function q(string $sql, array $b = []): Collection
+    {
+        return collect(DB::select($sql, $b));
+    }
+
+    /** Satu angka (kolom pertama baris pertama), 0 bila kosong/NULL. */
+    private function n(string $sql, array $b = []): float|int
+    {
+        $row = DB::selectOne($sql, $b);
+        $v = $row ? array_values((array) $row)[0] : 0;
+        return $v === null ? 0 : (is_numeric($v) ? $v + 0 : 0);
+    }
+
+    private function kelompokKeahlian(): Collection
+    {
+        return $this->q('SELECT id, kode, nama FROM kelompok_keahlian ORDER BY nama');
+    }
+
+    private function daftarDosen(): Collection
+    {
+        return $this->q("SELECT id, concat_ws(' ', gelar_depan, nama) || COALESCE(', ' || gelar_belakang, '') AS nama
+                           FROM dosen WHERE aktif ORDER BY nama");
+    }
+
+    /* ------------------------------------------------------------------ */
+    public function dashboard()
+    {
+        $th = (int) date('Y');
+        $kpi = [
+            'dosen_tetap' => $this->n("SELECT count(*) FROM dosen WHERE aktif AND status_kepegawaian = 'tetap'"),
+            'mhs_aktif' => $this->n("SELECT count(*) FROM mahasiswa WHERE status = 'aktif'"),
+            'penelitian' => $this->n("SELECT count(*) FROM penelitian WHERE status = 'disetujui' AND tahun = ?", [$th]),
+            'publikasi' => $this->n("SELECT count(*) FROM publikasi WHERE status = 'disetujui' AND tahun = ?", [$th]),
+            'kegiatan_bulan' => $this->n("SELECT count(*) FROM kegiatan WHERE status <> 'arsip'
+                                           AND date_trunc('month', mulai) = date_trunc('month', now())"),
+            'alumni' => $this->n('SELECT count(*) FROM alumni'),
+        ];
+
+        // Hanya item yang benar-benar ada (> 0) yang ditampilkan
+        $tindakan = collect([
+            ['DATA', 'badge-warn', $this->n("SELECT count(*) FROM dosen WHERE aktif AND sinta_id IS NULL AND scopus_id IS NULL"),
+                'dosen belum mengisi ID SINTA / Scopus', route('admin.dosen')],
+            ['REVIEW', 'badge-info', $this->n("SELECT count(*) FROM kegiatan WHERE status = 'review'"),
+                'kegiatan menunggu review', route('admin.kegiatan')],
+            ['REVIEW', 'badge-info', $this->n("SELECT count(*) FROM v_pengajuan_dosen WHERE status = 'menunggu'"),
+                'pengajuan riset/publikasi/PkM/HKI menunggu verifikasi', route('admin.riset')],
+            ['REVIEW', 'badge-info', $this->n("SELECT count(*) FROM prestasi WHERE status = 'menunggu'"),
+                'prestasi mahasiswa menunggu validasi', route('admin.mahasiswa')],
+            ['REVIEW', 'badge-info', $this->n("SELECT count(*) FROM pengajuan_perubahan_dosen WHERE status = 'menunggu'"),
+                'pengajuan perubahan profil dosen', route('admin.dosen')],
+            ['LAYANAN', 'badge-info', $this->n("SELECT count(*) FROM pengajuan_layanan WHERE status = 'baru'"),
+                'formulir layanan baru belum ditangani', route('admin.dashboard')],
+            ['MUTU', 'badge-warn', $this->n('SELECT count(*) FROM v_pengingat_akreditasi'),
+                'akreditasi akan berakhir dalam 6 bulan', route('admin.profil') . '#akreditasi'],
+        ])->filter(fn ($t) => $t[2] > 0)->values();
+
+        $kelengkapan = $this->q('SELECT nama, total, lengkap, persen_lengkap FROM v_dashboard_kelengkapan ORDER BY urutan');
+
+        $aktivitas = $this->q('SELECT l.deskripsi, l.created_at, u.nama
+                                 FROM log_aktivitas l LEFT JOIN users u ON u.id = l.user_id
+                                ORDER BY l.created_at DESC LIMIT 8');
+
+        $peran = $this->q('SELECT nama, deskripsi FROM roles ORDER BY id');
+
+        return view('admin.dashboard', compact('kpi', 'tindakan', 'kelengkapan', 'aktivitas', 'peran'));
+    }
+
+    /* ------------------------------------------------------------------ */
+    public function profil()
+    {
+        // Formulir memuat versi TERBARU (bisa berupa draf); versi aktif ditandai di riwayat
+        $vmts = DB::selectOne('SELECT v.*, u.nama AS pengubah, b.nama_asli AS sk_nama
+                                 FROM vmts_versi v JOIN users u ON u.id = v.dibuat_oleh
+                                 LEFT JOIN berkas b ON b.id = v.sk_visi_berkas_id
+                                ORDER BY v.nomor_versi DESC LIMIT 1');
+        $misi = $vmts ? $this->q('SELECT teks FROM vmts_misi WHERE versi_id = ? ORDER BY urutan', [$vmts->id]) : collect();
+        $sasaran = $vmts ? $this->q('SELECT sasaran, indikator, target FROM vmts_sasaran WHERE versi_id = ? ORDER BY urutan', [$vmts->id]) : collect();
+        $struktur = $this->q('SELECT jabatan, dosen_id, tendik_id FROM struktur_organisasi')->keyBy('jabatan');
+        $akreditasi = DB::selectOne('SELECT a.*, b.nama_asli AS sertifikat_nama FROM akreditasi a
+                                       LEFT JOIN berkas b ON b.id = a.sertifikat_berkas_id WHERE a.aktif');
+        $riwayat = $this->q('SELECT * FROM v_riwayat_vmts ORDER BY nomor_versi DESC LIMIT 10');
+        $pejabat = $this->daftarDosen()->map(fn ($d) => (object) ['nilai' => "dosen:{$d->id}", 'nama' => $d->nama])
+            ->concat($this->q("SELECT id, nama FROM tendik WHERE aktif ORDER BY nama")
+                ->map(fn ($t) => (object) ['nilai' => "tendik:{$t->id}", 'nama' => $t->nama . ' (tendik)']));
+
+        return view('admin.profil', compact('vmts', 'misi', 'sasaran', 'struktur', 'akreditasi', 'riwayat', 'pejabat'));
+    }
+
+    /* ------------------------------------------------------------------ */
+    public function dosen()
+    {
+        $kpi = [
+            'tetap' => $this->n("SELECT count(*) FROM dosen WHERE aktif AND status_kepegawaian = 'tetap'"),
+            'tidak_tetap' => $this->n("SELECT count(*) FROM dosen WHERE aktif AND status_kepegawaian IN ('tidak_tetap','luar_biasa')"),
+            'tugas_belajar' => $this->n("SELECT count(*) FROM dosen WHERE aktif AND status_kepegawaian = 'tugas_belajar'"),
+            's3' => $this->n("SELECT count(DISTINCT dosen_id) FROM riwayat_pendidikan_dosen r
+                               JOIN dosen d ON d.id = r.dosen_id WHERE d.aktif AND r.jenjang = 'S3'"),
+            'belum_lengkap' => $this->n('SELECT count(*) FROM v_persen_kelengkapan_dosen WHERE persen_kelengkapan < 100'),
+        ];
+
+        $dosen = $this->q("
+            SELECT d.id, d.nama, d.gelar_depan, d.gelar_belakang, d.nidn, d.aktif,
+                   d.status_kepegawaian, d.sertifikasi_dosen, k.nama AS kelompok,
+                   (SELECT j.jabatan FROM riwayat_jabatan_fungsional j WHERE j.dosen_id = d.id
+                     ORDER BY j.tmt DESC LIMIT 1) AS jafung,
+                   (SELECT r.jenjang FROM riwayat_pendidikan_dosen r WHERE r.dosen_id = d.id
+                     ORDER BY CASE r.jenjang WHEN 'S3' THEN 1 WHEN 'S2' THEN 2 WHEN 'S1' THEN 3 ELSE 4 END
+                     LIMIT 1) AS pendidikan,
+                   pk.persen_kelengkapan
+              FROM dosen d
+              LEFT JOIN kelompok_keahlian k ON k.id = d.kelompok_keahlian_id
+              LEFT JOIN v_persen_kelengkapan_dosen pk ON pk.dosen_id = d.id
+             ORDER BY d.aktif DESC, d.nama");
+
+        $kelompokKeahlian = $this->kelompokKeahlian();
+
+        // Mode edit: /admin/dosen?edit=ID -> formulir terisi data dosen tsb.
+        $edit = null;
+        if ($idEdit = request()->integer('edit')) {
+            $edit = DB::selectOne('SELECT d.*, u.aktif AS login_aktif, f.path_penyimpanan AS foto_path
+                                     FROM dosen d
+                                     LEFT JOIN users u  ON u.id = d.user_id
+                                     LEFT JOIN berkas f ON f.id = d.foto_id
+                                    WHERE d.id = ?', [$idEdit]);
+            abort_if(!$edit, 404);
+            $edit->pendidikan = $this->q('SELECT jenjang, institusi, program_studi, tahun_lulus, ijazah_berkas_id
+                                            FROM riwayat_pendidikan_dosen WHERE dosen_id = ?', [$idEdit])->keyBy('jenjang');
+            $edit->jafung = DB::selectOne('SELECT jabatan, tmt FROM riwayat_jabatan_fungsional
+                                            WHERE dosen_id = ? ORDER BY tmt DESC LIMIT 1', [$idEdit]);
+        }
+
+        return view('admin.dosen', compact('kpi', 'dosen', 'kelompokKeahlian', 'edit'));
+    }
+
+    /* ------------------------------------------------------------------ */
+    public function mahasiswa()
+    {
+        $th = (int) date('Y');
+        $kpi = [
+            'aktif' => $this->n("SELECT count(*) FROM mahasiswa WHERE status = 'aktif'"),
+            'cuti' => $this->n("SELECT count(*) FROM mahasiswa WHERE status = 'cuti'"),
+            'nonaktif' => $this->n("SELECT count(*) FROM mahasiswa WHERE status = 'nonaktif'"),
+            'ta' => $this->n("SELECT count(*) FROM tugas_akhir WHERE status = 'berjalan'"),
+            'prestasi' => $this->n("SELECT count(*) FROM prestasi WHERE status = 'disetujui'
+                                     AND EXTRACT(YEAR FROM COALESCE(tanggal, created_at)) = ?", [$th]),
+        ];
+
+        // PB-12: pencarian (NIM/nama) + filter angkatan/status/dosen wali + paginasi 20 baris
+        $req = request();
+        $filter = [
+            'q' => trim(mb_substr((string) $req->query('q', ''), 0, 100)),
+            'angkatan' => $req->integer('angkatan') ?: null,
+            'status' => in_array($req->query('status'), MahasiswaController::STATUS, true) ? $req->query('status') : null,
+            'wali' => $req->integer('wali') ?: null,
+        ];
+        $where = ['TRUE'];
+        $b = [];
+        if ($filter['q'] !== '') {
+            $where[] = '(m.nim ILIKE ? OR m.nama ILIKE ?)';
+            $b[] = '%' . addcslashes($filter['q'], '%_\\') . '%';
+            $b[] = end($b);
+        }
+        foreach (['angkatan' => 'm.angkatan', 'status' => 'm.status', 'wali' => 'm.dosen_wali_id'] as $k => $kol) {
+            if ($filter[$k] !== null) {
+                $where[] = "{$kol} = ?";
+                $b[] = $filter[$k];
+            }
+        }
+        $kondisi = implode(' AND ', $where);
+        $perHalaman = 20;
+        $totalMhs = (int) $this->n("SELECT count(*) FROM mahasiswa m WHERE {$kondisi}", $b);
+        $halaman = min(max(1, $req->integer('halaman') ?: 1), max(1, (int) ceil($totalMhs / $perHalaman)));
+        $mahasiswa = $this->q("
+            SELECT m.id, m.nim, m.nama, m.angkatan, m.semester, m.ipk, m.sks_lulus, m.status,
+                   p.nama AS peminatan, d.nama AS dosen_wali
+              FROM mahasiswa m
+              LEFT JOIN peminatan p ON p.id = m.peminatan_id
+              LEFT JOIN dosen d     ON d.id = m.dosen_wali_id
+             WHERE {$kondisi}
+             ORDER BY m.angkatan DESC, m.nim
+             LIMIT {$perHalaman} OFFSET " . (($halaman - 1) * $perHalaman), $b);
+        $paginasi = ['halaman' => $halaman, 'total' => $totalMhs, 'per' => $perHalaman,
+                     'terakhir' => max(1, (int) ceil($totalMhs / $perHalaman))];
+        $riwayatImpor = $this->q('SELECT l.*, u.nama AS pengimpor FROM impor_mahasiswa_log l
+                                    JOIN users u ON u.id = l.diimpor_oleh ORDER BY l.created_at DESC LIMIT 5');   // PB-13
+        $editMhs = ($id = $req->integer('edit')) ? DB::selectOne('SELECT * FROM mahasiswa WHERE id = ?', [$id]) : null;
+        abort_if($req->integer('edit') && !$editMhs, 404);
+
+        // PB-14 · prestasi (menunggu di atas) + mode edit ?edit_prestasi=
+        $prestasi = $this->q("
+            SELECT p.*, EXTRACT(YEAR FROM COALESCE(p.tanggal, p.created_at))::int AS tahun, d.nama AS pembimbing,
+                   (SELECT string_agg(m.nama, ', ' ORDER BY m.nama) FROM prestasi_mahasiswa pm
+                      JOIN mahasiswa m ON m.id = pm.mahasiswa_id WHERE pm.prestasi_id = p.id) AS nama_mahasiswa,
+                   (SELECT string_agg(m.nim, ', ' ORDER BY m.nim) FROM prestasi_mahasiswa pm
+                      JOIN mahasiswa m ON m.id = pm.mahasiswa_id WHERE pm.prestasi_id = p.id) AS nim_anggota
+              FROM prestasi p
+              LEFT JOIN dosen d ON d.id = p.pembimbing_id
+             ORDER BY (p.status = 'menunggu') DESC, p.created_at DESC");
+        $editPrestasi = ($pid = $req->integer('edit_prestasi')) ? $prestasi->firstWhere('id', $pid) : null;
+        abort_if($req->integer('edit_prestasi') && !$editPrestasi, 404);
+
+        // PB-15 · tugas akhir: cari (NIM/nama/judul) + filter angkatan & status/tahap (server)
+        $filterTa = [
+            'q' => trim((string) $req->query('ta_q', '')),
+            'angkatan' => $req->integer('ta_angkatan') ?: null,
+            'status' => in_array($req->query('ta_status'), ['berjalan', 'lulus', 'tidak_lulus'], true) ? $req->query('ta_status') : null,
+            'tahap' => in_array($req->query('ta_tahap'), ['pengajuan_judul', 'proposal', 'seminar_hasil', 'sidang', 'revisi', 'selesai'], true) ? $req->query('ta_tahap') : null,
+        ];
+        $syarat = ['TRUE'];
+        $ikat = [];
+        if ($filterTa['q'] !== '') {
+            $syarat[] = '(m.nim ILIKE ? OR m.nama ILIKE ? OR t.judul ILIKE ?)';
+            array_push($ikat, ...array_fill(0, 3, '%' . addcslashes($filterTa['q'], '%_\\') . '%'));
+        }
+        foreach (['angkatan' => 'm.angkatan', 'status' => 't.status', 'tahap' => 't.tahap'] as $k => $kolom) {
+            if ($filterTa[$k] !== null) {
+                $syarat[] = "{$kolom} = ?";
+                $ikat[] = $filterTa[$k];
+            }
+        }
+        $tugasAkhir = $this->q('
+            SELECT t.*, m.nim, m.nama, m.angkatan, d1.nama AS pembimbing1, d2.nama AS pembimbing2
+              FROM tugas_akhir t
+              JOIN mahasiswa m   ON m.id = t.mahasiswa_id
+              JOIN dosen d1      ON d1.id = t.pembimbing1_id
+              LEFT JOIN dosen d2 ON d2.id = t.pembimbing2_id
+             WHERE ' . implode(' AND ', $syarat) . '
+             ORDER BY t.updated_at DESC', $ikat);
+        $editTa = ($tid = $req->integer('edit_ta'))
+            ? DB::selectOne('SELECT t.*, m.nim FROM tugas_akhir t JOIN mahasiswa m ON m.id = t.mahasiswa_id WHERE t.id = ?', [$tid]) : null;
+        abort_if($req->integer('edit_ta') && !$editTa, 404);
+
+        $daftarNim = $this->q("SELECT nim, nama FROM mahasiswa WHERE status <> 'do' ORDER BY nim DESC LIMIT 2000");
+        $peminatan = $this->q('SELECT id, nama FROM peminatan ORDER BY nama');
+        $daftarDosen = $this->daftarDosen();
+        $angkatan = $this->q('SELECT DISTINCT angkatan FROM mahasiswa ORDER BY angkatan DESC')->pluck('angkatan');
+
+        return view('admin.mahasiswa', compact('kpi', 'mahasiswa', 'prestasi', 'tugasAkhir', 'peminatan', 'daftarDosen', 'angkatan',
+            'filter', 'paginasi', 'editMhs', 'riwayatImpor', 'editPrestasi', 'filterTa', 'editTa', 'daftarNim'));
+    }
+
+    /* ------------------------------------------------------------------ */
+    /**
+     * PB-17/18/19 · Riset. Dosen hanya melihat & mengelola pengajuannya sendiri (beserta status & alasan penolakan);
+     * Admin melihat semua + antrean verifikasi + roadmap.
+     */
+    public function riset()
+    {
+        $req = request();
+        $peran = $req->user()?->role?->kode;
+        $dosenSaya = RisetController::dosenSaya($req);
+        $modeDosen = $peran === 'dosen';
+        $milik = $modeDosen ? ' WHERE x.dosen_id = ' . (int) $dosenSaya : '';
+
+        $th = (int) date('Y');
+        $kpi = [
+            'penelitian' => $this->n("SELECT count(*) FROM penelitian x" . ($milik ?: ' WHERE TRUE') . " AND status = 'disetujui' AND tahun = ?", [$th]),
+            'dana' => $this->n("SELECT COALESCE(sum(jumlah_dana), 0) FROM penelitian x" . ($milik ?: ' WHERE TRUE') . " AND status = 'disetujui' AND tahun = ?", [$th]),
+            'publikasi' => $this->n("SELECT count(*) FROM publikasi x" . ($milik ?: ' WHERE TRUE') . " AND status = 'disetujui' AND tahun = ?", [$th]),
+            'pkm' => $this->n("SELECT count(*) FROM pkm x" . ($milik ?: ' WHERE TRUE') . " AND status = 'disetujui' AND tahun = ?", [$th]),
+            'menunggu' => $this->n("SELECT count(*) FROM v_pengajuan_dosen x" . ($milik ?: ' WHERE TRUE') . " AND status = 'menunggu'"),
+        ];
+
+        $data = [];
+        foreach (array_keys(RisetController::JENIS) as $jenis) {
+            $data[$jenis] = $this->q("
+                SELECT x.*, d.nama AS nama_dosen, k.nama AS kelompok, k.id AS kk_id
+                  FROM {$jenis} x
+                  JOIN dosen d ON d.id = x.dosen_id
+                  LEFT JOIN kelompok_keahlian k ON k.id = d.kelompok_keahlian_id
+                 {$milik}
+                 ORDER BY (x.status = 'menunggu') DESC, x.tahun DESC, x.id DESC");
+        }
+
+        // ?edit=penelitian:12  -> formulir terisi (dosen hanya miliknya)
+        $edit = null;
+        if (preg_match('/^(penelitian|publikasi|pkm|hki):(\d+)$/', (string) $req->query('edit'), $m)) {
+            $edit = (object) ['jenis' => $m[1], 'data' => $data[$m[1]]->firstWhere('id', (int) $m[2]) ?? abort(404)];
+        }
+
+        $antrean = $modeDosen ? collect() : $this->q("SELECT * FROM v_pengajuan_dosen WHERE status = 'menunggu' ORDER BY created_at");
+        $roadmap = $this->q('SELECT r.*, k.nama AS kelompok FROM roadmap_penelitian r
+                               LEFT JOIN kelompok_keahlian k ON k.id = r.kelompok_keahlian_id ORDER BY r.urutan, r.tahun_mulai');
+        $editRoadmap = ($rid = $req->integer('edit_roadmap')) ? ($roadmap->firstWhere('id', $rid) ?? abort(404)) : null;
+        $kelompokKeahlian = $this->kelompokKeahlian();
+        $daftarDosen = $this->daftarDosen();
+
+        return view('admin.riset', compact('kpi', 'data', 'edit', 'antrean', 'roadmap', 'editRoadmap',
+            'kelompokKeahlian', 'daftarDosen', 'modeDosen', 'dosenSaya'));
+    }
+
+    /* ------------------------------------------------------------------ */
+    public function kegiatan()
+    {
+        $th = (int) date('Y');
+        $kpi = [
+            'tahun_ini' => $this->n("SELECT count(*) FROM kegiatan WHERE status <> 'arsip' AND EXTRACT(YEAR FROM mulai) = ?", [$th]),
+            'mendatang' => $this->n("SELECT count(*) FROM kegiatan WHERE status = 'terbit' AND mulai > now()"),
+            'review' => $this->n("SELECT count(*) FROM kegiatan WHERE status = 'review'"),
+            'peserta' => $this->n("SELECT count(*) FROM peserta_kegiatan WHERE status <> 'batal'"),
+            'foto' => $this->n('SELECT count(*) FROM foto'),
+        ];
+
+        $kegiatan = $this->q("
+            SELECT k.id, k.judul, k.kategori, k.mulai, k.lokasi_tautan, k.status, d.nama AS penanggung_jawab,
+                   (SELECT count(*) FROM peserta_kegiatan p WHERE p.kegiatan_id = k.id AND p.status <> 'batal') AS peserta,
+                   (SELECT count(*) FROM foto f JOIN album a ON a.id = f.album_id WHERE a.kegiatan_id = k.id) AS foto
+              FROM kegiatan k LEFT JOIN dosen d ON d.id = k.penanggung_jawab_id
+             ORDER BY k.mulai DESC");
+
+        $peserta = $this->q("
+            SELECT p.id, p.nama, p.nim_instansi, p.email, p.waktu_daftar, p.hadir, p.nomor_sertifikat,
+                   p.status, p.kode_pendaftaran, k.judul AS kegiatan
+              FROM peserta_kegiatan p JOIN kegiatan k ON k.id = p.kegiatan_id
+             ORDER BY p.waktu_daftar DESC LIMIT 200");
+
+        $album = $this->q("
+            SELECT a.id, a.nama, a.created_at, a.tampil_beranda, a.status, u.nama AS pengunggah,
+                   COALESCE(k.judul, ka.judul) AS kegiatan,
+                   (SELECT count(*) FROM foto f WHERE f.album_id = a.id) AS jumlah_foto
+              FROM album a
+              JOIN users u ON u.id = a.diunggah_oleh
+              LEFT JOIN kegiatan k         ON k.id = a.kegiatan_id
+              LEFT JOIN kegiatan_alumni ka ON ka.id = a.kegiatan_alumni_id
+             ORDER BY a.created_at DESC");
+
+        $daftarKegiatan = $this->q("SELECT id, judul FROM kegiatan WHERE status <> 'arsip' ORDER BY mulai DESC");
+        $daftarDosen = $this->daftarDosen();
+        $tahunKegiatan = $this->q('SELECT DISTINCT EXTRACT(YEAR FROM mulai)::int AS th FROM kegiatan ORDER BY th DESC')->pluck('th');
+
+        return view('admin.kegiatan', compact('kpi', 'kegiatan', 'peserta', 'album', 'daftarKegiatan', 'daftarDosen', 'tahunKegiatan'));
+    }
+
+    /* ------------------------------------------------------------------ */
+    public function alumni()
+    {
+        $kpi = [
+            'alumni' => $this->n('SELECT count(*) FROM alumni'),
+            'respons' => $this->n('SELECT count(*) FROM tracer_respons'),
+            'masa_tunggu' => $this->n('SELECT round(avg(masa_tunggu_bulan), 1) FROM alumni WHERE masa_tunggu_bulan IS NOT NULL'),
+            'sesuai' => $this->n("SELECT round(100.0 * count(*) FILTER (WHERE kesesuaian_bidang IN ('sangat_sesuai','sesuai'))
+                                    / NULLIF(count(kesesuaian_bidang), 0)) FROM alumni"),
+            'lowongan' => $this->n('SELECT count(*) FROM v_lowongan_publik'),
+        ];
+
+        $alumni = $this->q('SELECT id, nim, nama, tahun_lulus, ipk_akhir, instansi, jabatan, masa_tunggu_bulan,
+                                   status_kerja, status_tracer
+                              FROM alumni ORDER BY tahun_lulus DESC, nama');
+
+        $kegiatanAlumni = $this->q("
+            SELECT k.id, k.judul, k.jenis, k.tanggal, k.lokasi_tautan, k.jumlah_peserta, k.status,
+                   (SELECT count(*) FROM kegiatan_alumni_peserta p WHERE p.kegiatan_alumni_id = k.id) AS alumni_terlibat,
+                   (SELECT count(*) FROM foto f JOIN album a ON a.id = f.album_id WHERE a.kegiatan_alumni_id = k.id) AS foto
+              FROM kegiatan_alumni k ORDER BY k.tanggal DESC");
+
+        $tracer = $this->q("
+            SELECT r.*, p.laporan_berkas_id,
+                   (SELECT count(*) FROM survei_pengguna s WHERE s.periode_id = r.periode_id) AS survei
+              FROM v_rekap_tracer r JOIN tracer_periode p ON p.id = r.periode_id
+             ORDER BY r.tahun_lulus_sampai DESC, r.periode_id DESC");
+
+        $lowongan = $this->q('SELECT id, posisi, perusahaan, jenis, lokasi, tanggal_tutup, sumber, jumlah_klik, status
+                                FROM lowongan ORDER BY status, tanggal_tutup DESC');
+
+        $tahunLulus = $this->q('SELECT DISTINCT tahun_lulus FROM alumni ORDER BY tahun_lulus DESC')->pluck('tahun_lulus');
+
+        return view('admin.alumni', compact('kpi', 'alumni', 'kegiatanAlumni', 'tracer', 'lowongan', 'tahunLulus'));
+    }
+}
