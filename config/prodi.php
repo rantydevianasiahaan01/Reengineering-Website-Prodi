@@ -34,6 +34,8 @@ return [
     'access' => [
         'admin.dashboard' => [$SUPER, $ADMIN, $DOSEN, $EDITOR],
         'admin.profil'    => [$SUPER, $ADMIN],
+        'admin.profil.simpan'   => [$SUPER, $ADMIN],   // PB-09
+        'admin.profil.pulihkan' => [$SUPER, $ADMIN],   // PB-11
         'admin.profil_saya'        => [$DOSEN],   // PB-08: hanya dosen, hanya profilnya sendiri
         'admin.profil_saya.simpan' => [$DOSEN],
         'admin.dosen'     => [$SUPER, $ADMIN, $DOSEN],

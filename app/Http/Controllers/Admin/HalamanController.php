@@ -84,12 +84,16 @@ class HalamanController extends Controller
     /* ------------------------------------------------------------------ */
     public function profil()
     {
-        $vmts = DB::selectOne('SELECT v.*, u.nama AS pengubah FROM vmts_versi v
-                                 JOIN users u ON u.id = v.dibuat_oleh WHERE v.is_aktif');
+        // Formulir memuat versi TERBARU (bisa berupa draf); versi aktif ditandai di riwayat
+        $vmts = DB::selectOne('SELECT v.*, u.nama AS pengubah, b.nama_asli AS sk_nama
+                                 FROM vmts_versi v JOIN users u ON u.id = v.dibuat_oleh
+                                 LEFT JOIN berkas b ON b.id = v.sk_visi_berkas_id
+                                ORDER BY v.nomor_versi DESC LIMIT 1');
         $misi = $vmts ? $this->q('SELECT teks FROM vmts_misi WHERE versi_id = ? ORDER BY urutan', [$vmts->id]) : collect();
         $sasaran = $vmts ? $this->q('SELECT sasaran, indikator, target FROM vmts_sasaran WHERE versi_id = ? ORDER BY urutan', [$vmts->id]) : collect();
         $struktur = $this->q('SELECT jabatan, dosen_id, tendik_id FROM struktur_organisasi')->keyBy('jabatan');
-        $akreditasi = DB::selectOne('SELECT * FROM akreditasi WHERE aktif');
+        $akreditasi = DB::selectOne('SELECT a.*, b.nama_asli AS sertifikat_nama FROM akreditasi a
+                                       LEFT JOIN berkas b ON b.id = a.sertifikat_berkas_id WHERE a.aktif');
         $riwayat = $this->q('SELECT * FROM v_riwayat_vmts ORDER BY nomor_versi DESC LIMIT 10');
         $pejabat = $this->daftarDosen()->map(fn ($d) => (object) ['nilai' => "dosen:{$d->id}", 'nama' => $d->nama])
             ->concat($this->q("SELECT id, nama FROM tendik WHERE aktif ORDER BY nama")

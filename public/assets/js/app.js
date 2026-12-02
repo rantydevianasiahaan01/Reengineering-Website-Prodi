@@ -118,3 +118,18 @@ document.addEventListener('submit', function (e) {
     e.stopImmediatePropagation();
   }
 }, true);
+
+/* Tambah baris tabel isian: <button data-tambah-baris="id-tabel"> menyalin baris terakhir (isi dikosongkan) */
+document.addEventListener('click', function (e) {
+  var btn = e.target.closest('[data-tambah-baris]');
+  if (!btn) return;
+  var tbody = document.querySelector('#' + btn.getAttribute('data-tambah-baris') + ' tbody');
+  if (!tbody || !tbody.lastElementChild) return;
+  var baris = tbody.lastElementChild.cloneNode(true);
+  baris.querySelectorAll('input, textarea, select').forEach(function (el) {
+    if (el.type === 'checkbox' || el.type === 'radio') el.checked = false; else el.value = '';
+  });
+  tbody.appendChild(baris);
+  var pertama = baris.querySelector('input, textarea, select');
+  if (pertama) pertama.focus();
+});

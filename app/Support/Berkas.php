@@ -14,7 +14,8 @@ use Illuminate\Support\Str;
  *  - Nama file di disk diganti UUID (nama asli hanya dicatat di database) -> aman dari
  *    path traversal, nama ganda, dan karakter aneh
  *  - Foto disimpan di disk 'public' (bisa tampil di situs); dokumen di disk 'local' (privat,
- *    hanya bisa diunduh lewat route berkas.unduh setelah login)
+ *    hanya bisa diunduh lewat route berkas.unduh setelah login), KECUALI dokumen yang memang
+ *    untuk publik (sertifikat akreditasi, SK, RPS, dokumen mutu) -> $publik = true -> folder publik/
  *  - Setiap file dicatat di tabel `berkas` (+ checksum SHA-256)
  */
 class Berkas
@@ -35,23 +36,24 @@ class Berkas
         return array_merge([$wajib ? 'required' : 'nullable'], self::ATURAN[$jenis]);
     }
 
-    /** Disk penyimpanan menurut jenis. */
-    public static function disk(string $jenis): string
+    /** Disk penyimpanan: foto & dokumen publik -> 'public', dokumen lain -> 'local' (privat). */
+    public static function disk(string $jenis, string $path = ''): string
     {
-        return $jenis === 'foto' ? 'public' : 'local';
+        return $jenis === 'foto' || str_starts_with($path, 'publik/') ? 'public' : 'local';
     }
 
     /**
      * Simpan file ke disk + catat di tabel berkas. Mengembalikan berkas.id.
      * $fileBaru diisi [disk, path] agar pemanggil bisa menghapus file bila transaksinya gagal.
      */
-    public static function simpan(UploadedFile $f, string $jenis, string $folder, int $userId, array &$fileBaru = []): int
+    public static function simpan(UploadedFile $f, string $jenis, string $folder, int $userId, array &$fileBaru = [], bool $publik = false): int
     {
+        $folder = ($publik && $jenis !== 'foto' ? 'publik/' : '') . trim($folder, '/');
         $ekstensi = strtolower($f->getClientOriginalExtension());
         $ekstensi = $ekstensi === 'jpeg' ? 'jpg' : $ekstensi;
         $nama = Str::uuid() . '.' . $ekstensi;
-        $disk = self::disk($jenis);
-        $path = $f->storeAs(trim($folder, '/'), $nama, $disk);
+        $disk = self::disk($jenis, $folder . '/');
+        $path = $f->storeAs($folder, $nama, $disk);
         $fileBaru[] = [$disk, $path];
 
         return DB::table('berkas')->insertGetId([
@@ -89,11 +91,11 @@ class Berkas
         } catch (\Illuminate\Database\QueryException) {
             return false;   // masih dipakai tempat lain (FK menolak)
         }
-        Storage::disk(self::disk($b->jenis))->delete($b->path_penyimpanan);
+        Storage::disk(self::disk($b->jenis, $b->path_penyimpanan))->delete($b->path_penyimpanan);
         return true;
     }
 
-    /** URL publik untuk foto (null bila tidak ada / file hilang). */
+    /** URL publik untuk foto / dokumen publik (null bila tidak ada / file hilang). */
     public static function urlFoto(?string $path): ?string
     {
         return $path && Storage::disk('public')->exists($path) ? Storage::disk('public')->url($path) : null;
