@@ -44,7 +44,7 @@ class PB13ImporMahasiswaTest extends TestCase
              . "IF55001;Lama;lama@t.test;2023;\n"          // dilewati: NIM sudah ada
              . "IF55002;Baru Satu;b1@t.test;2024;0011028801\n"
              . "IF55003;Baru Dua;b2@t.test;2024;\n"
-             . "IF55004;Tanpa Email;;2024;\n"              // gagal: email kosong
+             . "IF55004;Angkatan Salah;x@t.test;abc;\n"    // gagal: angkatan bukan angka
              . "IF55005;Wali Salah;w@t.test;2024;999\n";   // gagal: NIDN tidak ada
         $this->unggah($csv)->assertSessionHas('ok', fn ($p) => str_contains($p, '2 mahasiswa tersimpan, 1 dilewati, 2 gagal'))
             ->assertSessionHas('impor_hasil', fn ($h) => $h['gagal'][0]['baris'] === 5 && str_contains($h['gagal'][1]['alasan'], 'NIDN'));
@@ -54,6 +54,33 @@ class PB13ImporMahasiswaTest extends TestCase
         $this->assertSame(1, DB::table('mahasiswa')->where('nim', 'IF55001')->count());
         $this->assertDatabaseHas('impor_mahasiswa_log', ['berhasil' => 2, 'dilewati' => 1, 'gagal' => 2, 'sumber' => 'csv']);
         $this->assertSame(3, DB::table('impor_mahasiswa_gagal')->count());
+    }
+
+    /** File seperti data SIAKAD: 2 sheet (Lulusan, Aktif), tanpa email & tanpa kolom status. */
+    public function test_excel_dua_sheet_tanpa_email(): void
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            $this->markTestSkipped('Ekstensi zip tidak aktif.');
+        }
+        $sheet = fn (array $baris) => '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+            . implode('', array_map(fn ($r, $i) => '<row r="' . ($i + 1) . '">' . implode('', array_map(fn ($v, $k) =>
+                '<c r="' . chr(65 + $k) . ($i + 1) . '"' . (is_int($v) ? '><v>' . $v . '</v>' : ' t="inlineStr"><is><t>' . $v . '</t></is>') . '</c>', $r, array_keys($r))) . '</row>', $baris, array_keys($baris)))
+            . '</sheetData></worksheet>';
+        $path = tempnam(sys_get_temp_dir(), 'x') . '.xlsx';
+        $z = new \ZipArchive();
+        $z->open($path, \ZipArchive::CREATE);
+        $z->addFromString('xl/workbook.xml', '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Lulusan" sheetId="1" r:id="rId1"/><sheet name="Aktif" sheetId="2" r:id="rId2"/></sheets></workbook>');
+        $z->addFromString('xl/_rels/workbook.xml.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>');
+        $z->addFromString('xl/worksheets/sheet1.xml', $sheet([['NIM', 'Nama ', 'Prodi', 'Angkatan'], ['11S14001', 'Lulusan Lama', 'S1 Informatika', 2014]]));
+        $z->addFromString('xl/worksheets/sheet2.xml', $sheet([['NIM', 'Nama ', 'Prodi', 'Angkatan'], ['11S26001', 'Mahasiswa Baru', 'S1 Informatika', 2026]]));
+        $z->close();
+
+        $this->actingAs($this->admin)->post('/admin/mahasiswa/impor', ['berkas' => new UploadedFile($path, 'siakad.xlsx', null, null, true)])
+            ->assertSessionHas('ok', fn ($p) => str_contains($p, '2 mahasiswa tersimpan (termasuk 1 lulusan'));
+        $this->assertDatabaseHas('mahasiswa', ['nim' => '11S14001', 'status' => 'lulus', 'email' => null]);
+        $this->assertDatabaseHas('mahasiswa', ['nim' => '11S26001', 'status' => 'aktif']);
+        $this->assertDatabaseHas('alumni', ['nim' => '11S14001', 'tahun_lulus' => 2018]);    // angkatan + 4
+        $this->assertDatabaseMissing('alumni', ['nim' => '11S26001']);
     }
 
     public function test_kolom_wajib_tidak_ada_ditolak(): void

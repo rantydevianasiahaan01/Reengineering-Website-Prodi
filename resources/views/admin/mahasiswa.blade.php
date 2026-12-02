@@ -14,7 +14,7 @@
 <details class="panel" id="impor" @if (session('impor_hasil') || $errors->has('berkas') || request('tab') === 'impor') open @endif>
 <summary style="cursor:pointer;font-weight:700;color:var(--ink)">Impor mahasiswa dari CSV / Excel</summary>
 <div class="stack" style="margin-top:12px">
-<ol style="margin:0;padding-left:20px;font-size:14px"><li><a href="{{ route('admin.mahasiswa.templat') }}">Unduh templat</a> (kolom wajib: <code>nim, nama, email, angkatan</code>).</li><li>Isi di Excel, simpan sebagai <b>.xlsx</b> atau <b>CSV</b> (maks. 2.000 baris, 5 MB).</li><li>Unggah. Baris valid tersimpan sekaligus; NIM yang sudah ada dilewati; baris gagal ditampilkan beserta alasannya.</li></ol>
+<ol style="margin:0;padding-left:20px;font-size:14px"><li><a href="{{ route('admin.mahasiswa.templat') }}">Unduh templat</a> (kolom wajib: <code>nim, nama, angkatan</code>; opsional: <code>email, status, tahun_lulus</code>, dll.).</li><li>Isi di Excel, simpan sebagai <b>.xlsx</b> atau <b>CSV</b> (maks. 2.000 baris, 5 MB).</li><li>Unggah. Baris valid tersimpan sekaligus; NIM yang sudah ada dilewati; baris gagal ditampilkan beserta alasannya.</li></ol>
 <form class="row" method="post" action="{{ route('admin.mahasiswa.impor') }}" enctype="multipart/form-data" style="align-items:flex-end">@csrf
 <label class="field field-grow">File CSV / XLSX<input class="input" type="file" name="berkas" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label>
 <button class="btn" type="submit">Impor</button></form>
@@ -23,7 +23,7 @@
 @if (! empty($hasil[$jenis]))
 <h3 style="font-size:15px;margin:8px 0 0">{{ $judulHasil }} ({{ count($hasil[$jenis]) }})</h3>
 <div class="table-wrap"><table class="data"><thead><tr><th scope="col">Baris</th><th scope="col">NIM</th><th scope="col">Alasan</th></tr></thead><tbody>
-@foreach ($hasil[$jenis] as $g)<tr><td>{{ $g['baris'] }}</td><td>{{ $g['nim'] }}</td><td>{{ $g['alasan'] }}</td></tr>@endforeach
+@foreach ($hasil[$jenis] as $g)<tr><td>{{ $g['lokasi'] ?? $g['baris'] }}</td><td>{{ $g['nim'] }}</td><td>{{ $g['alasan'] }}</td></tr>@endforeach
 </tbody></table></div>
 @endif
 @endforeach
@@ -62,8 +62,8 @@
 <input class="input" type="text" name="tempat_lahir" value="{{ $m('tempat_lahir') }}" placeholder="Kota"></label>
 <label class="field">Tanggal lahir
 <input class="input" type="date" name="tanggal_lahir" value="{{ $m('tanggal_lahir') }}"></label>
-<label class="field">Email kampus *
-<input class="input" type="email" name="email" value="{{ $m('email') }}" placeholder="nim@@students.del.ac.id" required></label>
+<label class="field">Email kampus
+<input class="input" type="email" name="email" value="{{ $m('email') }}" placeholder="nim@@students.del.ac.id"></label>
 <label class="field">No. HP
 <input class="input" type="tel" name="hp" value="{{ $m('hp') }}" placeholder="08xx"></label>
 <label class="field">Asal sekolah / kota

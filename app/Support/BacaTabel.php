@@ -9,34 +9,58 @@ use RuntimeException;
  * [ ['nim' => ..., 'nama' => ...], ... ] berdasarkan baris judul (header) pertama.
  *
  * - CSV: pemisah koma atau titik koma terdeteksi otomatis, BOM UTF-8 dibuang.
- * - XLSX: dibaca langsung dari XML di dalam file (butuh ekstensi PHP "zip"), sheet pertama.
+ * - XLSX: dibaca langsung dari XML di dalam file (butuh ekstensi PHP "zip"), SEMUA sheet (bacaSemua).
  * Judul kolom dinormalkan: huruf kecil, spasi -> garis bawah ("Dosen Wali" -> "dosen_wali").
  */
 class BacaTabel
 {
     public const MAKS_BARIS = 2000;
 
+    /** Satu tabel (CSV, atau sheet pertama Excel). */
     public static function baca(string $path, string $ekstensi): array
     {
-        $rows = strtolower($ekstensi) === 'xlsx' ? self::xlsx($path) : self::csv($path);
-        $rows = array_values(array_filter($rows, fn ($r) => count(array_filter($r, fn ($v) => trim((string) $v) !== '')) > 0));
-        if (count($rows) < 2) {
-            throw new RuntimeException('File kosong atau hanya berisi judul kolom.');
-        }
-        if (count($rows) - 1 > self::MAKS_BARIS) {
-            throw new RuntimeException('Maksimal ' . self::MAKS_BARIS . ' baris per impor. Bagi file menjadi beberapa bagian.');
-        }
-        $judul = array_map(fn ($h) => preg_replace('/[^a-z0-9_]/', '', str_replace([' ', '-'], '_', strtolower(trim((string) $h)))), $rows[0]);
+        $semua = self::bacaSemua($path, $ekstensi);
+        return reset($semua) ?: [];
+    }
+
+    /**
+     * Semua sheet: ['Lulusan' => [baris...], 'Aktif' => [...]]. CSV dianggap satu sheet bernama "csv".
+     * Sheet tanpa isi dilewati. Total baris semua sheet dibatasi MAKS_BARIS.
+     */
+    public static function bacaSemua(string $path, string $ekstensi): array
+    {
+        $mentah = strtolower($ekstensi) === 'xlsx' ? self::xlsx($path) : ['csv' => self::csv($path)];
         $hasil = [];
-        foreach (array_slice($rows, 1) as $r) {
-            $baris = [];
-            foreach ($judul as $i => $h) {
-                if ($h !== '') {
-                    $v = isset($r[$i]) ? trim((string) $r[$i]) : '';
-                    $baris[$h] = $v === '' ? null : $v;
+        $total = 0;
+        foreach ($mentah as $nama => $rows) {
+            $rows = array_values(array_filter($rows, fn ($r) => count(array_filter($r, fn ($v) => trim((string) $v) !== '')) > 0));
+            if (count($rows) < 2) {
+                continue;
+            }
+            $judul = array_map(fn ($h) => preg_replace('/[^a-z0-9_]/', '', str_replace([' ', '-'], '_', strtolower(trim((string) $h)))), $rows[0]);
+            $tabel = [];
+            foreach (array_slice($rows, 1) as $r) {
+                $baris = [];
+                foreach ($judul as $i => $h) {
+                    if ($h !== '') {
+                        $v = isset($r[$i]) ? trim((string) $r[$i]) : '';
+                        $baris[$h] = $v === '' ? null : $v;
+                    }
+                }
+                if (array_filter($baris, fn ($v) => $v !== null)) {   // abaikan baris yang hanya berisi tabel ringkasan di kolom lain
+                    $tabel[] = $baris;
                 }
             }
-            $hasil[] = $baris;
+            if ($tabel) {
+                $hasil[$nama] = $tabel;
+                $total += count($tabel);
+            }
+        }
+        if (!$hasil) {
+            throw new RuntimeException('File kosong atau hanya berisi judul kolom.');
+        }
+        if ($total > self::MAKS_BARIS) {
+            throw new RuntimeException('Maksimal ' . self::MAKS_BARIS . ' baris per impor. Bagi file menjadi beberapa bagian.');
         }
         return $hasil;
     }
@@ -77,11 +101,42 @@ class BacaTabel
                 $strings[] = isset($si->t) ? (string) $si->t : implode('', array_map('strval', iterator_to_array($si->xpath('.//*[local-name()="t"]'), false)));
             }
         }
-        $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
-        $zip->close();
-        if ($sheet === false) {
-            throw new RuntimeException('Sheet pertama tidak ditemukan di file Excel.');
+        // daftar sheet sesuai urutan di Excel (workbook.xml + relasinya)
+        $daftar = [];
+        $wb = $zip->getFromName('xl/workbook.xml');
+        $rel = $zip->getFromName('xl/_rels/workbook.xml.rels');
+        if ($wb !== false && $rel !== false) {
+            $target = [];
+            foreach (simplexml_load_string($rel, \SimpleXMLElement::class, LIBXML_NONET)->Relationship as $r) {
+                $target[(string) $r['Id']] = ltrim(preg_replace('#^/?xl/#', '', (string) $r['Target']), '/');
+            }
+            $wx = simplexml_load_string($wb, \SimpleXMLElement::class, LIBXML_NONET);
+            foreach ($wx->sheets->sheet as $sh) {
+                $rid = (string) $sh->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships')['id'];
+                if (isset($target[$rid])) {
+                    $daftar[(string) $sh['name']] = 'xl/' . $target[$rid];
+                }
+            }
         }
+        if (!$daftar) {
+            $daftar = ['Sheet1' => 'xl/worksheets/sheet1.xml'];
+        }
+        $hasil = [];
+        foreach ($daftar as $nama => $file) {
+            $sheet = $zip->getFromName($file);
+            if ($sheet !== false) {
+                $hasil[$nama] = self::barisSheet($sheet, $strings);
+            }
+        }
+        $zip->close();
+        if (!$hasil) {
+            throw new RuntimeException('Sheet tidak ditemukan di file Excel.');
+        }
+        return $hasil;
+    }
+
+    private static function barisSheet(string $sheet, array $strings): array
+    {
         $sx = simplexml_load_string($sheet, \SimpleXMLElement::class, LIBXML_NONET);
         $rows = [];
         foreach ($sx->sheetData->row as $row) {
@@ -95,6 +150,10 @@ class BacaTabel
                     'b' => ((string) $c->v) === '1' ? 'TRUE' : 'FALSE',
                     default => (string) $c->v,
                 };
+                // angka bulat yang disimpan Excel sebagai 2014.0 / 2014 -> "2014"
+                if ($tipe === '' && preg_match('/^-?\d+\.0+$/', $nilai)) {
+                    $nilai = preg_replace('/\.0+$/', '', $nilai);
+                }
                 $r[$kolom] = $nilai;
             }
             if ($r) {
