@@ -284,6 +284,7 @@ fieldset.group legend { padding: 0 8px; font-weight: 800; color: var(--ink); }
 .alert { margin: 0; padding: 12px 16px; border-radius: 8px; font-size: 14px; border: 1px solid transparent; }
 .alert-error { background: #FBE9E9; color: var(--danger); border-color: #F0C8C8; }
 .alert-ok { background: var(--ok-bg); color: var(--ok); border-color: #BFE2CE; }
+.alert-warn { background: var(--warn-bg); color: var(--warn); border-color: #F2D7A6; }   /* PB-27 pengingat akreditasi */
 .side-link-btn { width: 100%; background: none; border: 0; text-align: left; font: inherit; cursor: pointer; }
 
 /* ---------- Tampilan kosong (partials/kosong) — dipakai situs publik & panel admin ---------- */
