@@ -14,8 +14,6 @@ $REVIEWER = 'reviewer';   // PB-20: menelaah & menerbitkan kegiatan
 
 // Modul "Lainnya" yang layarnya belum dibuat -> halaman "segera hadir"
 $segera = [
-    'berita'       => ['label' => 'Berita & Pengumuman', 'roles' => [$SUPER, $ADMIN, $EDITOR]],
-    'kurikulum'    => ['label' => 'Kurikulum & RPS',     'roles' => [$SUPER, $ADMIN]],
     'dokumen-mutu' => ['label' => 'Dokumen Mutu',        'roles' => [$SUPER, $ADMIN]],
     'pengguna'     => ['label' => 'Pengguna & Hak Akses', 'roles' => [$SUPER]],
     'pengaturan'   => ['label' => 'Pengaturan Situs',    'roles' => [$SUPER]],
@@ -78,6 +76,18 @@ return [
         'admin.tracer.ekspor' => [$SUPER, $ADMIN],
         'admin.lowongan.simpan' => [$SUPER, $ADMIN],   // PB-25
         'admin.lowongan.hapus'  => [$SUPER, $ADMIN],
+        'admin.berita'            => [$SUPER, $ADMIN, $EDITOR],   // PB-30
+        'admin.berita.simpan'     => [$SUPER, $ADMIN, $EDITOR],
+        'admin.berita.hapus'      => [$SUPER, $ADMIN, $EDITOR],
+        'admin.pengumuman.simpan' => [$SUPER, $ADMIN, $EDITOR],
+        'admin.pengumuman.hapus'  => [$SUPER, $ADMIN, $EDITOR],
+        'admin.kurikulum'         => [$SUPER, $ADMIN],
+        'admin.kurikulum.simpan'  => [$SUPER, $ADMIN],
+        'admin.kurikulum.hapus'   => [$SUPER, $ADMIN],
+        'admin.kurikulum.mk.simpan' => [$SUPER, $ADMIN],
+        'admin.kurikulum.mk.hapus'  => [$SUPER, $ADMIN],
+        'admin.sinkronisasi'          => [$SUPER, $ADMIN],   // PB-31
+        'admin.sinkronisasi.jalankan' => [$SUPER, $ADMIN],
         // 'admin.segera' dicek per-slug lewat 'segera' di bawah
     ],
 
@@ -93,6 +103,9 @@ return [
             ['Riset & Publikasi', 'admin.riset', []],
             ['Kegiatan', 'admin.kegiatan', []],
             ['Alumni & Tracer', 'admin.alumni', []],
+            ['Berita & Pengumuman', 'admin.berita', []],   // PB-30
+            ['Kurikulum & RPS', 'admin.kurikulum', []],    // PB-30
+            ['SINTA & Scopus', 'admin.sinkronisasi', []],  // PB-31
         ],
         'Lainnya (dikembangkan)' => array_map(
             fn ($slug, $m) => [$m['label'], 'admin.segera', ['slug' => $slug]],
@@ -107,6 +120,7 @@ return [
         ['Dosen', 'public.dosen', ['public.dosen_detail', 'public.dosen_profil']],
         ['Mahasiswa', 'public.mahasiswa', []],
         ['Kegiatan', 'public.kegiatan', ['public.kegiatan_detail', 'public.kegiatan_lihat']],
+        ['Berita', 'public.berita', ['public.berita_lihat', 'public.pengumuman', 'public.pengumuman_lihat']],   // PB-30
         ['Riset', 'public.riset', []],
         ['Alumni', 'public.alumni', ['public.tracer']],
     ],

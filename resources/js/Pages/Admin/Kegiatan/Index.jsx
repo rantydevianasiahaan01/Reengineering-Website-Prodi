@@ -8,6 +8,7 @@ import Tabs from '../../../Components/Tabs';
 import TombolHapus from '../../../Components/TombolHapus';
 import LayoutAdmin from '../../../Layouts/LayoutAdmin';
 import { inputDatetime, tanggalJam, teksStatus } from '../../../lib/format';
+import InputBerkas from '../../../Components/InputBerkas';
 
 const STATUS = { draf: 'Draf', review: 'Review', terbit: 'Terbit', arsip: 'Arsip' };
 const MODE = [['luring', 'Luring'], ['daring', 'Daring'], ['hibrida', 'Hibrida']];
@@ -160,7 +161,7 @@ function FormKegiatan({ editKeg, hak, daftarDosen, kategoriPilihan, sasaranPilih
                         </span>
                     </fieldset>
                     <Field label="Deskripsi" error={errors.deskripsi} lebar="1 / -1"><textarea className="input" rows={5} maxLength={10000} value={data.deskripsi} onChange={isi('deskripsi')} /></Field>
-                    <Field label="Poster (JPG/PNG ≤ 2 MB)" error={errors.poster}><input className="input" type="file" accept=".jpg,.jpeg,.png" onChange={(e) => setData('poster', e.target.files[0] ?? null)} /></Field>
+                    <Field label="Poster (JPG/PNG ≤ 2 MB)" error={errors.poster}><InputBerkas jenis="foto" onPilih={(f) => setData('poster', f)} /></Field>
                     <Field label="Tautan rekaman" error={errors.tautan_rekaman}><input className="input" type="url" value={data.tautan_rekaman} onChange={isi('tautan_rekaman')} placeholder="https://" /></Field>
                     <Field label="Jumlah hadir (setelah acara)" error={errors.jumlah_hadir}><input className="input" type="number" min={0} value={data.jumlah_hadir} onChange={isi('jumlah_hadir')} /></Field>
                 </div>

@@ -8,6 +8,7 @@ import Tabs from '../../../Components/Tabs';
 import TombolHapus from '../../../Components/TombolHapus';
 import LayoutAdmin from '../../../Layouts/LayoutAdmin';
 import { angka, inputDatetime, tanggalJam, teksStatus } from '../../../lib/format';
+import InputBerkas from '../../../Components/InputBerkas';
 
 const BEASISWA = [['tidak', 'Tidak'], ['KIP_kuliah', 'KIP Kuliah'], ['prestasi', 'Beasiswa prestasi'], ['lainnya', 'Lainnya']];
 const TINGKAT = [['internasional', 'Internasional'], ['nasional', 'Nasional'], ['regional', 'Regional/Provinsi'], ['internal', 'Internal']];
@@ -173,11 +174,11 @@ function FormPrestasi({ editPrestasi, daftarDosen, hariIni, url }) {
                     </select>
                 </Field>
                 <Field label={`Bukti (JPG/PNG ≤ 2 MB atau PDF ≤ 5 MB)${editPrestasi?.bukti_berkas_id ? '' : ' *'}`} error={errors.bukti}>
-                    <input className="input" type="file" accept=".jpg,.jpeg,.png,.pdf" onChange={(e) => setData('bukti', e.target.files[0] ?? null)} />
+                    <InputBerkas jenis="bukti" onPilih={(f) => setData('bukti', f)} />
                     {editPrestasi?.bukti_berkas_id && <span className="muted" style={{ fontSize: 12 }}>Kosongkan bila tidak diganti</span>}
                 </Field>
                 <Field label="Foto dokumentasi untuk situs (JPG/PNG ≤ 2 MB)" error={errors.foto}>
-                    <input className="input" type="file" accept=".jpg,.jpeg,.png" onChange={(e) => setData('foto', e.target.files[0] ?? null)} />
+                    <InputBerkas jenis="foto" onPilih={(f) => setData('foto', f)} />
                     <span className="muted" style={{ fontSize: 12 }}>Mis. foto saat menerima penghargaan. Tampil di halaman Mahasiswa setelah disetujui. Bukti/sertifikat tidak ditampilkan publik.</span>
                     {editPrestasi?.foto_url && (
                         <span className="row" style={{ gap: 8, alignItems: 'center', fontSize: 13 }}>
@@ -253,7 +254,7 @@ function FormTugasAkhir({ editTa, daftarDosen, url }) {
                 <Field label="Jadwal sidang" error={errors.tanggal_sidang}><input className="input" type="datetime-local" value={data.tanggal_sidang} onChange={isi('tanggal_sidang')} /></Field>
                 <Field label="Nilai (0–100)" error={errors.nilai}><input className="input" type="number" value={data.nilai} onChange={isi('nilai')} min={0} max={100} step="0.01" /></Field>
                 <Field label="Naskah final (PDF ≤ 5 MB)" error={errors.naskah}>
-                    <input className="input" type="file" accept=".pdf,application/pdf" onChange={(e) => setData('naskah', e.target.files[0] ?? null)} />
+                    <InputBerkas jenis="dokumen" onPilih={(f) => setData('naskah', f)} />
                     {editTa?.naskah_berkas_id && <span className="muted" style={{ fontSize: 12 }}>Sudah ada naskah; kosongkan bila tidak diganti</span>}
                 </Field>
             </div></fieldset>
@@ -447,8 +448,8 @@ export default function MahasiswaAdmin({
                                                 <td>{x.tahun}</td>
                                                 <td>{x.pembimbing ?? '–'}</td>
                                                 <td>
-                                                    {x.url_bukti ? <a href={x.url_bukti} target="_blank" rel="noopener">Lihat bukti</a>
-                                                        : x.tautan_portofolio ? <a href={x.tautan_portofolio} target="_blank" rel="noopener">Portofolio</a>
+                                                    {x.url_bukti ? <a href={x.url_bukti} target="_blank" rel="noopener">Lihat bukti<span className="sr-only"> (membuka tab baru)</span></a>
+                                                        : x.tautan_portofolio ? <a href={x.tautan_portofolio} target="_blank" rel="noopener">Portofolio<span className="sr-only"> (membuka tab baru)</span></a>
                                                             : '–'}
                                                 </td>
                                                 <td>
@@ -511,7 +512,7 @@ export default function MahasiswaAdmin({
                                     {tugasAkhir.length > 0 ? tugasAkhir.map((x) => (
                                         <tr key={x.id}>
                                             <td>{x.nim}</td><td>{x.nama}</td><td>{x.angkatan}</td>
-                                            <td>{x.judul}{x.url_naskah && <> · <a href={x.url_naskah} target="_blank" rel="noopener">Naskah</a></>}</td>
+                                            <td>{x.judul}{x.url_naskah && <> · <a href={x.url_naskah} target="_blank" rel="noopener">Naskah<span className="sr-only"> (membuka tab baru)</span></a></>}</td>
                                             <td>{x.pembimbing1}</td><td>{x.pembimbing2 ?? '–'}</td><td>{teksStatus(x.tahap)}</td>
                                             <td>{x.tanggal_sidang ? tanggalJam(x.tanggal_sidang) : '–'}</td>
                                             <td><Badge nilai={x.status} /></td>

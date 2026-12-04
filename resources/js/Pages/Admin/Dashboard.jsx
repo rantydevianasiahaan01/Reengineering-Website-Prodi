@@ -3,7 +3,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import Kosong from '../../Components/Kosong';
 import LayoutAdmin from '../../Layouts/LayoutAdmin';
-import { angka, teksStatus } from '../../lib/format';
+import { angka, tanggalPanjang, teksStatus } from '../../lib/format';
 
 const WARNA_AKSI = {
     tambah: 'badge-ok',
@@ -13,6 +13,30 @@ const WARNA_AKSI = {
     login: 'badge-outline',
     logout: 'badge-outline',
 };
+
+/**
+ * PB-27 · Pengingat akreditasi. Tampil mulai 6 bulan sebelum masa berlaku habis dan
+ * tetap tampil (juga setelah lewat) sampai data akreditasi di menu Profil diperbarui.
+ */
+function PengingatAkreditasi({ daftar }) {
+    if (!daftar.length) return null;
+    return daftar.map((a) => {
+        const lewat = a.sisa_hari < 0;
+        const sisa = lewat
+            ? `sudah berakhir ${angka(Math.abs(a.sisa_hari))} hari lalu`
+            : a.sisa_hari === 0 ? 'berakhir hari ini' : `berakhir dalam ${angka(a.sisa_hari)} hari`;
+        return (
+            <section key={a.nomor_sk} className={`alert ${lewat ? 'alert-error' : 'alert-warn'}`} role="alert"
+                style={{ display: 'flex', gap: 16, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', margin: 0 }}>
+                <span>
+                    <strong>Pengingat akreditasi:</strong> akreditasi {a.lembaga} peringkat <strong>{a.peringkat}</strong> (SK {a.nomor_sk})
+                    {' '}{sisa} — berlaku sampai <strong>{tanggalPanjang(a.berlaku_sampai)}</strong>. Segera siapkan reakreditasi.
+                </span>
+                <Link className="btn btn-sm" href={a.url}>Perbarui data akreditasi</Link>
+            </section>
+        );
+    });
+}
 
 function DashboardNonAdmin() {
     const { auth, menu } = usePage().props;
@@ -52,6 +76,7 @@ export default function Dashboard({
     aktivitas = [],
     peran = [],
     urls = {},
+    pengingatAkreditasi = [],
 }) {
     const { auth } = usePage().props;
     const [cari, setCari] = useState('');
@@ -95,6 +120,7 @@ export default function Dashboard({
                 </label>
             }
         >
+            <PengingatAkreditasi daftar={pengingatAkreditasi} />
             <div className="grid-auto-sm">
                 <Link className="kpi" href={urls.dosen}><span className="l">Dosen tetap</span><span className="n">{kpi.dosen_tetap}</span><span className="more">Kelola →</span></Link>
                 <Link className="kpi" href={urls.mahasiswa}><span className="l">Mahasiswa aktif</span><span className="n">{angka(kpi.mhs_aktif)}</span><span className="more">Kelola →</span></Link>

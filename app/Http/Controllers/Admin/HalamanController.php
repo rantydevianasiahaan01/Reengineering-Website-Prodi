@@ -175,8 +175,22 @@ class HalamanController extends Controller
 
         $peran = $this->q('SELECT nama, deskripsi FROM roles ORDER BY id');
 
+        // PB-27 · Pengingat akreditasi: muncul mulai 6 bulan sebelum berlaku_sampai dan TETAP tampil
+        // (juga setelah lewat) sampai data akreditasi diperbarui (view v_pengingat_akreditasi).
+        $label = ['unggul' => 'Unggul', 'baik_sekali' => 'Baik Sekali', 'baik' => 'Baik', 'A' => 'A', 'B' => 'B', 'C' => 'C'];
+        $pengingatAkreditasi = $this->q('SELECT * FROM v_pengingat_akreditasi ORDER BY berlaku_sampai')
+            ->map(fn ($a) => [
+                'peringkat' => $label[$a->peringkat] ?? $a->peringkat,
+                'lembaga' => $a->lembaga,
+                'nomor_sk' => $a->nomor_sk,
+                'berlaku_sampai' => $a->berlaku_sampai,
+                'sisa_hari' => (int) $a->sisa_hari,
+                'url' => route('admin.profil') . '#akreditasi',
+            ])->values();
+
         return \Inertia\Inertia::render('Admin/Dashboard', [
             'adalahAdmin' => true,
+            'pengingatAkreditasi' => $pengingatAkreditasi,
             'kpi' => $kpi,
             'tindakan' => $tindakan->values(),
             'kelengkapan' => $kelengkapan->values(),

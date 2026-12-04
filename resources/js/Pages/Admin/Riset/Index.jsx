@@ -8,6 +8,7 @@ import Tabs from '../../../Components/Tabs';
 import TombolHapus from '../../../Components/TombolHapus';
 import LayoutAdmin from '../../../Layouts/LayoutAdmin';
 import { potong, rupiahAngka, tanggal } from '../../../lib/format';
+import InputBerkas from '../../../Components/InputBerkas';
 
 function FormVerifikasiInline({ href, kembali, idPrefix, placeholder }) {
     const [catatan, setCatatan] = useState('');
@@ -110,7 +111,7 @@ function FormRiset({ jenis, cfg, editData, modeDosen, dosenSaya, daftarDosen, ro
                         );
                     })}
                     <Field label={`Bukti (PDF ≤ 5 MB / JPG/PNG ≤ 2 MB)${editData?.bukti_berkas_id ? '' : ' *'}`} error={errors.bukti}>
-                        <input className="input" type="file" accept=".pdf,.jpg,.jpeg,.png" required={!editData?.bukti_berkas_id} onChange={(e) => setData('bukti', e.target.files[0] ?? null)} />
+                        <InputBerkas jenis="bukti" required={!editData?.bukti_berkas_id} onPilih={(f) => setData('bukti', f)} />
                         {editData?.bukti_berkas_id && <span className="muted" style={{ fontSize: 12 }}>Sudah ada bukti; kosongkan bila tidak diganti</span>}
                     </Field>
                 </div>
@@ -267,7 +268,7 @@ export default function RisetAdmin({
                                                 }
                                                 return <td key={k}>{val}</td>;
                                             })}
-                                            <td>{x.url_bukti ? <a href={x.url_bukti} target="_blank" rel="noopener">Lihat</a> : '–'}</td>
+                                            <td>{x.url_bukti ? <a href={x.url_bukti} target="_blank" rel="noopener">Lihat<span className="sr-only"> (membuka tab baru)</span></a> : '–'}</td>
                                             <td>
                                                 <Badge nilai={x.status} />
                                                 {x.status === 'ditolak' && x.catatan_penolakan && (

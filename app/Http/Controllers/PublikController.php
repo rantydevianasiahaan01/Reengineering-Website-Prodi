@@ -632,6 +632,20 @@ class PublikController extends Controller
             ],
             'info' => $info,
             'tautan' => $tautan,
+            // PB-31 · metrik terbaru hasil pembaruan SINTA & Scopus (beserta tanggal pembaruan)
+            'metrik' => [
+                'sinta' => $r->sinta_diperbarui_pada ? [
+                    'skor' => $r->skor_sinta_keseluruhan !== null ? (float) $r->skor_sinta_keseluruhan : null,
+                    'skor_3_tahun' => $r->skor_sinta_3_tahun !== null ? (float) $r->skor_sinta_3_tahun : null,
+                    'diperbarui_pada' => $r->sinta_diperbarui_pada,
+                ] : null,
+                'scopus' => $r->scopus_diperbarui_pada ? [
+                    'h_index' => $r->scopus_h_index,
+                    'dokumen' => $r->scopus_jumlah_dokumen,
+                    'sitasi' => $r->scopus_jumlah_sitasi,
+                    'diperbarui_pada' => $r->scopus_diperbarui_pada,
+                ] : null,
+            ],
             'urlDaftar' => route('public.dosen'),
         ]);
     }

@@ -3,6 +3,7 @@ import { useForm } from '@inertiajs/react';
 import Field from '../../Components/Field';
 import Kosong from '../../Components/Kosong';
 import LayoutAdmin from '../../Layouts/LayoutAdmin';
+import InputBerkas from '../../Components/InputBerkas';
 
 export default function ProfilSaya({ dosen = null, urlSimpan }) {
     const form = useForm({
@@ -32,7 +33,7 @@ export default function ProfilSaya({ dosen = null, urlSimpan }) {
             judul="Profil Saya"
             subjudul="Perubahan langsung tampil di halaman profil publik Anda."
             aksi={dosen && dosen.aktif && dosen.tampil_publik ? (
-                <a className="btn btn-outline" href={dosen.url_publik} target="_blank" rel="noopener">Lihat profil publik ↗</a>
+                <a className="btn btn-outline" href={dosen.url_publik} target="_blank" rel="noopener">Lihat profil publik ↗<span className="sr-only"> (membuka tab baru)</span></a>
             ) : null}
         >
             {!dosen ? (
@@ -89,7 +90,7 @@ export default function ProfilSaya({ dosen = null, urlSimpan }) {
                                 {dosen.foto_url ? (
                                     <img src={dosen.foto_url} alt="Foto Anda saat ini" style={{ width: 120, aspectRatio: '3/4', objectFit: 'cover', borderRadius: 8 }} />
                                 ) : <span className="dropzone">Belum ada foto</span>}
-                                <input type="file" accept="image/jpeg,image/png" onChange={(e) => form.setData('foto', e.target.files[0] ?? null)} />
+                                <InputBerkas jenis="foto" className="" onPilih={(f) => form.setData('foto', f)} />
                             </Field>
                             <Field label="Biografi singkat" error={form.errors.biografi} lebar="span 2">
                                 <textarea className="input" rows={7} maxLength={5000} value={form.data.biografi} onChange={isi('biografi')} placeholder="Fokus riset, pengalaman, minat pengajaran" />

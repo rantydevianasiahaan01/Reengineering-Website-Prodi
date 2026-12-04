@@ -1,10 +1,16 @@
 // Header situs publik — padanan partials/header.blade.php. Menu & tautan dari props bersama (server).
 import { Link, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export default function Header() {
     const { site, auth, menu, url } = usePage().props;
     const [buka, setBuka] = useState(false);
+    // PB-29 · tombol Escape menutup menu ponsel
+    useEffect(() => {
+        const esc = (e) => e.key === 'Escape' && setBuka(false);
+        document.addEventListener('keydown', esc);
+        return () => document.removeEventListener('keydown', esc);
+    }, []);
     return (
         <>
             <div className="topbar"><div className="container">
@@ -19,7 +25,7 @@ export default function Header() {
                     <img className="brand-logo" src={url.logo} width="45" height="46" alt={`Logo ${site.universitas}`} />
                     <span className="brand-text"><strong>{site.prodi}</strong><span>{site.universitas}</span></span>
                 </Link>
-                <button className="nav-toggle" type="button" aria-controls="main-nav" aria-expanded={buka} aria-label="Buka menu" onClick={() => setBuka(!buka)}>
+                <button className="nav-toggle" type="button" aria-controls="main-nav" aria-expanded={buka} aria-label={buka ? 'Tutup menu' : 'Buka menu'} onClick={() => setBuka(!buka)}>
                     <svg viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
                 </button>
                 <nav className={`main-nav ${buka ? 'open' : ''}`} id="main-nav" aria-label="Menu utama">
