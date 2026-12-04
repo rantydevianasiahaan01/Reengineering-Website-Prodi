@@ -7,6 +7,7 @@ import Field from '../../../Components/Field';
 import Kosong from '../../../Components/Kosong';
 import TombolHapus from '../../../Components/TombolHapus';
 import LayoutAdmin from '../../../Layouts/LayoutAdmin';
+import InputBerkas from '../../../Components/InputBerkas';
 
 const STATUS = { tetap: 'Dosen tetap', tidak_tetap: 'Dosen tidak tetap', luar_biasa: 'Dosen luar biasa', tugas_belajar: 'Tugas belajar' };
 const JAFUNG = ['Tenaga Pengajar', 'Asisten Ahli', 'Lektor', 'Lektor Kepala', 'Profesor'];
@@ -90,7 +91,7 @@ function Formulir({ edit, kelompokKeahlian, url }) {
                             <td><input className="input" value={data.pendidikan[j].program_studi} onChange={pend(j, 'program_studi')} aria-label={`Program studi ${j}`} placeholder="Program studi" /></td>
                             <td><input className="input" type="number" value={data.pendidikan[j].tahun_lulus} onChange={pend(j, 'tahun_lulus')} aria-label={`Tahun lulus ${j}`} placeholder="Tahun" min={1950} max={2100} style={{ width: 110 }} />
                                 {errors[`pendidikan.${j}.tahun_lulus`] && <span style={{ color: 'var(--danger,#b42318)', fontSize: 12 }}>{errors[`pendidikan.${j}.tahun_lulus`]}</span>}</td>
-                            <td><input type="file" accept="application/pdf" aria-label={`Ijazah ${j}`} onChange={(ev) => setData('ijazah', { ...data.ijazah, [j]: ev.target.files[0] ?? null })} />
+                            <td><InputBerkas jenis="dokumen" className="" aria-label={`Ijazah ${j}`} onPilih={(f) => setData('ijazah', { ...data.ijazah, [j]: f })} />
                                 {edit?.punya_ijazah?.[j] && <><br /><span className="muted" style={{ fontSize: 12 }}>Sudah ada ijazah tersimpan</span></>}
                                 {errors[`ijazah.${j}`] && <span style={{ color: 'var(--danger,#b42318)', fontSize: 12 }}>{errors[`ijazah.${j}`]}</span>}</td>
                         </tr>
@@ -101,7 +102,7 @@ function Formulir({ edit, kelompokKeahlian, url }) {
                 <div className="form-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,220px),1fr))' }}>
                     <Field label="Foto resmi (JPG/PNG, maks. 2 MB, rasio 3:4)" error={errors.foto}>
                         {edit?.foto_url ? <img src={edit.foto_url} alt="Foto saat ini" style={{ width: 120, aspectRatio: '3/4', objectFit: 'cover', borderRadius: 8 }} /> : <span className="dropzone">Belum ada foto</span>}
-                        <input type="file" accept="image/jpeg,image/png" onChange={(ev) => setData('foto', ev.target.files[0] ?? null)} />
+                        <InputBerkas jenis="foto" className="" onPilih={(f) => setData('foto', f)} />
                     </Field>
                     <Field label="Biografi singkat" error={errors.biografi} lebar="span 2"><textarea className="input" rows={7} value={data.biografi} onChange={isi('biografi')} placeholder="Fokus riset, pengalaman, minat pengajaran" /></Field>
                 </div>

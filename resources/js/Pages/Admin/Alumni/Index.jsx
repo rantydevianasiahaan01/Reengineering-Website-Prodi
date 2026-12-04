@@ -8,6 +8,7 @@ import Tabs from '../../../Components/Tabs';
 import TombolHapus from '../../../Components/TombolHapus';
 import LayoutAdmin from '../../../Layouts/LayoutAdmin';
 import { angka, tanggal, tanggalJam, teksStatus } from '../../../lib/format';
+import InputBerkas from '../../../Components/InputBerkas';
 
 const PENGINGAT = [['mingguan', 'Mingguan'], ['dua_mingguan', 'Dua mingguan'], ['tidak', 'Tidak']];
 const STATUS_TRACER = [
@@ -66,7 +67,7 @@ function FormTracer({ periodeAktif, pertanyaanBawaanCount, tahunSekarang, url })
                     </select>
                 </Field>
                 <Field label="Laporan akhir (PDF ≤ 5 MB, tampil publik)" error={errors.laporan}>
-                    <input className="input" type="file" accept=".pdf,application/pdf" onChange={(e) => setData('laporan', e.target.files[0] ?? null)} />
+                    <InputBerkas jenis="dokumen" onPilih={(f) => setData('laporan', f)} />
                     {periodeAktif?.laporan_berkas_id && <span className="muted" style={{ fontSize: 12 }}>Sudah ada laporan; kosongkan bila tidak diganti</span>}
                 </Field>
             </div></fieldset>
@@ -117,7 +118,7 @@ function FormLowongan({ editLoker, jenisLoker, sumberLoker, url }) {
             <fieldset className="group"><legend>Lowongan</legend><div className="form-grid">
                 <Field label="Posisi *" error={errors.posisi}><input className="input" type="text" value={data.posisi} onChange={isi('posisi')} maxLength={190} required /></Field>
                 <Field label="Perusahaan *" error={errors.perusahaan}><input className="input" type="text" value={data.perusahaan} onChange={isi('perusahaan')} maxLength={190} required /></Field>
-                <Field label="Logo perusahaan (JPG/PNG ≤ 2 MB)" error={errors.logo}><input className="input" type="file" accept=".jpg,.jpeg,.png" onChange={(e) => setData('logo', e.target.files[0] ?? null)} /></Field>
+                <Field label="Logo perusahaan (JPG/PNG ≤ 2 MB)" error={errors.logo}><InputBerkas jenis="foto" onPilih={(f) => setData('logo', f)} /></Field>
                 <Field label="Jenis *" error={errors.jenis}>
                     <select className="input" value={data.jenis} onChange={isi('jenis')} required>
                         {Object.entries(jenisLoker).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
