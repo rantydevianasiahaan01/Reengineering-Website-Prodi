@@ -129,8 +129,8 @@ export default function Mahasiswa({ statMahasiswa = {}, perAngkatan = [], presta
                                 {k.pembimbing && <span className="muted" style={{ fontSize: 13 }}>Pembimbing: {namaDosen(k.pembimbing)}</span>}
                                 {(k.tautan_demo || k.tautan_repo) && (
                                     <span className="row" style={{ fontWeight: 700, fontSize: 14 }}>
-                                        {k.tautan_demo && <a href={k.tautan_demo} target="_blank" rel="noopener">Demo</a>}
-                                        {k.tautan_repo && <a href={k.tautan_repo} target="_blank" rel="noopener">Repositori</a>}
+                                        {k.tautan_demo && <a href={k.tautan_demo} target="_blank" rel="noopener">Demo<span className="sr-only"> (membuka tab baru)</span></a>}
+                                        {k.tautan_repo && <a href={k.tautan_repo} target="_blank" rel="noopener">Repositori<span className="sr-only"> (membuka tab baru)</span></a>}
                                     </span>
                                 )}
                             </div>

@@ -46,7 +46,7 @@ function FormTracer({ periodeAktif, pertanyaanBawaanCount, tahunSekarang, url })
             <div className="row-between">
                 <h2 style={{ margin: 0 }}>{periodeAktif ? `Ubah Periode — ${periodeAktif.nama}` : 'Periode Tracer Study Baru'}</h2>
                 <span className="muted" style={{ fontSize: 13 }}>
-                    Alumni mengisi di <a href={url.tracer_publik} target="_blank" rel="noopener">/alumni/tracer</a> saat status Aktif &amp; dalam tanggal buka–tutup
+                    Alumni mengisi di <a href={url.tracer_publik} target="_blank" rel="noopener">/alumni/tracer<span className="sr-only"> (membuka tab baru)</span></a> saat status Aktif &amp; dalam tanggal buka–tutup
                 </span>
             </div>
             <fieldset className="group"><legend>Periode Survei</legend><div className="form-grid">

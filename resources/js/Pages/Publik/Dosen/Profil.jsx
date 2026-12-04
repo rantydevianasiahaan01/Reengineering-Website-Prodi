@@ -50,7 +50,7 @@ export default function DosenProfil({ dosen, info, tautan, urlDaftar }) {
         {
             kunci: 'pub', judul: 'Publikasi', isi: (
                 <Daftar judul="Publikasi" data={dosen.publikasi} kosong="Belum ada data publikasi"
-                    render={(p) => <><span className="badge badge-dark">{p.indeks || p.jenis}</span><br /><strong style={ink}>{p.judul}</strong><br /><span className="muted" style={{ fontSize: 14 }}>{gabung([p.nama_forum, p.volume_hal, p.tahun], ', ')}</span>{p.doi && <> · <a href={`https://doi.org/${p.doi}`} target="_blank" rel="noopener">DOI</a></>}</>} />
+                    render={(p) => <><span className="badge badge-dark">{p.indeks || p.jenis}</span><br /><strong style={ink}>{p.judul}</strong><br /><span className="muted" style={{ fontSize: 14 }}>{gabung([p.nama_forum, p.volume_hal, p.tahun], ', ')}</span>{p.doi && <> · <a href={`https://doi.org/${p.doi}`} target="_blank" rel="noopener">DOI<span className="sr-only"> (membuka tab baru)</span></a></>}</>} />
             ),
         },
         {
@@ -81,7 +81,7 @@ export default function DosenProfil({ dosen, info, tautan, urlDaftar }) {
                         <dl className="kv">{info.map(([k, v, mono]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd className={mono ? 'mono' : undefined}>{v}</dd></div>)}</dl>
                         {tautan.length > 0 && (
                             <div className="grid-2" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>
-                                {tautan.map(([label, href]) => <a key={label} className="btn btn-outline btn-sm" href={href} target="_blank" rel="noopener">{label}</a>)}
+                                {tautan.map(([label, href]) => <a key={label} className="btn btn-outline btn-sm" href={href} target="_blank" rel="noopener">{label}<span className="sr-only"> (membuka tab baru)</span></a>)}
                             </div>
                         )}
                     </aside>

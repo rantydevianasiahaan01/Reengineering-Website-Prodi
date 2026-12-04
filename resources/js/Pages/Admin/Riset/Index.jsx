@@ -268,7 +268,7 @@ export default function RisetAdmin({
                                                 }
                                                 return <td key={k}>{val}</td>;
                                             })}
-                                            <td>{x.url_bukti ? <a href={x.url_bukti} target="_blank" rel="noopener">Lihat</a> : '–'}</td>
+                                            <td>{x.url_bukti ? <a href={x.url_bukti} target="_blank" rel="noopener">Lihat<span className="sr-only"> (membuka tab baru)</span></a> : '–'}</td>
                                             <td>
                                                 <Badge nilai={x.status} />
                                                 {x.status === 'ditolak' && x.catatan_penolakan && (

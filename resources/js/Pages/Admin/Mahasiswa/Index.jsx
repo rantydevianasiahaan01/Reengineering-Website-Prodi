@@ -448,8 +448,8 @@ export default function MahasiswaAdmin({
                                                 <td>{x.tahun}</td>
                                                 <td>{x.pembimbing ?? '–'}</td>
                                                 <td>
-                                                    {x.url_bukti ? <a href={x.url_bukti} target="_blank" rel="noopener">Lihat bukti</a>
-                                                        : x.tautan_portofolio ? <a href={x.tautan_portofolio} target="_blank" rel="noopener">Portofolio</a>
+                                                    {x.url_bukti ? <a href={x.url_bukti} target="_blank" rel="noopener">Lihat bukti<span className="sr-only"> (membuka tab baru)</span></a>
+                                                        : x.tautan_portofolio ? <a href={x.tautan_portofolio} target="_blank" rel="noopener">Portofolio<span className="sr-only"> (membuka tab baru)</span></a>
                                                             : '–'}
                                                 </td>
                                                 <td>
@@ -512,7 +512,7 @@ export default function MahasiswaAdmin({
                                     {tugasAkhir.length > 0 ? tugasAkhir.map((x) => (
                                         <tr key={x.id}>
                                             <td>{x.nim}</td><td>{x.nama}</td><td>{x.angkatan}</td>
-                                            <td>{x.judul}{x.url_naskah && <> · <a href={x.url_naskah} target="_blank" rel="noopener">Naskah</a></>}</td>
+                                            <td>{x.judul}{x.url_naskah && <> · <a href={x.url_naskah} target="_blank" rel="noopener">Naskah<span className="sr-only"> (membuka tab baru)</span></a></>}</td>
                                             <td>{x.pembimbing1}</td><td>{x.pembimbing2 ?? '–'}</td><td>{teksStatus(x.tahap)}</td>
                                             <td>{x.tanggal_sidang ? tanggalJam(x.tanggal_sidang) : '–'}</td>
                                             <td><Badge nilai={x.status} /></td>

@@ -151,7 +151,7 @@ export default function DosenAdmin({ kpi, dosen, kelompokKeahlian, edit, url }) 
                                 <td><span className="mono">{d.persen !== null ? `${d.persen}%` : '–'}</span></td>
                                 <td><span className="nowrap">
                                     <Link href={d.url_edit} style={{ fontWeight: 700 }}>Edit</Link>
-                                    {d.aktif && <> · <a href={d.url_publik} target="_blank" rel="noopener">Lihat</a></>}
+                                    {d.aktif && <> · <a href={d.url_publik} target="_blank" rel="noopener">Lihat<span className="sr-only"> (membuka tab baru)</span></a></>}
                                     {' · '}<TombolHapus href={d.url_hapus} konfirmasi={`Hapus data dosen ${d.nama_lengkap}? Riwayat pendidikan, jabatan, dan foto ikut terhapus. Tindakan ini tidak bisa dibatalkan.`} />
                                 </span></td>
                             </tr>

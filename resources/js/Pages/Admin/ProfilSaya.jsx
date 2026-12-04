@@ -33,7 +33,7 @@ export default function ProfilSaya({ dosen = null, urlSimpan }) {
             judul="Profil Saya"
             subjudul="Perubahan langsung tampil di halaman profil publik Anda."
             aksi={dosen && dosen.aktif && dosen.tampil_publik ? (
-                <a className="btn btn-outline" href={dosen.url_publik} target="_blank" rel="noopener">Lihat profil publik ↗</a>
+                <a className="btn btn-outline" href={dosen.url_publik} target="_blank" rel="noopener">Lihat profil publik ↗<span className="sr-only"> (membuka tab baru)</span></a>
             ) : null}
         >
             {!dosen ? (

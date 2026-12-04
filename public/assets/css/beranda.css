@@ -178,3 +178,12 @@ a.bd-card:hover { border-color: #BFD3EE; box-shadow: 0 8px 22px rgba(5, 117, 196
   .bd-term-cursor { animation: none; }
   .bd-btn { transition: none; }
 }
+
+/* PB-29 · Layar sempit (≤ 420px): bar carousel tidak boleh melebar keluar layar */
+@media (max-width: 420px) {
+  .bd-carousel-bar { gap: 6px; }
+  .bd-round { width: 36px; height: 36px; font-size: 20px; }
+  .bd-dots { gap: 5px; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; justify-content: center; }
+  .bd-dots button { width: 12px; }
+  .bd-dots button[aria-current="true"] { width: 22px; }
+}
