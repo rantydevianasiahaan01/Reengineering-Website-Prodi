@@ -201,8 +201,8 @@ class RisetController extends Controller
         abort_unless(DB::table($jenis)->where('id', $id)->exists(), 404);
 
         try {
-            DB::selectOne('SELECT fn_verifikasi_pengajuan(?, ?, ?, ?, ?) AS ok',
-                [$jenis, $id, $request->user()->id, $v['keputusan'], $v['catatan'] ?? null]);
+            DB::transaction(fn () => DB::selectOne('SELECT fn_verifikasi_pengajuan(?, ?, ?, ?, ?) AS ok',
+                [$jenis, $id, $request->user()->id, $v['keputusan'], $v['catatan'] ?? null]));
         } catch (QueryException $e) {
             return back()->withErrors(['verifikasi' => str_contains($e->getMessage(), 'tidak berwenang')
                 ? 'Anda tidak berwenang memverifikasi pengajuan.' : 'Verifikasi gagal: periksa catatan penolakan.']);

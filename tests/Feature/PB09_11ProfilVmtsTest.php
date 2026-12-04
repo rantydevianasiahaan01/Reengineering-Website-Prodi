@@ -44,7 +44,11 @@ class PB09_11ProfilVmtsTest extends TestCase
         $this->actingAs($admin)->post('/admin/profil', $this->isian());
         $this->actingAs($admin)->post('/admin/profil', $this->isian(['aksi' => 'draf', 'visi' => 'Visi draf rahasia']));
         $this->get('/profil')->assertSee('Menjadi prodi unggul 2030.')->assertDontSee('Visi draf rahasia');
-        $this->actingAs($admin)->get('/admin/profil')->assertSee('Visi draf rahasia')->assertSee('Versi 2 (draf)');
+        $this->actingAs($admin)->get('/admin/profil')->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->component('Admin/Profil')
+            ->where('vmts.visi', 'Visi draf rahasia')
+            ->where('vmts.nomor_versi', 2)
+            ->where('vmts.is_aktif', false));
     }
 
     public function test_field_wajib_divalidasi(): void
@@ -83,7 +87,8 @@ class PB09_11ProfilVmtsTest extends TestCase
         $this->get('/profil')->assertSee('Visi versi dua');
 
         $v1 = DB::table('vmts_versi')->where('nomor_versi', 1)->value('id');
-        $this->actingAs($admin)->get('/admin/profil')->assertSee('Versi 1')->assertSee('Pulihkan');
+        $this->actingAs($admin)->get('/admin/profil')->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->where('riwayat', fn ($r) => collect($r)->contains(fn ($x) => $x['nomor_versi'] === 1 && ! $x['is_aktif'])));
         $this->actingAs($admin)->post("/admin/profil/versi/{$v1}/pulihkan")->assertSessionHas('ok');
 
         $this->assertTrue((bool) DB::table('vmts_versi')->where('id', $v1)->value('is_aktif'));

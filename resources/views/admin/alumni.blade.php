@@ -92,71 +92,80 @@
 </form>
 </div>
 <div role="tabpanel" id="alm-p-tracer" aria-labelledby="alm-t-tracer" class="stack" hidden>
-<section class="panel panel-flush"><div class="table-toolbar"><label class="field-grow"><span class="sr-only">Cari</span><input class="input" type="search" placeholder="Cari periode" data-search="alm-tracer"></label><label><span class="sr-only">Periode</span><select class="input" style="width:auto"><option>Semua periode</option>@foreach ($tracer as $t)<option value="{{ $t->periode_id }}">{{ $t->periode }}</option>@endforeach</select></label></div><div class="table-wrap" style="border:none;border-radius:0"><table class="data" id="alm-tracer" style="min-width:980px"><thead><tr><th scope="col">Periode</th><th scope="col">Angkatan sasaran</th><th scope="col">Jumlah sasaran</th><th scope="col">Responden</th><th scope="col">Tingkat respons</th><th scope="col">Survei pengguna</th><th scope="col">Laporan</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Aksi</span></th></tr></thead><tbody>
+@use('App\Http\Controllers\Admin\TracerController', 'TC')
+@php
+    $tv = fn ($k, $d = '') => old($k, $periodeAktif->{$k} ?? $d);
+@endphp
+<section class="panel panel-flush"><div class="table-wrap" style="border:none;border-radius:0"><table class="data" id="alm-tracer" style="min-width:980px"><caption class="sr-only">Periode tracer study</caption><thead><tr><th scope="col">Periode</th><th scope="col">Lulusan sasaran</th><th scope="col">Buka – tutup</th><th scope="col">Sasaran</th><th scope="col">Responden</th><th scope="col">Tingkat respons</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Aksi</span></th></tr></thead><tbody>
 @forelse ($tracer as $x)
-<tr><td>{{ $x->periode }}</td><td>{{ $x->tahun_lulus_dari }}–{{ $x->tahun_lulus_sampai }}</td><td>{{ $x->jumlah_sasaran }}</td><td>{{ $x->jumlah_responden }}</td><td>{{ $x->jumlah_sasaran ? round(100 * $x->jumlah_responden / $x->jumlah_sasaran) . '%' : '–' }}</td><td>{{ $x->survei }} responden</td><td>{{ $x->laporan_berkas_id ? 'Ada' : '–' }}</td><td>{{ Label::badge($x->status) }}</td><td><span class="nowrap"><a href="#form-tracer" style="font-weight:700">Edit</a></span></td></tr>
+<tr @if ($periodeAktif?->id === $x->periode_id) aria-current="true" style="background:var(--surface-2,#f6f7f9)" @endif><td>{{ $x->periode }}</td><td>{{ $x->tahun_lulus_dari }}–{{ $x->tahun_lulus_sampai }}</td><td>{{ Label::tanggal($x->tanggal_buka) }} – {{ Label::tanggal($x->tanggal_tutup) }}</td><td>{{ $x->jumlah_sasaran }}</td><td>{{ $x->jumlah_responden }}</td><td>{{ $x->jumlah_sasaran ? round(100 * $x->jumlah_responden / $x->jumlah_sasaran) . '%' : '–' }}</td><td>{{ Label::badge($x->status) }}</td>
+<td><span class="nowrap"><a href="{{ route('admin.alumni', ['tab' => 'tracer', 'periode' => $x->periode_id]) }}#rekap-tracer" style="font-weight:700">Rekap &amp; edit</a>@if ($x->jumlah_responden) · <a href="{{ route('admin.tracer.ekspor', $x->periode_id) }}">Ekspor CSV</a>@else · <form class="inline-form" method="post" action="{{ route('admin.tracer.hapus', $x->periode_id) }}" data-confirm="Hapus periode &quot;{{ $x->periode }}&quot;?">@csrf @method('DELETE')<button class="link-danger" type="submit">Hapus</button></form>@endif</span></td></tr>
 @empty
-@include('partials.kosong', ['kolom' => 9, 'kecil' => true, 'ikon' => 'dokumen', 'judul' => 'Belum ada periode tracer study', 'pesan' => 'Buat periode baru melalui formulir di bawah.'])
+@include('partials.kosong', ['kolom' => 8, 'kecil' => true, 'ikon' => 'dokumen', 'judul' => 'Belum ada periode tracer study', 'pesan' => 'Buat periode baru melalui formulir di bawah.'])
 @endforelse
-</tbody></table></div><div class="table-foot"><span>{{ count($tracer) }} data</span></div></section><form class="panel stack" id="form-tracer" data-demo>
-<div class="row-between"><h2 style="margin:0">Pengaturan Periode Tracer Study</h2><span class="muted" style="font-size:13px">Rekap tampil di halaman Alumni setelah diterbitkan</span></div>
+</tbody></table></div><div class="table-foot"><span>{{ count($tracer) }} periode</span></div></section>
+
+@if ($periodeAktif && $rekap)
+<section class="panel stack" id="rekap-tracer"><div class="row-between"><h2 style="margin:0">Rekap — {{ $rekap->periode }}</h2>@if ($rekap->jumlah_responden)<a class="btn btn-outline" href="{{ route('admin.tracer.ekspor', $rekap->periode_id) }}">Ekspor rekap jawaban (CSV)</a>@endif</div>
+@php $n = max(1, (int) $rekap->jumlah_responden); @endphp
+<div class="grid-auto-sm"><div class="kpi"><span class="l">Responden</span><span class="n">{{ $rekap->jumlah_responden }} / {{ $rekap->jumlah_sasaran }}</span></div><div class="kpi"><span class="l">Rata-rata masa tunggu</span><span class="n">{{ $rekap->rata_masa_tunggu_bulan !== null ? str_replace('.', ',', $rekap->rata_masa_tunggu_bulan).' bln' : '–' }}</span></div><div class="kpi"><span class="l">Sesuai bidang</span><span class="n">{{ $rekap->jumlah_responden ? round(100 * $rekap->sesuai_bidang / $n).'%' : '–' }}</span></div><div class="kpi"><span class="l">Tunggu ≤ 6 bulan</span><span class="n">{{ $rekap->jumlah_responden ? round(100 * $rekap->tunggu_maks_6_bulan / $n).'%' : '–' }}</span></div></div>
+<div class="grid-2">
+<div class="card"><h3 style="font-size:16px;margin:0">Status kerja</h3><ul class="list-plain">@foreach (TC::STATUS_KERJA as $k => $l)<li class="row-between"><span>{{ $l }}</span><b>{{ $rekap->$k }} ({{ $rekap->jumlah_responden ? round(100 * $rekap->$k / $n) : 0 }}%)</b></li>@endforeach</ul></div>
+<div class="card"><h3 style="font-size:16px;margin:0">Rentang gaji (agregat)</h3><ul class="list-plain">@foreach (TC::GAJI as $k => $l)<li class="row-between"><span>{{ $l }}</span><b>{{ $rekapGaji[$k] ?? 0 }}</b></li>@endforeach</ul></div>
+</div>
+@if ($responTerbaru->isNotEmpty())<details><summary style="cursor:pointer;font-weight:700">10 jawaban terbaru</summary><ul class="list-plain" style="font-size:14px">@foreach ($responTerbaru as $r)<li>{{ Label::tanggal($r->diisi_pada, 'j M Y, H.i') }} · {{ $r->nim }} {{ $r->nama }} (lulus {{ $r->tahun_lulus }}) — {{ TC::STATUS_KERJA[$r->status_kerja] ?? '–' }}</li>@endforeach</ul></details>@endif
+</section>
+@endif
+
+<form class="panel stack" id="form-tracer" method="post" action="{{ route('admin.tracer.simpan') }}" enctype="multipart/form-data" novalidate>@csrf
+@if ($periodeAktif)<input type="hidden" name="id" value="{{ $periodeAktif->id }}">@endif
+<div class="row-between"><h2 style="margin:0">{{ $periodeAktif ? 'Ubah Periode — '.$periodeAktif->nama : 'Periode Tracer Study Baru' }}</h2><span class="muted" style="font-size:13px">Alumni mengisi di <a href="{{ route('public.tracer') }}" target="_blank" rel="noopener">/alumni/tracer</a> saat status Aktif &amp; dalam tanggal buka–tutup</span></div>
 <fieldset class="group"><legend>Periode Survei</legend><div class="form-grid">
-<label class="field">Nama periode *
-<input class="input" type="text" placeholder="Tracer Study 2026"></label>
-<label class="field">Angkatan lulus sasaran *
-<input class="input" type="text" placeholder="20xx–20xx"></label>
-<label class="field">Tanggal buka
-<input class="input" type="date" placeholder=""></label>
-<label class="field">Tanggal tutup
-<input class="input" type="date" placeholder=""></label>
-<label class="field">Tautan kuesioner (atau form bawaan)
-<input class="input" type="url" placeholder="https://…"></label>
-<label class="field">Kirim pengingat
-<select class="input"><option>Mingguan</option><option>Dua mingguan</option><option>Tidak</option></select></label>
+<label class="field">Nama periode *<input class="input" type="text" name="nama" value="{{ $tv('nama') }}" placeholder="Tracer Study {{ date('Y') }}" maxlength="150" required></label>
+<label class="field">Lulusan tahun (dari) *<input class="input" type="number" name="tahun_lulus_dari" value="{{ $tv('tahun_lulus_dari', date('Y') - 2) }}" min="2000" max="2100" required></label>
+<label class="field">Lulusan tahun (sampai) *<input class="input" type="number" name="tahun_lulus_sampai" value="{{ $tv('tahun_lulus_sampai', date('Y') - 1) }}" min="2000" max="2100" required></label>
+<label class="field">Tanggal buka *<input class="input" type="date" name="tanggal_buka" value="{{ $tv('tanggal_buka') }}" required></label>
+<label class="field">Tanggal tutup *<input class="input" type="date" name="tanggal_tutup" value="{{ $tv('tanggal_tutup') }}" required></label>
+<label class="field">Status *<select class="input" name="status" required>@foreach (['draf' => 'Draf (belum dibuka)', 'aktif' => 'Aktif (bisa diisi)', 'selesai' => 'Selesai (ditutup)', 'diterbitkan' => 'Diterbitkan (rekap tampil publik)'] as $k => $l)<option value="{{ $k }}" @selected($tv('status', 'draf') === $k)>{{ $l }}</option>@endforeach</select></label>
+<label class="field">Tautan kuesioner luar (kosongkan = pakai formulir bawaan)<input class="input" type="url" name="tautan_kuesioner" value="{{ $tv('tautan_kuesioner') }}" placeholder="https://"></label>
+<label class="field">Kirim pengingat<select class="input" name="pengingat">@foreach (['mingguan' => 'Mingguan', 'dua_mingguan' => 'Dua mingguan', 'tidak' => 'Tidak'] as $k => $l)<option value="{{ $k }}" @selected($tv('pengingat', 'tidak') === $k)>{{ $l }}</option>@endforeach</select></label>
+<label class="field">Laporan akhir (PDF ≤ 5 MB, tampil publik)<input class="input" type="file" name="laporan" accept=".pdf,application/pdf">@if ($periodeAktif?->laporan_berkas_id)<span class="muted" style="font-size:12px">Sudah ada laporan; kosongkan bila tidak diganti</span>@endif</label>
 </div></fieldset>
-<fieldset class="group"><legend>Survei Kepuasan Pengguna Lulusan</legend><div class="form-grid">
-<label class="field">Tautan kuesioner pengguna
-<input class="input" type="url" placeholder="https://…"></label>
-<label class="field">Daftar perusahaan pengguna (CSV)
-<input class="input" type="file" accept=".csv"></label>
-<label class="field">Laporan akhir (PDF)
-<input class="input" type="file" accept="application/pdf"></label>
-</div></fieldset>
-<label class="field">Pesan undangan untuk alumni
-<textarea class="input" rows="4" placeholder=""></textarea></label>
-<div class="form-actions"><button class="btn btn-outline" type="reset">Batal</button><button class="btn " type="submit">Simpan</button></div>
+<label class="field">Pesan undangan untuk alumni<textarea class="input" name="pesan_undangan" rows="3" maxlength="3000">{{ $tv('pesan_undangan') }}</textarea></label>
+@unless ($periodeAktif)<p class="muted" style="margin:0;font-size:13px">Formulir bawaan berisi: status kerja, masa tunggu, kesesuaian bidang, rentang gaji, dan {{ count(TC::PERTANYAAN_BAWAAN) }} pertanyaan tambahan.</p>@endunless
+<div class="form-actions">@if ($periodeAktif)<a class="btn btn-outline" href="{{ route('admin.alumni', ['tab' => 'tracer']) }}">Periode baru</a>@else<button class="btn btn-outline" type="reset">Batal</button>@endif<button class="btn" type="submit">Simpan</button></div>
 </form>
 </div>
 <div role="tabpanel" id="alm-p-loker" aria-labelledby="alm-t-loker" class="stack" hidden>
-<section class="panel panel-flush"><div class="table-toolbar"><label class="field-grow"><span class="sr-only">Cari</span><input class="input" type="search" placeholder="Cari posisi atau perusahaan" data-search="alm-loker"></label><label><span class="sr-only">Jenis</span><select class="input" style="width:auto"><option>Semua jenis</option><option>Penuh waktu</option><option>Magang</option><option>Kontrak</option><option>Paruh waktu</option></select></label><label><span class="sr-only">Status</span><select class="input" style="width:auto"><option>Semua</option><option>Tayang</option><option>Ditutup</option></select></label></div><div class="table-wrap" style="border:none;border-radius:0"><table class="data" id="alm-loker" style="min-width:980px"><thead><tr><th scope="col">Posisi</th><th scope="col">Perusahaan</th><th scope="col">Jenis</th><th scope="col">Lokasi</th><th scope="col">Tutup</th><th scope="col">Sumber</th><th scope="col">Klik lamar</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Aksi</span></th></tr></thead><tbody>
+@use('App\Http\Controllers\Admin\LowonganController', 'LC')
+@php
+    $lv = fn ($k, $d = '') => old($k, $editLoker->{$k} ?? $d);
+@endphp
+<section class="panel panel-flush"><div class="table-toolbar"><label class="field-grow"><span class="sr-only">Cari</span><input class="input" type="search" placeholder="Cari posisi atau perusahaan" data-search="alm-loker"></label>
+<nav class="chips" aria-label="Saring status lowongan"><a class="chip" href="{{ route('admin.alumni', ['tab' => 'loker']) }}" @if (! $lokerStatus) aria-current="true" @endif>Semua</a><a class="chip" href="{{ route('admin.alumni', ['tab' => 'loker', 'loker_status' => 'tayang']) }}" @if ($lokerStatus === 'tayang') aria-current="true" @endif>Tayang</a><a class="chip" href="{{ route('admin.alumni', ['tab' => 'loker', 'loker_status' => 'arsip']) }}" @if ($lokerStatus === 'arsip') aria-current="true" @endif>Arsip</a></nav></div>
+<div class="table-wrap" style="border:none;border-radius:0"><table class="data" id="alm-loker" style="min-width:980px"><thead><tr><th scope="col">Posisi</th><th scope="col">Perusahaan</th><th scope="col">Jenis</th><th scope="col">Lokasi</th><th scope="col">Tutup</th><th scope="col">Sumber</th><th scope="col">Klik lamar</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Aksi</span></th></tr></thead><tbody>
 @forelse ($lowongan as $x)
-<tr><td>{{ $x->posisi }}</td><td>{{ $x->perusahaan }}</td><td>{{ Label::teks($x->jenis) }}</td><td>{{ $x->lokasi ?? '–' }}</td><td>{{ Label::tanggal($x->tanggal_tutup) }}</td><td>{{ Label::teks($x->sumber) }}</td><td>{{ $x->jumlah_klik }}</td><td>{{ Label::badge($x->status) }}</td><td><span class="nowrap"><a href="#form-loker" style="font-weight:700">Edit</a></span></td></tr>
+<tr><td>{{ $x->posisi }}</td><td>{{ $x->perusahaan }}</td><td>{{ LC::JENIS[$x->jenis] ?? $x->jenis }}</td><td>{{ $x->lokasi ?? '–' }}</td><td>{{ Label::tanggal($x->tanggal_tutup) }}</td><td>{{ LC::SUMBER[$x->sumber] ?? $x->sumber }}</td><td>{{ $x->jumlah_klik }}</td><td>{{ Label::badge($x->status) }}</td>
+<td><span class="nowrap"><a href="{{ route('admin.alumni', ['tab' => 'loker', 'edit_loker' => $x->id]) }}#form-loker" style="font-weight:700">Edit</a> · <form class="inline-form" method="post" action="{{ route('admin.lowongan.hapus', $x->id) }}" data-confirm="Hapus lowongan &quot;{{ $x->posisi }}&quot;?">@csrf @method('DELETE')<button class="link-danger" type="submit">Hapus</button></form></span></td></tr>
 @empty
-@include('partials.kosong', ['kolom' => 9, 'kecil' => true, 'ikon' => 'inbox', 'judul' => 'Belum ada lowongan', 'pesan' => 'Lowongan kerja dan magang akan muncul di sini.'])
+@include('partials.kosong', ['kolom' => 9, 'kecil' => true, 'ikon' => 'inbox', 'judul' => $lokerStatus ? 'Tidak ada lowongan berstatus '.$lokerStatus : 'Belum ada lowongan', 'pesan' => 'Lowongan kerja dan magang akan muncul di sini.'])
 @endforelse
-</tbody></table></div><div class="table-foot"><span>{{ count($lowongan) }} data</span></div></section><form class="panel stack" id="form-loker" data-demo>
-<div class="row-between"><h2 style="margin:0">Formulir Lowongan</h2><span class="muted" style="font-size:13px">Otomatis diarsipkan setelah tanggal tutup</span></div>
+</tbody></table></div><div class="table-foot"><span>{{ count($lowongan) }} data</span></div></section>
+<form class="panel stack" id="form-loker" method="post" action="{{ route('admin.lowongan.simpan') }}" enctype="multipart/form-data" novalidate>@csrf
+@if ($editLoker)<input type="hidden" name="id" value="{{ $editLoker->id }}">@endif
+<div class="row-between"><h2 style="margin:0">{{ $editLoker ? 'Ubah Lowongan' : 'Formulir Lowongan' }}</h2><span class="muted" style="font-size:13px">Otomatis diarsipkan setelah tanggal tutup</span></div>
 <fieldset class="group"><legend>Lowongan</legend><div class="form-grid">
-<label class="field">Posisi *
-<input class="input" type="text" placeholder="Posisi"></label>
-<label class="field">Perusahaan *
-<input class="input" type="text" placeholder="Nama"></label>
-<label class="field">Logo perusahaan
-<input class="input" type="file" accept="image/*"></label>
-<label class="field">Jenis *
-<select class="input"><option>Penuh waktu</option><option>Magang</option><option>Kontrak</option><option>Paruh waktu</option></select></label>
-<label class="field">Lokasi
-<input class="input" type="text" placeholder="Kota / Remote"></label>
-<label class="field">Tanggal tutup *
-<input class="input" type="date" placeholder=""></label>
-<label class="field">Tautan lamaran *
-<input class="input" type="url" placeholder="https://…"></label>
-<label class="field">Diajukan oleh
-<select class="input"><option>Mitra industri</option><option>Alumni</option><option>Admin</option></select></label>
+<label class="field">Posisi *<input class="input" type="text" name="posisi" value="{{ $lv('posisi') }}" maxlength="190" required></label>
+<label class="field">Perusahaan *<input class="input" type="text" name="perusahaan" value="{{ $lv('perusahaan') }}" maxlength="190" required></label>
+<label class="field">Logo perusahaan (JPG/PNG ≤ 2 MB)<input class="input" type="file" name="logo" accept=".jpg,.jpeg,.png"></label>
+<label class="field">Jenis *<select class="input" name="jenis" required>@foreach (LC::JENIS as $k => $l)<option value="{{ $k }}" @selected($lv('jenis', 'penuh_waktu') === $k)>{{ $l }}</option>@endforeach</select></label>
+<label class="field">Lokasi<input class="input" type="text" name="lokasi" value="{{ $lv('lokasi') }}" placeholder="Kota / Remote" maxlength="150"></label>
+<label class="field">Tanggal tutup *<input class="input" type="date" name="tanggal_tutup" value="{{ $lv('tanggal_tutup') }}" required></label>
+<label class="field">Tautan lamaran *<input class="input" type="url" name="tautan_lamaran" value="{{ $lv('tautan_lamaran') }}" placeholder="https://" maxlength="500" required></label>
+<label class="field">Diajukan oleh *<select class="input" name="sumber" required>@foreach (LC::SUMBER as $k => $l)<option value="{{ $k }}" @selected($lv('sumber', 'admin') === $k)>{{ $l }}</option>@endforeach</select></label>
 </div></fieldset>
-<label class="field">Deskripsi &amp; persyaratan
-<textarea class="input" rows="4" placeholder=""></textarea></label>
-<div class="form-actions"><button class="btn btn-outline" type="reset">Batal</button><button class="btn " type="submit">Simpan</button></div>
+<label class="field">Deskripsi &amp; persyaratan<textarea class="input" name="deskripsi" rows="4" maxlength="5000">{{ $lv('deskripsi') }}</textarea></label>
+<div class="form-actions">@if ($editLoker)<a class="btn btn-outline" href="{{ route('admin.alumni', ['tab' => 'loker']) }}">Batal</a>@else<button class="btn btn-outline" type="reset">Batal</button>@endif<button class="btn" type="submit">Simpan</button></div>
 </form>
 </div>
 @endsection

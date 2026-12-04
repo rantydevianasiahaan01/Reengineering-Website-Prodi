@@ -22,7 +22,7 @@
 <div class="breadcrumb"><a href="{{ route('public.index') }}">Beranda</a> / Alumni</div>
 <h1>Alumni Informatika</h1>
 <p class="lead">Jejak lulusan, kegiatan ikatan alumni, peluang karier, dan hasil tracer study.</p>
-<div class="row" style="margin-top:20px"><a class="btn btn-gold" href="{{ route('public.formulir_isi', 'tracer-study') }}">Isi Tracer Study</a><a class="btn btn-ghost-light" href="{{ route('public.formulir_isi', 'jaringan-alumni') }}">Gabung Jaringan Alumni</a></div>
+<div class="row" style="margin-top:20px">@if ($tracerAktif ?? false)<a class="btn btn-gold" href="{{ route('public.tracer') }}">Isi Tracer Study</a>@endif<a class="btn btn-ghost-light" href="{{ route('public.formulir_isi', 'jaringan-alumni') }}">Gabung Jaringan Alumni</a></div>
 </div></section>
 <div class="container stack" style="gap:48px;padding-top:40px;padding-bottom:56px">
 <section class="stack">
@@ -33,7 +33,7 @@
 <div><h2 style="font-size:26px">Hasil Tracer Study {{ $tracer['periode'] ?? '' }}</h2><p class="muted">Responden: {{ $tracer['responden'] ?? '–' }} lulusan{{ isset($tracer['angkatan']) ? ' angkatan '.$tracer['angkatan'] : '' }}.</p></div>
 <div class="grid-auto-sm"><div class="stat" style="background:var(--surface)"><div class="n">{{ isset($tracer['masa_tunggu']) ? $tracer['masa_tunggu'].' bln' : '–' }}</div><div class="l">Rata-rata masa tunggu kerja pertama</div></div><div class="stat" style="background:var(--surface)"><div class="n">{{ isset($tracer['sesuai']) ? $tracer['sesuai'].'%' : '–' }}</div><div class="l">Bekerja sesuai bidang informatika</div></div><div class="stat" style="background:var(--surface)"><div class="n">{{ isset($tracer['bekerja']) ? $tracer['bekerja'].'%' : '–' }}</div><div class="l">Bekerja / wirausaha / studi lanjut</div></div><div class="stat" style="background:var(--surface)"><div class="n">{{ isset($tracer['kepuasan']) ? $tracer['kepuasan'].'/4' : '–' }}</div><div class="l">Kepuasan pengguna lulusan</div></div></div>
 <div class="grid-2">
-@foreach (['bidang' => 'Bidang pekerjaan lulusan', 'instansi' => 'Jenis instansi tempat bekerja'] as $kunci => $judul)
+@foreach (['bidang' => 'Status lulusan saat ini', 'instansi' => 'Jenis instansi tempat bekerja'] as $kunci => $judul)
 <div class="card"><h3 style="font-size:17px">{{ $judul }}</h3>
 @forelse ($tracer[$kunci] ?? [] as $label => $persen)@if ($loop->first)<ul class="list-plain">@endif<li class="row-between" style="align-items:baseline"><span>{{ $label }}</span><span class="mono">{{ $persen }}%</span></li>@if ($loop->last)</ul>@endif
 @empty @include('partials.kosong', ['judul' => 'Belum ada data', 'ikon' => 'dokumen', 'kecil' => true]) @endforelse
@@ -61,7 +61,7 @@
 </div></section>
 <section><h2 style="font-size:26px;margin-bottom:18px">Lowongan Kerja &amp; Magang</h2>
 @forelse ($lowongan as $l)@if ($loop->first)<div class="card" style="padding-top:4px;padding-bottom:4px"><ul class="list-plain">@endif
-<li class="row-between" style="align-items:center"><span class="stack" style="gap:2px"><strong style="color:var(--ink)">{{ $l->posisi }}</strong><span class="muted" style="font-size:14px">{{ collect([$l->perusahaan, $l->lokasi, 'Tutup '.Fmt::tanggal($l->tutup)])->filter()->implode(' · ') }}</span></span><span class="row"><span class="badge badge-outline">{{ $l->jenis }}</span><a href="{{ $l->tautan }}" target="_blank" rel="noopener" style="font-weight:700;font-size:14px">Lihat detail</a></span></li>
+<li class="row-between" style="align-items:center"><span class="stack" style="gap:2px"><strong style="color:var(--ink)">{{ $l->posisi }}</strong><span class="muted" style="font-size:14px">{{ collect([$l->perusahaan, $l->lokasi, 'Tutup '.Fmt::tanggal($l->tutup)])->filter()->implode(' · ') }}</span></span><span class="row"><span class="badge badge-outline">{{ $l->jenis }}</span><a href="{{ $l->tautan }}" target="_blank" rel="noopener" style="font-weight:700;font-size:14px">Lamar<span class="sr-only"> {{ $l->posisi }} (tab baru)</span></a></span></li>
 @if ($loop->last)</ul></div>@endif
 @empty
 @include('partials.kosong', ['judul' => 'Belum ada lowongan', 'ikon' => 'inbox'])

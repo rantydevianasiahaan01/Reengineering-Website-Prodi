@@ -98,6 +98,8 @@ class PB14PrestasiTest extends TestCase
 
         $this->get('/mahasiswa')->assertDontSee($path);
         $this->actingAs($this->admin)->post("/admin/prestasi/{$p->id}/verifikasi", ['keputusan' => 'disetujui']);
-        $this->get('/mahasiswa')->assertSee('storage/' . $path, false);
+        $this->get('/mahasiswa')->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->component('Publik/Mahasiswa')
+            ->where('prestasi.0.foto', $path));
     }
 }

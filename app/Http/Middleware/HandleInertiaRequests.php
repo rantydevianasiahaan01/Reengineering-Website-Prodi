@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Support\Label;
+use App\Support\Menu;
+use Illuminate\Http\Request;
+use Inertia\Middleware;
+
+/**
+ * Jembatan Laravel -> React (Inertia).
+ * Data di share() otomatis tersedia di SEMUA halaman React lewat usePage().props,
+ * sehingga komponen bersama (Header, Footer, Sidebar, Pesan) cukup ditulis sekali.
+ * Semua nilai berupa closure -> baru dihitung saat halaman React benar-benar dirender.
+ */
+class HandleInertiaRequests extends Middleware
+{
+    /** Template HTML pembungkus: resources/views/app.blade.php */
+    protected $rootView = 'app';
+
+    public function share(Request $request): array
+    {
+        return array_merge(parent::share($request), [
+            'site' => fn () => config('prodi.site'),
+            'auth' => fn () => [
+                'user' => $request->user() ? [
+                    'nama' => $request->user()->name,
+                    'peran' => $request->user()->peran,
+                    'peran_label' => $request->user()->peranLabel(),
+                ] : null,
+            ],
+            'flash' => fn () => [
+                'ok' => $request->session()->get('ok'),
+                'impor_hasil' => $request->session()->get('impor_hasil'),
+                'pendaftaran' => $request->session()->get('pendaftaran'),
+                'tracer_ok' => $request->session()->get('tracer_ok'),
+            ],
+            // Menu dihitung di server (hak akses per peran tetap dari config/prodi.php)
+            'menu' => fn () => [
+                'publik' => Menu::public(),
+                'admin' => $request->user() ? Menu::admin($request->user()) : [],
+            ],
+            // Alamat yang dipakai komponen bersama (pengganti route() di Blade)
+            'url' => fn () => [
+                'beranda' => route('public.index'),
+                'pmb' => route('public.pmb'),
+                'login' => route('login'),
+                'logout' => route('logout'),
+                'dashboard' => route('admin.dashboard'),
+                'kurikulum' => route('public.kurikulum'),
+                'kalender' => route('public.kalender'),
+                'layanan' => route('public.layanan'),
+                'helpdesk' => route('public.formulir_isi', 'helpdesk'),
+                'saran' => route('public.formulir_isi', 'saran-pengaduan'),
+                'logo' => asset('assets/img/logo-del.png'),
+                'pmb_aktif' => $request->routeIs('public.pmb'),
+            ],
+            'badge' => fn () => Label::BADGE,
+        ]);
+    }
+}

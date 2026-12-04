@@ -59,7 +59,10 @@ class PB17_19RisetTest extends TestCase
         $this->assertSame('menunggu', $p->status);
         $this->assertSame($this->dosenId, (int) $p->dosen_id);          // dosen_id diambil dari akun, bukan dari form
         $this->assertNotNull($p->bukti_berkas_id);
-        $this->actingAs($this->dosen)->get('/admin/riset?tab=publikasi')->assertSee('Deteksi Hoaks Bahasa Batak')->assertSee('Menunggu');
+        $this->actingAs($this->dosen)->get('/admin/riset?tab=publikasi')->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->component('Admin/Riset/Index')
+            ->where('data.publikasi.0.judul', 'Deteksi Hoaks Bahasa Batak')
+            ->where('data.publikasi.0.status', 'menunggu'));
     }
 
     public function test_field_wajib_dan_format_divalidasi(): void
