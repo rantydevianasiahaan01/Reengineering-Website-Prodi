@@ -1,52 +1,72 @@
-// PB-30 · Daftar berita prodi (publik). Terbaru lebih dulu, 9 per halaman, filter kategori.
-import { Link } from '@inertiajs/react';
-import HeroArt from '../../../Components/HeroArt';
+// Berita & Pengumuman — daftar (Figma: "Publik / Berita & Pengumuman" desktop 1440 & mobile 375).
+// Data dari BeritaController::index(). Filter, cari, dan halaman diproses server: ?kategori=&q=&halaman=
+// Props: berita[], paginasi{}, filter{kategori,q}, kategoriPilihan[{nilai,label}], urlDasar
+import { router } from '@inertiajs/react';
+import { useState } from 'react';
+import KartuBerita from '../../../Components/KartuBerita';
 import Kosong from '../../../Components/Kosong';
-import Paginasi from '../../../Components/Paginasi';
+import PageHero from '../../../Components/PageHero';
+import Pager from '../../../Components/Pager';
 import LayoutPublik from '../../../Layouts/LayoutPublik';
-import { tanggalPanjang } from '../../../lib/format';
 
-export function KartuBerita({ b }) {
-    return (
-        <Link className="card card-media card-link" href={b.url}>
-            {b.gambar_url
-                ? <img className="berita-img" src={b.gambar_url} alt="" loading="lazy" />
-                : <span className="ph" style={{ minHeight: 170 }} aria-hidden="true" />}
-            <span className="body">
-                <span className="eyebrow" style={{ fontSize: 12 }}>{b.kategori} · {tanggalPanjang(b.terbit_pada)}</span>
-                <strong style={{ color: 'var(--ink)', fontSize: 17 }}>{b.judul}</strong>
-                {b.ringkasan && <span className="muted" style={{ fontSize: 14 }}>{b.ringkasan}</span>}
-            </span>
-        </Link>
-    );
-}
+export default function BeritaIndex({ berita = [], paginasi, filter = {}, kategoriPilihan = [], urlDasar = '/berita' }) {
+    const [q, setQ] = useState(filter.q ?? '');
 
-export default function BeritaIndex({ berita, kategori = {}, kategoriAktif = null, urlDasar = '/berita' }) {
-    const daftar = berita?.data ?? [];
+    function muat(ubah) {
+        const data = Object.fromEntries(Object.entries({ kategori: filter.kategori, q: filter.q, ...ubah }).filter(([, v]) => v));
+        router.get(urlDasar, data, { preserveState: true, preserveScroll: true });
+    }
+
+    const adaFilter = Boolean(filter.kategori || filter.q);
+    const chips = [{ nilai: '', label: 'Semua' }, ...kategoriPilihan];
+
     return (
-        <LayoutPublik judul="Berita Prodi" deskripsi="Berita terbaru Program Studi S1 Informatika">
-            <section className="page-hero">
-                <HeroArt art="dokumen" />
-                <div className="container">
-                    <div className="breadcrumb"><Link href="/">Beranda</Link> / Berita</div>
-                    <h1>Berita Prodi</h1>
-                    <p className="lead">Kabar terbaru seputar akademik, prestasi, riset, dan kerja sama Program Studi S1 Informatika.</p>
-                    <div className="row" style={{ marginTop: 20 }}><Link className="btn btn-gold" href="/pengumuman">Lihat pengumuman</Link></div>
+        <LayoutPublik judul="Berita & Pengumuman" deskripsi="Kabar terbaru, prestasi, dan pengumuman resmi Program Studi S1 Informatika">
+            {/* TODO: simpan foto latar di public/assets/img/hero/berita.jpg (ekspor dari Figma) */}
+            <PageHero
+                judul="Berita & Pengumuman"
+                lead="Kabar terbaru, prestasi, dan pengumuman resmi Program Studi S1 Informatika."
+                foto="/assets/img/hero/berita.jpg"
+            />
+
+            <div className="container section stack brt-wadah">
+                <div className="row-between brt-kepala">
+                    <div>
+                        <h2 className="brt-h2">Terbaru</h2>
+                        <span className="muted">Diurutkan dari yang terbaru · hanya konten berstatus <b>Terbit</b> yang ditampilkan</span>
+                    </div>
+                    <form role="search" className="brt-cari" onSubmit={(e) => { e.preventDefault(); muat({ q, halaman: null }); }}>
+                        <label className="field">
+                            <span className="sr-only">Cari judul berita</span>
+                            <input className="input" type="search" name="q" value={q} maxLength={100}
+                                placeholder="Cari judul berita" onChange={(e) => setQ(e.target.value)} />
+                        </label>
+                    </form>
                 </div>
-            </section>
-            <div className="container stack" style={{ gap: 24, paddingTop: 40, paddingBottom: 56 }}>
-                <nav className="chips" aria-label="Filter kategori berita">
-                    <Link className="chip" href={urlDasar} aria-current={!kategoriAktif ? 'true' : undefined}>Semua</Link>
-                    {Object.entries(kategori).map(([k, l]) => (
-                        <Link key={k} className="chip" href={`${urlDasar}?kategori=${k}`} aria-current={kategoriAktif === k ? 'true' : undefined}>{l}</Link>
+
+                <div className="chips" role="group" aria-label="Filter kategori berita">
+                    {chips.map((k) => (
+                        <button key={k.nilai || 'semua'} className="chip" type="button"
+                            aria-pressed={(filter.kategori ?? '') === k.nilai}
+                            onClick={() => muat({ kategori: k.nilai, halaman: null })}>
+                            {k.label}
+                        </button>
                     ))}
-                </nav>
-                <div className="grid-3">
-                    {daftar.length > 0
-                        ? daftar.map((b) => <KartuBerita key={b.id} b={b} />)
-                        : <Kosong judul="Belum ada berita" pesan="Berita yang diterbitkan admin atau editor akan tampil di sini." ikon="dokumen" />}
                 </div>
-                <Paginasi halaman={berita} label="Halaman berita" />
+
+                {berita.length > 0 ? (
+                    <div className="grid-3 brt-grid" id="daftar-berita">
+                        {berita.map((b) => <KartuBerita key={b.slug} b={b} />)}
+                    </div>
+                ) : (
+                    <Kosong
+                        ikon={adaFilter ? 'cari' : 'dokumen'}
+                        judul={adaFilter ? 'Tidak ada berita yang cocok' : 'Belum ada berita'}
+                        pesan={adaFilter ? 'Ubah kata kunci atau pilih kategori lain.' : 'Berita yang sudah terbit akan tampil di sini.'}
+                    />
+                )}
+
+                <Pager paginasi={paginasi} satuan="berita" keHalaman={(n) => muat({ halaman: n > 1 ? n : null })} />
             </div>
         </LayoutPublik>
     );

@@ -13,7 +13,7 @@ export default function Footer() {
                     <span>{site.kontak}</span>
                     <span>Layanan: Senin–Jumat, {site.jam_layanan}</span>
                 </div>
-                <div><h3>Akademik</h3><Link href={url.kurikulum}>Kurikulum &amp; RPS</Link><Link href={url.kalender}>Kalender Akademik</Link><Link href={`${url.layanan}#ta`}>Panduan Skripsi</Link><Link href={`${url.layanan}#unduhan`}>Unduhan Formulir</Link></div>
+                <div><h3>Akademik</h3><Link href={url.kurikulum}>Kurikulum &amp; RPS</Link><Link href={url.kalender}>Kalender Akademik</Link><Link href={`${url.layanan}#ta`}>Panduan Skripsi</Link><Link href={`${url.layanan}#unduhan`}>Unduhan Formulir</Link><Link href={url.berita ?? '/berita'}>Berita &amp; Pengumuman</Link></div>
                 <div><h3>Tautan</h3><a href="#">Universitas</a><a href="#">Fakultas</a><a href="#">PDDikti</a><a href="#">Himpunan Mahasiswa</a></div>
                 <div><h3>Layanan &amp; Aduan</h3><Link href={url.helpdesk}>Helpdesk akademik</Link><Link href={url.saran}>Kotak saran &amp; pengaduan</Link><Link href={`${url.layanan}#faq`}>FAQ</Link></div>
             </div>

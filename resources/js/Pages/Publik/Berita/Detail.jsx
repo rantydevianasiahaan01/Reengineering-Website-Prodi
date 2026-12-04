@@ -1,30 +1,77 @@
-// PB-30 · Isi satu berita (publik).
+// Detail berita (Figma: "Publik / Detail Berita" desktop 1440 & mobile 375).
+// Data dari BeritaController::show(). Props: berita{}, lainnya[], urlDaftar, urlHalaman
 import { Link } from '@inertiajs/react';
 import LayoutPublik from '../../../Layouts/LayoutPublik';
-import { baris, tanggalPanjang } from '../../../lib/format';
-import { KartuBerita } from './Index';
+import { gabung, potong, tanggal } from '../../../lib/format';
 
-export default function BeritaDetail({ berita, lainnya = [], urlDaftar = '/berita' }) {
+export default function BeritaDetail({ berita, lainnya = [], urlDaftar = '/berita', urlHalaman = '' }) {
+    const tautan = encodeURIComponent(urlHalaman);
+    const judulUrl = encodeURIComponent(berita.judul);
+    const bagikan = [
+        ['Facebook', `https://www.facebook.com/sharer/sharer.php?u=${tautan}`],
+        ['X', `https://x.com/intent/post?url=${tautan}&text=${judulUrl}`],
+        ['WhatsApp', `https://wa.me/?text=${judulUrl}%20${tautan}`],
+    ];
+
     return (
-        <LayoutPublik judul={berita.judul} deskripsi={berita.ringkasan}>
-            <article className="container section">
-                <div className="breadcrumb muted" style={{ marginBottom: 16 }}><Link href="/">Beranda</Link> / <Link href={urlDaftar}>Berita</Link> / {berita.kategori}</div>
-                <div className="artikel">
-                    <span className="eyebrow">{berita.kategori}</span>
-                    <h1 style={{ fontSize: 'clamp(28px, 4vw, 40px)', lineHeight: 1.2, margin: '8px 0 12px' }}>{berita.judul}</h1>
-                    <p className="muted" style={{ fontSize: 15 }}>Diterbitkan {tanggalPanjang(berita.terbit_pada)}{berita.penulis ? ` · oleh ${berita.penulis}` : ''}</p>
-                    {berita.gambar_url && <img className="artikel-gambar" src={berita.gambar_url} alt={`Gambar berita: ${berita.judul}`} />}
-                    {/* isi ditampilkan sebagai teks biasa per paragraf (aman dari HTML/skrip) */}
-                    {baris(berita.isi).map((p, i) => <p key={i}>{p}</p>)}
-                    <Link className="btn btn-outline" href={urlDaftar}>← Semua berita</Link>
+        <LayoutPublik judul={berita.judul} deskripsi={potong(berita.ringkas, 155)}>
+            <article className="container section stack brt-detail">
+                <div className="breadcrumb">
+                    <Link href="/">Beranda</Link> / <Link href={urlDaftar}>Berita &amp; Pengumuman</Link> / Detail
                 </div>
+
+                <div className="row brt-meta">
+                    <span className="badge badge-info">{berita.kategori_label}</span>
+                    <span className="muted">
+                        {gabung([tanggal(berita.tanggal), berita.penulis ? `Oleh ${berita.penulis}` : null, berita.menit_baca ? `${berita.menit_baca} menit baca` : null])}
+                    </span>
+                </div>
+
+                <h1 className="brt-detail-judul">{berita.judul}</h1>
+
+                {berita.foto_url ? (
+                    <img className="brt-detail-foto" src={berita.foto_url} alt="" />
+                ) : (
+                    <span className="ph brt-detail-foto" aria-hidden="true" />
+                )}
+
+                <div className="brt-isi">
+                    {(berita.paragraf ?? []).map((p, i) => <p key={i}>{p}</p>)}
+                </div>
+
+                {berita.tag?.length > 0 && (
+                    <div className="row brt-tag" aria-label="Tag">
+                        {berita.tag.map((t) => <span key={t} className="badge badge-muted">{t}</span>)}
+                    </div>
+                )}
+
+                <div className="row-between brt-aksi">
+                    <Link className="btn btn-outline" href={urlDaftar}>← Kembali ke daftar berita</Link>
+                    <span className="muted">
+                        Bagikan:{' '}
+                        {bagikan.map(([nama, href], i) => (
+                            <span key={nama}>
+                                {i > 0 && ' · '}
+                                <a href={href} target="_blank" rel="noopener noreferrer">{nama}</a>
+                            </span>
+                        ))}
+                    </span>
+                </div>
+
+                {lainnya.length > 0 && (
+                    <section aria-labelledby="judul-lainnya">
+                        <h2 id="judul-lainnya" className="brt-h2-kecil">Berita lainnya</h2>
+                        <div className="grid-3 brt-lainnya">
+                            {lainnya.map((x) => (
+                                <Link key={x.url} className="card card-link" href={x.url}>
+                                    <span className="muted" style={{ fontSize: 13 }}>{tanggal(x.tanggal)}</span>
+                                    <strong style={{ color: 'var(--ink)', fontSize: 16 }}>{x.judul}</strong>
+                                </Link>
+                            ))}
+                        </div>
+                    </section>
+                )}
             </article>
-            {lainnya.length > 0 && (
-                <section className="container" style={{ paddingBottom: 56 }}>
-                    <h2 style={{ fontSize: 24, marginBottom: 16 }}>Berita lainnya</h2>
-                    <div className="grid-3">{lainnya.map((b) => <KartuBerita key={b.id} b={b} />)}</div>
-                </section>
-            )}
         </LayoutPublik>
     );
 }

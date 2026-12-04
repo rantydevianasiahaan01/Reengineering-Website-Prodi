@@ -2,6 +2,8 @@
 // Controller Laravel memanggil Inertia::render('Publik/Dosen/Index', [...data]) -> Pages/Publik/Dosen/Index.jsx
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
+// Gaya halaman baru dari Figma Sprint 3 (melengkapi public/assets/css/*.css, tidak menimpanya)
+import '../css/publik-tambahan.css';
 
 createInertiaApp({
     title: (judul) => (judul ? `${judul} | S1 Informatika Institut Teknologi Del` : 'S1 Informatika Institut Teknologi Del'),
