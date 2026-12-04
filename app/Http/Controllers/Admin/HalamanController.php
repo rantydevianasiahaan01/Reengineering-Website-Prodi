@@ -40,8 +40,26 @@ class HalamanController extends Controller
     }
 
     /* ------------------------------------------------------------------ */
+    /** PB-26 · Dashboard kelengkapan data akreditasi & aktivitas terbaru (hanya untuk peran Admin / Super Admin). */
     public function dashboard()
     {
+        $peranKode = request()->user()?->role?->kode;
+        $adalahAdmin = in_array($peranKode, ['super_admin', 'admin'], true);
+
+        if (! $adalahAdmin) {
+            return \Inertia\Inertia::render('Admin/Dashboard', [
+                'adalahAdmin' => false,
+                'kpi' => [],
+                'tindakan' => [],
+                'kelengkapan' => [],
+                'belumLengkap' => [],
+                'totalBelumLengkap' => 0,
+                'aktivitas' => [],
+                'peran' => [],
+                'urls' => [],
+            ]);
+        }
+
         $th = (int) date('Y');
         $kpi = [
             'dosen_tetap' => $this->n("SELECT count(*) FROM dosen WHERE aktif AND status_kepegawaian = 'tetap'"),
@@ -71,22 +89,99 @@ class HalamanController extends Controller
                 'akreditasi akan berakhir dalam 6 bulan', route('admin.profil') . '#akreditasi'],
         ])->filter(fn ($t) => $t[2] > 0)->values();
 
-        $kelengkapan = $this->q('SELECT nama, total, lengkap, persen_lengkap FROM v_dashboard_kelengkapan ORDER BY urutan');
+        $ruteModul = fn (string $kode): string => match ($kode) {
+            'dosen_profil', 'dosen_pendidikan', 'dosen_jabatan' => route('admin.dosen'),
+            'dosen_penelitian' => route('admin.riset', ['tab' => 'penelitian']),
+            'dosen_publikasi' => route('admin.riset', ['tab' => 'publikasi']),
+            'dosen_pkm' => route('admin.riset', ['tab' => 'pkm']),
+            'mahasiswa_data' => route('admin.mahasiswa'),
+            'alumni_tracer' => route('admin.alumni', ['tab' => 'tracer']),
+            default => route('admin.dashboard'),
+        };
 
-        $aktivitas = $this->q('SELECT l.deskripsi, l.created_at, u.nama
+        $kelengkapan = $this->q('SELECT kode, nama, total, lengkap, belum_lengkap, persen_lengkap, rute_halaman
+                                   FROM v_dashboard_kelengkapan ORDER BY urutan')
+            ->map(fn ($k) => [
+                'kode' => $k->kode,
+                'nama' => $k->nama,
+                'total' => (int) $k->total,
+                'lengkap' => (int) $k->lengkap,
+                'belum_lengkap' => (int) $k->belum_lengkap,
+                'persen_lengkap' => (float) $k->persen_lengkap,
+                'url' => $ruteModul($k->kode),
+            ]);
+
+        // PB-26 #2 · Rincian data yang belum lengkap + tautan langsung ke halaman terkait
+        $dosenBelum = $this->q('SELECT dosen_id, nama, kode_modul, nama_modul FROM v_dosen_belum_lengkap ORDER BY nama, kode_modul')
+            ->map(function ($d) {
+                $url = match ($d->kode_modul) {
+                    'dosen_profil', 'dosen_pendidikan', 'dosen_jabatan' => route('admin.dosen', ['edit' => $d->dosen_id]) . '#form',
+                    'dosen_penelitian' => route('admin.riset', ['tab' => 'penelitian']) . '#form-penelitian',
+                    'dosen_publikasi' => route('admin.riset', ['tab' => 'publikasi']) . '#form-publikasi',
+                    'dosen_pkm' => route('admin.riset', ['tab' => 'pkm']) . '#form-pkm',
+                    default => route('admin.dosen'),
+                };
+                return [
+                    'kategori' => 'Dosen',
+                    'kode_modul' => $d->kode_modul,
+                    'judul' => $d->nama,
+                    'keterangan' => $d->nama_modul . ' belum lengkap',
+                    'url' => $url,
+                ];
+            });
+
+        $mhsBelum = $this->q("SELECT id, nim, nama, (dosen_wali_id IS NULL) AS tanpa_wali, (peminatan_id IS NULL) AS tanpa_peminatan
+                                FROM mahasiswa
+                               WHERE status = 'aktif' AND (dosen_wali_id IS NULL OR peminatan_id IS NULL)
+                               ORDER BY angkatan DESC, nim LIMIT 20")
+            ->map(function ($m) {
+                $ket = match (true) {
+                    $m->tanpa_wali && $m->tanpa_peminatan => 'Dosen wali & peminatan belum diisi',
+                    (bool) $m->tanpa_wali => 'Dosen wali belum diisi',
+                    default => 'Peminatan belum diisi',
+                };
+                return [
+                    'kategori' => 'Mahasiswa',
+                    'kode_modul' => 'mahasiswa_data',
+                    'judul' => "{$m->nim} · {$m->nama}",
+                    'keterangan' => $ket,
+                    'url' => route('admin.mahasiswa', ['edit' => $m->id]) . '#form-data',
+                ];
+            });
+
+        $alumniBelumTracer = (int) $this->n("SELECT count(*) FROM alumni WHERE status_tracer <> 'sudah_isi'");
+        $alumniBelum = $alumniBelumTracer > 0 ? collect([[
+            'kategori' => 'Alumni',
+            'kode_modul' => 'alumni_tracer',
+            'judul' => "{$alumniBelumTracer} alumni belum mengisi tracer study",
+            'keterangan' => 'Pengisian Tracer Alumni',
+            'url' => route('admin.alumni', ['tab' => 'tracer']),
+        ]]) : collect();
+
+        $semuaBelumLengkap = $dosenBelum->concat($mhsBelum)->concat($alumniBelum)->values();
+        $totalBelumLengkap = $semuaBelumLengkap->count();
+
+        // PB-26 #3 · Aktivitas terbaru (10 entri terakhir)
+        $aktivitas = $this->q('SELECT l.id, l.aksi, l.modul, l.deskripsi, l.created_at,
+                                      COALESCE(u.nama, \'(pengguna dihapus)\') AS nama
                                  FROM log_aktivitas l LEFT JOIN users u ON u.id = l.user_id
-                                ORDER BY l.created_at DESC LIMIT 8')
+                                ORDER BY l.created_at DESC, l.id DESC LIMIT 10')
             ->map(function ($a) {
-                $a->waktu_relatif = \Illuminate\Support\Carbon::parse($a->created_at)->locale('id')->diffForHumans();
+                $waktu = \Illuminate\Support\Carbon::parse($a->created_at)->locale('id');
+                $a->waktu_relatif = $waktu->diffForHumans();
+                $a->waktu_teks = $waktu->translatedFormat('j M Y, H.i');
                 return $a;
             });
 
         $peran = $this->q('SELECT nama, deskripsi FROM roles ORDER BY id');
 
         return \Inertia\Inertia::render('Admin/Dashboard', [
+            'adalahAdmin' => true,
             'kpi' => $kpi,
             'tindakan' => $tindakan->values(),
             'kelengkapan' => $kelengkapan->values(),
+            'belumLengkap' => $semuaBelumLengkap->take(30)->values(),
+            'totalBelumLengkap' => $totalBelumLengkap,
             'aktivitas' => $aktivitas->values(),
             'peran' => $peran->values(),
             'urls' => [

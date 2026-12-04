@@ -1,11 +1,82 @@
-// Dashboard admin (padanan admin/dashboard.blade.php).
+// PB-26 · Dashboard kelengkapan data akreditasi & aktivitas terbaru (hanya untuk admin).
 import { Link, usePage } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
 import Kosong from '../../Components/Kosong';
 import LayoutAdmin from '../../Layouts/LayoutAdmin';
-import { angka } from '../../lib/format';
+import { angka, teksStatus } from '../../lib/format';
 
-export default function Dashboard({ kpi = {}, tindakan = [], kelengkapan = [], aktivitas = [], peran = [], urls = {} }) {
+const WARNA_AKSI = {
+    tambah: 'badge-ok',
+    ubah: 'badge-info',
+    terbit: 'badge-ok',
+    hapus: 'badge-warn',
+    login: 'badge-outline',
+    logout: 'badge-outline',
+};
+
+function DashboardNonAdmin() {
+    const { auth, menu } = usePage().props;
+    const item = Object.values(menu?.admin ?? {}).flat();
+
+    return (
+        <LayoutAdmin
+            judul="Dashboard"
+            subjudul={`Selamat datang, ${auth.user?.nama ?? ''} · Peran: ${auth.user?.peran_label ?? ''}`}
+        >
+            <section className="panel stack">
+                <h2 style={{ margin: 0 }}>Menu Tersedia</h2>
+                <p className="muted" style={{ fontSize: 14 }}>
+                    Ringkasan kelengkapan data akreditasi dan log aktivitas hanya ditampilkan untuk Admin Prodi dan Super Admin.
+                </p>
+                <div className="grid-auto-sm">
+                    {item.map((m) => (
+                        <Link key={m.href} className="kpi" href={m.href}>
+                            <span className="l">Modul</span>
+                            <span className="n" style={{ fontSize: 18 }}>{m.label}</span>
+                            <span className="more">Buka →</span>
+                        </Link>
+                    ))}
+                </div>
+            </section>
+        </LayoutAdmin>
+    );
+}
+
+export default function Dashboard({
+    adalahAdmin = false,
+    kpi = {},
+    tindakan = [],
+    kelengkapan = [],
+    belumLengkap = [],
+    totalBelumLengkap = 0,
+    aktivitas = [],
+    peran = [],
+    urls = {},
+}) {
     const { auth } = usePage().props;
+    const [cari, setCari] = useState('');
+    const [kategoriFilter, setKategoriFilter] = useState('Semua');
+
+    const q = cari.trim().toLowerCase();
+
+    const kelengkapanTampil = useMemo(() => (
+        q ? kelengkapan.filter((k) => String(k.nama ?? '').toLowerCase().includes(q)) : kelengkapan
+    ), [kelengkapan, q]);
+
+    const belumLengkapTampil = useMemo(() => belumLengkap.filter((b) => {
+        if (kategoriFilter !== 'Semua' && b.kategori !== kategoriFilter) return false;
+        return !q || `${b.judul} ${b.keterangan} ${b.kategori}`.toLowerCase().includes(q);
+    }), [belumLengkap, kategoriFilter, q]);
+
+    const aktivitasTampil = useMemo(() => (
+        q ? aktivitas.filter((a) => `${a.nama ?? ''} ${a.deskripsi ?? ''} ${a.modul ?? ''}`.toLowerCase().includes(q)) : aktivitas
+    ), [aktivitas, q]);
+
+    if (!adalahAdmin) {
+        return <DashboardNonAdmin />;
+    }
+
+    const modulLengkap = kelengkapan.filter((k) => k.total > 0 && k.belum_lengkap === 0).length;
 
     return (
         <LayoutAdmin
@@ -14,7 +85,13 @@ export default function Dashboard({ kpi = {}, tindakan = [], kelengkapan = [], a
             aksi={
                 <label style={{ minWidth: 'min(100%, 280px)' }}>
                     <span className="sr-only">Cari data</span>
-                    <input className="input" type="search" placeholder="Cari dosen, mahasiswa, kegiatan…" />
+                    <input
+                        className="input"
+                        type="search"
+                        value={cari}
+                        onChange={(e) => setCari(e.target.value)}
+                        placeholder="Cari modul, dosen, aktivitas…"
+                    />
                 </label>
             }
         >
@@ -48,36 +125,139 @@ export default function Dashboard({ kpi = {}, tindakan = [], kelengkapan = [], a
                 </section>
 
                 <section className="panel">
-                    <h2>Kelengkapan Data Akreditasi</h2>
-                    <ul className="list-plain">
-                        {kelengkapan.map((k, i) => (
-                            <li key={i} className="row-between" style={{ alignItems: 'baseline' }}>
-                                <span style={{ fontSize: 14 }}>{k.nama}</span>
-                                {k.total > 0 ? (
-                                    <strong className="mono" style={{ color: 'var(--ink)' }}>{angka(k.persen_lengkap)}%</strong>
-                                ) : (
-                                    <span className="muted" style={{ fontSize: 13 }}>Belum ada data</span>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
+                    <div className="row-between" style={{ marginBottom: 8 }}>
+                        <h2 style={{ margin: 0 }}>Kelengkapan Data Akreditasi</h2>
+                        {kelengkapan.length > 0 && (
+                            <span className="muted" style={{ fontSize: 13 }}>{modulLengkap} / {kelengkapan.length} modul lengkap</span>
+                        )}
+                    </div>
+                    {kelengkapanTampil.length === 0 ? (
+                        <Kosong kecil ikon="cari" judul="Modul tidak ditemukan" pesan="Ubah kata kunci pencarian." />
+                    ) : (
+                        <ul className="list-plain">
+                            {kelengkapanTampil.map((k) => {
+                                const persen = Math.min(100, Math.max(0, Number(k.persen_lengkap ?? 0)));
+                                const adaKurang = k.total > 0 && k.belum_lengkap > 0;
+                                const lengkapSemua = k.total > 0 && k.belum_lengkap === 0;
+                                return (
+                                    <li key={k.kode} className="stack" style={{ gap: 6 }}>
+                                        <div className="row-between" style={{ alignItems: 'center', gap: 8 }}>
+                                            <span className="row" style={{ gap: 8, alignItems: 'center' }}>
+                                                <Link href={k.url} style={{ fontSize: 14, fontWeight: 700 }}>{k.nama}</Link>
+                                                {k.total === 0 ? (
+                                                    <span className="badge badge-outline">Belum ada data</span>
+                                                ) : adaKurang ? (
+                                                    <span className="badge badge-warn">{k.belum_lengkap} belum lengkap</span>
+                                                ) : (
+                                                    <span className="badge badge-ok">Lengkap</span>
+                                                )}
+                                            </span>
+                                            <span className="row" style={{ gap: 10, alignItems: 'baseline' }}>
+                                                <span className="muted" style={{ fontSize: 12 }}>{k.lengkap}/{k.total}</span>
+                                                <strong className="mono" style={{ color: 'var(--ink)' }}>
+                                                    {k.total > 0 ? `${angka(persen)}%` : '–'}
+                                                </strong>
+                                            </span>
+                                        </div>
+                                        <div
+                                            role="progressbar"
+                                            aria-label={`Kelengkapan ${k.nama}`}
+                                            aria-valuenow={Math.round(persen)}
+                                            aria-valuemin={0}
+                                            aria-valuemax={100}
+                                            style={{ width: '100%', height: 7, borderRadius: 999, background: 'var(--line)', overflow: 'hidden' }}
+                                        >
+                                            <div style={{
+                                                width: `${persen}%`,
+                                                height: '100%',
+                                                background: lengkapSemua ? 'var(--ok)' : 'var(--accent)',
+                                            }} />
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
                 </section>
             </div>
+
+            <section className="panel stack">
+                <div className="row-between" style={{ alignItems: 'center' }}>
+                    <div>
+                        <h2 style={{ margin: 0 }}>Data Belum Lengkap</h2>
+                        <span className="muted" style={{ fontSize: 13 }}>
+                            {totalBelumLengkap > 0
+                                ? `${totalBelumLengkap} item perlu dilengkapi — klik untuk menuju halaman terkait.`
+                                : 'Seluruh data pendukung akreditasi yang dipantau sudah lengkap.'}
+                        </span>
+                    </div>
+                    <div className="chips" role="group" aria-label="Saring kategori data belum lengkap">
+                        {['Semua', 'Dosen', 'Mahasiswa', 'Alumni'].map((kat) => (
+                            <button
+                                key={kat}
+                                type="button"
+                                className="chip"
+                                style={{ minHeight: 34, padding: '0 12px', fontSize: 13 }}
+                                aria-pressed={kategoriFilter === kat}
+                                onClick={() => setKategoriFilter(kat)}
+                            >
+                                {kat}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+                {belumLengkapTampil.length === 0 ? (
+                    <Kosong
+                        kecil
+                        ikon={q ? 'cari' : 'dokumen'}
+                        judul={q ? 'Tidak ada data yang cocok' : 'Semua data pada kategori ini lengkap'}
+                        pesan={q ? 'Ubah kata kunci pencarian.' : 'Data belum lengkap akan otomatis ditandai di sini.'}
+                    />
+                ) : (
+                    <div className="table-wrap" style={{ border: 'none' }}>
+                        <table className="data" style={{ minWidth: 640 }}>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Kategori</th>
+                                    <th scope="col">Data</th>
+                                    <th scope="col">Kekurangan</th>
+                                    <th scope="col"><span className="sr-only">Aksi</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {belumLengkapTampil.map((item, i) => (
+                                    <tr key={`${item.kode_modul}-${i}`}>
+                                        <td><span className="badge badge-warn">{item.kategori}</span></td>
+                                        <td><strong style={{ color: 'var(--ink)' }}>{item.judul}</strong></td>
+                                        <td>{item.keterangan}</td>
+                                        <td className="nowrap">
+                                            <Link href={item.url} style={{ fontWeight: 700 }}>Lengkapi →</Link>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </section>
 
             <div className="split">
                 <section className="panel">
                     <h2>Aktivitas Terbaru</h2>
-                    {aktivitas.length === 0 ? (
+                    {aktivitasTampil.length === 0 ? (
                         <Kosong kecil judul="Belum ada aktivitas" pesan="Perubahan data oleh admin dan dosen akan tercatat di sini." />
                     ) : (
                         <ul className="list-plain">
-                            {aktivitas.map((a, i) => (
-                                <li key={i} className="row-between" style={{ alignItems: 'baseline', fontSize: 14 }}>
-                                    <span>
-                                        {a.nama && <><strong style={{ color: 'var(--ink)' }}>{a.nama}</strong> · </>}
-                                        {a.deskripsi}
+                            {aktivitasTampil.map((a, i) => (
+                                <li key={a.id ?? i} className="row-between" style={{ alignItems: 'baseline', fontSize: 14 }}>
+                                    <span className="row" style={{ gap: 8, alignItems: 'baseline' }}>
+                                        {a.aksi && <span className={`badge ${WARNA_AKSI[a.aksi] ?? 'badge-outline'}`}>{teksStatus(a.aksi)}</span>}
+                                        <span>
+                                            {a.nama && <><strong style={{ color: 'var(--ink)' }}>{a.nama}</strong> · </>}
+                                            {a.deskripsi}
+                                        </span>
                                     </span>
-                                    <span className="muted nowrap">{a.waktu_relatif}</span>
+                                    <span className="muted nowrap" title={a.waktu_teks}>{a.waktu_relatif}</span>
                                 </li>
                             ))}
                         </ul>
