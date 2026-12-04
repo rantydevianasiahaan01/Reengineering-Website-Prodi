@@ -236,13 +236,13 @@ export default function Beranda({
             <section className="bd-section bd-ruled">
                 <div className="container bd-split">
                     <div>
-                        <div className="bd-head bd-head-tight"><h2>Berita Prodi</h2><Link className="bd-link" href={urls.kegiatan ?? '/kegiatan'}>Semua berita →</Link></div>
+                        <div className="bd-head bd-head-tight"><h2>Berita Prodi</h2><Link className="bd-link" href={urls.berita ?? '/berita'}>Semua berita →</Link></div>
                         <div className="bd-news">
                             {beritaTampil.length > 0 ? beritaTampil.map((b, i) => (
-                                <Link key={b.id ?? i} className="bd-card bd-news-card" href={urls.kegiatan ?? '/kegiatan'}>
-                                    <img src={b.gambar ? `/storage/${b.gambar}` : `/assets/img/beranda/berita-${(i % 3) + 1}.png`} width="192" height="149" alt="" loading="lazy" />
+                                <Link key={b.id ?? i} className="bd-card bd-news-card" href={b.url}>
+                                    <img src={b.gambar_url ?? `/assets/img/beranda/berita-${(i % 3) + 1}.png`} width="192" height="149" alt="" loading="lazy" />
                                     <span className="body">
-                                        <span className="meta"><span>{tanggalPanjang(b.terbit_pada)}</span></span>
+                                        <span className="meta"><span>{b.kategori}</span><span>{tanggalPanjang(b.terbit_pada)}</span></span>
                                         <strong>{b.judul}</strong>
                                         <span className="more">Baca selengkapnya →</span>
                                     </span>
@@ -251,16 +251,16 @@ export default function Beranda({
                         </div>
                     </div>
                     <div>
-                        <div className="bd-head bd-head-tight"><h2>Pengumuman</h2><a className="bd-link" href="#">Semua pengumuman →</a></div>
+                        <div className="bd-head bd-head-tight"><h2>Pengumuman</h2><Link className="bd-link" href={urls.pengumuman ?? '/pengumuman'}>Semua pengumuman →</Link></div>
                         {pengumumanTampil.length > 0 ? (
                             <ul className="bd-card bd-announce">
                                 {pengumumanTampil.map((p, i) => (
                                     <li key={p.id ?? i}>
-                                        <a href={p.lampiran ? `/storage/${p.lampiran}` : '#'}>
-                                            <span className="bd-badge">INFO</span>
+                                        <Link href={p.url}>
+                                            <span className="bd-badge">{p.penting ? 'PENTING' : 'INFO'}</span>
                                             <span className="txt"><strong>{p.judul}</strong><span>{tanggalPanjang(p.terbit_pada)}</span></span>
                                             <span className="arr" aria-hidden="true">→</span>
-                                        </a>
+                                        </Link>
                                     </li>
                                 ))}
                             </ul>
