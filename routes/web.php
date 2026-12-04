@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\PrestasiController;
 use App\Http\Controllers\Admin\ProfilController;
 use App\Http\Controllers\Admin\ProfilSayaController;
 use App\Http\Controllers\Admin\RisetController;
+use App\Http\Controllers\Admin\SinkronisasiController;
 use App\Http\Controllers\Admin\TracerController;
 use App\Http\Controllers\Admin\TugasAkhirController;
 use App\Http\Controllers\Auth\LoginController;
@@ -154,6 +155,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     Route::delete('/kurikulum/{id}', [KurikulumController::class, 'hapus'])->whereNumber('id')->name('kurikulum.hapus');
     Route::post('/kurikulum/mk', [KurikulumController::class, 'simpanMk'])->name('kurikulum.mk.simpan');
     Route::delete('/kurikulum/{kurikulum}/mk/{mk}', [KurikulumController::class, 'hapusMk'])->whereNumber(['kurikulum', 'mk'])->name('kurikulum.mk.hapus');
+    // PB-31 · pembaruan data SINTA & Scopus
+    Route::get('/sinkronisasi', [SinkronisasiController::class, 'index'])->name('sinkronisasi');
+    Route::post('/sinkronisasi', [SinkronisasiController::class, 'jalankan'])->middleware('throttle:10,1')->name('sinkronisasi.jalankan');
     Route::get('/segera/{slug}', fn (string $slug) => Inertia::render('Admin/Segera', [
         'judul' => config('prodi.segera')[$slug]['label'],
     ]))->name('segera');

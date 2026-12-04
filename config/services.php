@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    // PB-31 · Pembaruan data SINTA & Scopus
+    'sinta' => [
+        'url' => env('SINTA_URL', 'https://sinta.kemdiktisaintek.go.id'),
+    ],
+    'scopus' => [
+        'url' => env('SCOPUS_URL', 'https://api.elsevier.com'),
+        'key' => env('SCOPUS_API_KEY'),   // daftar gratis di https://dev.elsevier.com
+    ],
+
 ];

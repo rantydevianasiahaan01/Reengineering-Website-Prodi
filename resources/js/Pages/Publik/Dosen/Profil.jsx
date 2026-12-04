@@ -3,7 +3,7 @@ import { Link } from '@inertiajs/react';
 import Kosong from '../../../Components/Kosong';
 import Tabs from '../../../Components/Tabs';
 import LayoutPublik from '../../../Layouts/LayoutPublik';
-import { gabung, rupiah, tahun, tanggal } from '../../../lib/format';
+import { angka, gabung, rupiah, tahun, tanggal, tanggalPanjang } from '../../../lib/format';
 
 /** Kartu berjudul berisi daftar; tampil "kosong" bila datanya belum ada. */
 function Daftar({ judul, data, kosong, ikon = 'dokumen', ukuran = 20, render }) {
@@ -15,7 +15,35 @@ function Daftar({ judul, data, kosong, ikon = 'dokumen', ukuran = 20, render }) 
     );
 }
 
-export default function DosenProfil({ dosen, info, tautan, urlDaftar }) {
+/** PB-31 · Kartu metrik SINTA & Scopus (hasil pembaruan terakhir oleh admin). */
+function Metrik({ metrik }) {
+    const { sinta, scopus } = metrik ?? {};
+    if (!sinta && !scopus) return null;
+    const kotak = (n, l) => <div className="stat" style={{ padding: '10px 12px' }}><div className="n" style={{ fontSize: 22 }}>{n ?? '–'}</div><div className="l">{l}</div></div>;
+    return (
+        <section aria-labelledby="judul-metrik" className="stack" style={{ gap: 8 }}>
+            <h2 id="judul-metrik" style={{ fontSize: 16, margin: 0 }}>Metrik Riset</h2>
+            {sinta && (
+                <>
+                    <div className="grid-2" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>
+                        {kotak(angka(sinta.skor), 'Skor SINTA')}{kotak(angka(sinta.skor_3_tahun), 'SINTA 3 tahun')}
+                    </div>
+                    <span className="muted" style={{ fontSize: 12 }}>SINTA diperbarui {tanggalPanjang(sinta.diperbarui_pada)}</span>
+                </>
+            )}
+            {scopus && (
+                <>
+                    <div className="grid-3" style={{ gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8 }}>
+                        {kotak(scopus.h_index, 'h-index Scopus')}{kotak(angka(scopus.dokumen), 'Dokumen')}{kotak(angka(scopus.sitasi), 'Sitasi')}
+                    </div>
+                    <span className="muted" style={{ fontSize: 12 }}>Scopus diperbarui {tanggalPanjang(scopus.diperbarui_pada)}</span>
+                </>
+            )}
+        </section>
+    );
+}
+
+export default function DosenProfil({ dosen, info, tautan, metrik = null, urlDaftar }) {
     const ink = { color: 'var(--ink)' };
     const tabs = [
         {
@@ -78,6 +106,7 @@ export default function DosenProfil({ dosen, info, tautan, urlDaftar }) {
                             <h1 style={{ fontSize: 28, lineHeight: 1.2, marginBottom: 6 }}>{dosen.nama_lengkap}</h1>
                             <span className="muted" style={{ fontSize: 17, lineHeight: 1.5 }}>{gabung([dosen.jabatan_fungsional, dosen.jabatan_struktural, dosen.kk_nama ? `KK ${dosen.kk_nama}` : null])}</span>
                         </div>
+                        <Metrik metrik={metrik} />
                         <dl className="kv">{info.map(([k, v, mono]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd className={mono ? 'mono' : undefined}>{v}</dd></div>)}</dl>
                         {tautan.length > 0 && (
                             <div className="grid-2" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>

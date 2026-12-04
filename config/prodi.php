@@ -86,6 +86,8 @@ return [
         'admin.kurikulum.hapus'   => [$SUPER, $ADMIN],
         'admin.kurikulum.mk.simpan' => [$SUPER, $ADMIN],
         'admin.kurikulum.mk.hapus'  => [$SUPER, $ADMIN],
+        'admin.sinkronisasi'          => [$SUPER, $ADMIN],   // PB-31
+        'admin.sinkronisasi.jalankan' => [$SUPER, $ADMIN],
         // 'admin.segera' dicek per-slug lewat 'segera' di bawah
     ],
 
@@ -103,6 +105,7 @@ return [
             ['Alumni & Tracer', 'admin.alumni', []],
             ['Berita & Pengumuman', 'admin.berita', []],   // PB-30
             ['Kurikulum & RPS', 'admin.kurikulum', []],    // PB-30
+            ['SINTA & Scopus', 'admin.sinkronisasi', []],  // PB-31
         ],
         'Lainnya (dikembangkan)' => array_map(
             fn ($slug, $m) => [$m['label'], 'admin.segera', ['slug' => $slug]],
