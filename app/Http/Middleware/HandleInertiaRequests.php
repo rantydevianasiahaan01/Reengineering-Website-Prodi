@@ -50,6 +50,7 @@ class HandleInertiaRequests extends Middleware
                 'kurikulum' => route('public.kurikulum'),
                 'kalender' => route('public.kalender'),
                 'layanan' => route('public.layanan'),
+                'berita' => route('public.berita'),
                 'helpdesk' => route('public.formulir_isi', 'helpdesk'),
                 'saran' => route('public.formulir_isi', 'saran-pengaduan'),
                 'logo' => asset('assets/img/logo-del.png'),

@@ -1,0 +1,97 @@
+/*
+ * Gaya tambahan untuk halaman publik baru dari Figma Sprint 3 (Berita, Galeri, Kontak, dst.).
+ * Dimuat lewat resources/js/app.jsx (Vite), melengkapi public/assets/css/style.css & publik.css.
+ * Aturan: TIDAK menimpa class lama; hanya class baru berawalan (ph-, pager-, brt-, glr-, ktk-).
+ * Satu breakpoint utama: <= 768px = mobile, di atasnya = desktop.
+ * Nilai diambil dari token Figma; var(--x, fallback) memakai variabel style.css bila ada.
+ */
+
+/* ---------- Hero berfoto (PageHero) ---------- */
+.page-hero.ph-foto {
+    position: relative;
+    padding: 72px 0 64px;
+    color: #fff;
+    background-color: #2284c3;
+    background-image:
+        linear-gradient(90deg, rgba(15, 27, 77, .82) 0%, rgba(26, 79, 149, .74) 55%, rgba(34, 132, 195, .66) 100%),
+        var(--ph-foto, none);
+    background-size: cover;
+    background-position: center;
+}
+.page-hero.ph-foto .breadcrumb { font-size: 14px; color: #eaf3ff; }
+.page-hero.ph-foto .breadcrumb a { color: #fff; }
+.page-hero.ph-foto h1 {
+    margin: 8px 0 0;
+    color: #fff;
+    font-size: 54px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+}
+.page-hero.ph-foto .lead { margin: 10px 0 0; color: #eaf3ff; font-size: 17px; line-height: 1.55; }
+
+/* ---------- Pager bernomor (Pager.jsx) ---------- */
+.pager-foot .pager { display: inline-flex; gap: 6px; }
+.pager-btn {
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--line-strong, #c3cedf);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink, #0f1b2a);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+.pager-btn:hover:not(:disabled) { border-color: var(--accent, #2284c3); }
+.pager-btn[aria-current="page"] { background: var(--accent, #2284c3); border-color: var(--accent, #2284c3); color: #fff; }
+.pager-btn:disabled { opacity: .45; cursor: default; }
+.pager-btn:focus-visible { outline: 3px solid var(--accent, #2284c3); outline-offset: 2px; }
+
+/* ---------- Berita: daftar ---------- */
+.brt-wadah { gap: 16px; padding-top: 64px; padding-bottom: 64px; }
+.brt-kepala { align-items: flex-end; gap: 12px; }
+.brt-h2 { margin: 0; color: var(--ink, #0f1b2a); font-size: 42px; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; }
+.brt-kepala .muted { font-size: 14px; }
+.brt-cari { width: 260px; }
+.brt-cari .field { margin: 0; }
+.brt-grid { gap: 16px; margin-top: 0; }
+.brt-kartu .brt-foto { display: block; width: 100%; height: 160px; min-height: 160px; object-fit: cover; }
+.brt-kartu .body { gap: 6px; padding: 16px; }
+.brt-meta { gap: 8px; align-items: center; }
+.brt-meta .muted { font-size: 13px; }
+.brt-judul { color: var(--ink, #0f1b2a); font-size: 17px; font-weight: 700; line-height: 1.4; }
+.brt-ringkas { font-size: 14px; line-height: 1.55; }
+.brt-lanjut { color: #1a6fa6; font-size: 14px; font-weight: 700; }
+
+/* ---------- Berita: detail ---------- */
+.brt-detail { max-width: 860px; gap: 16px; padding-top: 64px; padding-bottom: 64px; }
+.brt-detail .brt-meta .muted { font-size: 14px; }
+.brt-detail-judul { margin: 0; color: var(--ink, #0f1b2a); font-size: 36px; font-weight: 800; line-height: 1.2; }
+.brt-detail-foto { display: block; width: 100%; min-height: 360px; height: 360px; object-fit: cover; }
+.brt-isi p { margin: 0 0 12px; color: var(--text, #3a4558); font-size: 16px; line-height: 1.55; }
+.brt-isi p:last-child { margin-bottom: 0; }
+.brt-tag { gap: 8px; }
+.brt-aksi { align-items: flex-end; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line, #e4e9f2); }
+.brt-aksi .muted { font-size: 14px; }
+.brt-h2-kecil { margin: 16px 0 6px; color: var(--ink, #0f1b2a); font-size: 22px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+.brt-lainnya { gap: 16px; }
+.brt-lainnya .card { display: flex; flex-direction: column; gap: 10px; padding: 24px; }
+
+/* ---------- Mobile (<= 768px) ---------- */
+@media (max-width: 768px) {
+    .page-hero.ph-foto { padding: 40px 0 36px; }
+    .page-hero.ph-foto h1 { font-size: 36px; }
+    .page-hero.ph-foto .lead { font-size: 16px; }
+
+    .brt-wadah, .brt-detail { padding-top: 40px; padding-bottom: 40px; }
+    .brt-kepala { flex-direction: column; align-items: stretch; }
+    .brt-h2 { font-size: 32px; }
+    .brt-cari { width: 100%; }
+    .brt-grid, .brt-lainnya { grid-template-columns: 1fr; }
+    .brt-kartu .brt-foto { height: 180px; }
+    .brt-detail-judul { font-size: 28px; }
+    .brt-detail-foto { min-height: 200px; height: 200px; }
+    .brt-aksi { flex-direction: column; align-items: flex-start; }
+    .pager-foot { flex-direction: column; align-items: flex-start; gap: 10px; }
+}
