@@ -53,14 +53,16 @@ class PB24TracerTest extends TestCase
     public function test_hanya_bisa_diisi_saat_periode_aktif(): void
     {
         $id = $this->periode(['status' => 'draf']);
-        $this->get('/alumni/tracer')->assertSee('Tracer study sedang tidak dibuka');
+        $this->get('/alumni/tracer')->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->component('Publik/Tracer')->where('periode', null));
         $this->isi($id)->assertSessionHasErrors('tracer');
 
         DB::table('tracer_periode')->where('id', $id)->update(['status' => 'aktif', 'tanggal_buka' => now()->addWeek(), 'tanggal_tutup' => now()->addMonth()]);
         $this->isi($id)->assertSessionHasErrors('tracer');                                     // belum tanggal buka
 
         DB::table('tracer_periode')->where('id', $id)->update(['tanggal_buka' => now()->subDay()]);
-        $this->get('/alumni/tracer')->assertSee('Kirim jawaban');
+        $this->get('/alumni/tracer')->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->component('Publik/Tracer')->where('periode.id', $id));
         $this->isi($id)->assertRedirect('/alumni/tracer')->assertSessionHas('tracer_ok');
         $this->assertDatabaseHas('alumni', ['nim' => 'IF20001', 'status_tracer' => 'sudah_isi', 'status_kerja' => 'bekerja']);
     }
@@ -79,13 +81,15 @@ class PB24TracerTest extends TestCase
     {
         $id = $this->periode();
         $this->isi($id);
-        $this->actingAs($this->admin)->get("/admin/alumni?tab=tracer&periode={$id}")->assertOk()->assertSee('Rekap — Tracer Uji')->assertSee('Bekerja');
+        $this->actingAs($this->admin)->get("/admin/alumni?tab=tracer&periode={$id}")->assertOk()->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->component('Admin/Alumni/Index')->where('rekap.periode', 'Tracer Uji')->has('statusKerja.bekerja'));
         $csv = $this->actingAs($this->admin)->get("/admin/tracer/{$id}/ekspor")->assertOk()->getContent();
         $this->assertStringContainsString('IF20001', $csv);
         $this->assertStringContainsString('Rp5–8 juta', $csv);
 
         DB::table('tracer_periode')->where('id', $id)->update(['status' => 'diterbitkan']);
         auth()->logout();
-        $this->get('/alumni')->assertSee('Hasil Tracer Study Tracer Uji')->assertDontSee('IF20001');
+        $this->get('/alumni')->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->component('Publik/Alumni')->where('tracer.periode', 'Tracer Uji'))->assertDontSee('IF20001');
     }
 }

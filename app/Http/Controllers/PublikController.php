@@ -92,7 +92,12 @@ class PublikController extends Controller
                 return $k;
             });
 
-        return view('public.mahasiswa', compact('statMahasiswa', 'perAngkatan', 'prestasi', 'karya'));
+        return \Inertia\Inertia::render('Publik/Mahasiswa', [
+            'statMahasiswa' => $statMahasiswa,
+            'perAngkatan' => $perAngkatan->values(),
+            'prestasi' => $prestasi->values(),
+            'karya' => $karya->values(),
+        ]);
     }
 
     /* ------------------------------------------------------------------ */
@@ -134,7 +139,18 @@ class PublikController extends Controller
             UNION SELECT tahun FROM v_pkm_publik) t ORDER BY tahun DESC")->pluck('tahun');
         $kelompokKeahlian = $this->q('SELECT id, nama FROM kelompok_keahlian ORDER BY nama');
 
-        return view('public.riset', compact('filter', 'penelitian', 'publikasi', 'pkm', 'hki', 'roadmap', 'stat', 'daftarTahun', 'kelompokKeahlian'));
+        return \Inertia\Inertia::render('Publik/Riset', [
+            'filter' => $filter,
+            'penelitian' => $penelitian->values(),
+            'publikasi' => $publikasi->values(),
+            'pkm' => $pkm->values(),
+            'hki' => $hki->values(),
+            'roadmap' => $roadmap->values(),
+            'stat' => $stat,
+            'daftarTahun' => $daftarTahun->values(),
+            'kelompokKeahlian' => $kelompokKeahlian->values(),
+            'urlDasar' => route('public.riset'),
+        ]);
     }
 
     /* ------------------------------------------------------------------ */
@@ -158,7 +174,11 @@ class PublikController extends Controller
                            ORDER BY f.created_at DESC LIMIT 24")
             ->filter(fn ($f) => $this->foto($f->file))->values();
 
-        return view('public.kegiatan', compact('agenda', 'kegiatan', 'foto'));
+        return \Inertia\Inertia::render('Publik/Kegiatan/Index', [
+            'agenda' => $agenda->values(),
+            'kegiatan' => $kegiatan->values(),
+            'foto' => $foto->values(),
+        ]);
     }
 
     /** Detail kegiatan + formulir pendaftaran (PB-21). Kegiatan draf/review/arsip -> 404. */
@@ -175,7 +195,12 @@ class PublikController extends Controller
                                    WHERE a.kegiatan_id = ? AND a.status = 'terbit' ORDER BY f.urutan, f.id", [$id])
             ->filter(fn ($f) => $this->foto($f->file))->values();
 
-        return view('public.kegiatan-detail', ['kegiatan' => $k, 'fotoKegiatan' => $fotoKegiatan]);
+        return \Inertia\Inertia::render('Publik/Kegiatan/Detail', [
+            'kegiatan' => $k,
+            'fotoKegiatan' => $fotoKegiatan->values(),
+            'urlDaftar' => route('public.kegiatan_daftar', $k->id),
+            'urlSemua' => route('public.kegiatan'),
+        ]);
     }
 
     /**
@@ -254,7 +279,15 @@ class PublikController extends Controller
             });
         $tracerAktif = DB::selectOne('SELECT id FROM v_tracer_aktif LIMIT 1') !== null;
 
-        return view('public.alumni', compact('tracer', 'cerita', 'kegiatanAlumni', 'lowongan', 'tracerAktif'));
+        return \Inertia\Inertia::render('Publik/Alumni', [
+            'tracer' => $tracer,
+            'cerita' => $cerita->values(),
+            'kegiatanAlumni' => $kegiatanAlumni->values(),
+            'lowongan' => $lowongan->values(),
+            'tracerAktif' => $tracerAktif,
+            'urlTracer' => route('public.tracer'),
+            'urlJaringanAlumni' => route('public.formulir_isi', 'jaringan-alumni'),
+        ]);
     }
 
     /** PB-24 #2 · Formulir tracer: hanya tampil selama ada periode aktif (status aktif & dalam tanggal buka–tutup). */
@@ -263,7 +296,17 @@ class PublikController extends Controller
         $periode = DB::selectOne('SELECT * FROM v_tracer_aktif ORDER BY tanggal_tutup LIMIT 1');
         $pertanyaan = $periode ? $this->q('SELECT * FROM tracer_pertanyaan WHERE periode_id = ? ORDER BY urutan', [$periode->id]) : collect();
 
-        return view('public.tracer', compact('periode', 'pertanyaan'));
+        $T = \App\Http\Controllers\Admin\TracerController::class;
+        return \Inertia\Inertia::render('Publik/Tracer', [
+            'periode' => $periode,
+            'pertanyaan' => $pertanyaan->values(),
+            'statusKerja' => $T::STATUS_KERJA,
+            'kesesuaian' => $T::KESESUAIAN,
+            'gaji' => $T::GAJI,
+            'tahunSekarang' => (int) date('Y'),
+            'urlKirim' => route('public.tracer.kirim'),
+            'urlAlumni' => route('public.alumni'),
+        ]);
     }
 
     /**
@@ -374,7 +417,13 @@ class PublikController extends Controller
                 'file_sertifikat' => $a->path_penyimpanan && str_starts_with($a->path_penyimpanan, 'publik/') ? $this->foto($a->path_penyimpanan) : null,
             ]);
 
-        return view('public.profil', compact('profil', 'misi', 'sasaran', 'struktur', 'akreditasi'));
+        return \Inertia\Inertia::render('Publik/Profil', [
+            'profil' => $profil,
+            'misi' => $misi->values(),
+            'sasaran' => $sasaran->values(),
+            'struktur' => $struktur->values(),
+            'akreditasi' => $akreditasi->values(),
+        ]);
     }
 
     /* ------------------------------------------------------------------ */

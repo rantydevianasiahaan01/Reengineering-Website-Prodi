@@ -24,7 +24,8 @@ class PB08ProfilSayaTest extends TestCase
     public function test_dosen_bisa_mengedit_profilnya_dan_tampil_publik(): void
     {
         $budi = $this->budi();
-        $this->actingAs($budi)->get('/admin/profil-saya')->assertOk()->assertSee('Profil Saya');
+        $this->actingAs($budi)->get('/admin/profil-saya')->assertOk()->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->component('Admin/ProfilSaya')->has('dosen'));
         $this->actingAs($budi)->post('/admin/profil-saya', ['bidang_keahlian' => 'Arsitektur microservice', 'tampil_email' => '1'])
             ->assertRedirect(route('admin.profil_saya'))->assertSessionHas('ok');
 

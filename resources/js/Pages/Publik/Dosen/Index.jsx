@@ -40,7 +40,7 @@ export default function DosenIndex({ dosen, statistik, kelompokKeahlian, tendik,
             <section className="page-hero">
                 <HeroArt art="dosen" />
                 <div className="container">
-                    <div className="breadcrumb"><a href="/">Beranda</a> / Dosen</div>
+                    <div className="breadcrumb"><Link href="/">Beranda</Link> / Dosen</div>
                     <h1>Dosen &amp; Tenaga Pendidik</h1>
                     <p className="lead">Kenali dosen kami beserta kepakaran, riset, dan rekam jejak publikasinya.</p>
                     <div className="grid-auto-sm" style={{ marginTop: 24 }}>

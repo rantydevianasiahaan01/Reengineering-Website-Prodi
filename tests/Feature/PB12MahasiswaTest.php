@@ -58,9 +58,14 @@ class PB12MahasiswaTest extends TestCase
             DB::table('mahasiswa')->insert(['nim' => 'IF88' . str_pad($i, 3, '0', STR_PAD_LEFT), 'nama' => "Cari {$i}",
                 'email' => "c{$i}@t.test", 'angkatan' => 2023]);
         }
-        $this->actingAs($this->admin)->get('/admin/mahasiswa?q=IF88')->assertSee('23 data')->assertSee('halaman 1 dari 2');
-        $this->actingAs($this->admin)->get('/admin/mahasiswa?q=IF88&halaman=2')->assertSee('Cari 9')->assertDontSee('Cari 10<');
-        $this->actingAs($this->admin)->get('/admin/mahasiswa?q=tidakada')->assertSee('Tidak ada mahasiswa yang cocok');
+        $this->actingAs($this->admin)->get('/admin/mahasiswa?q=IF88')->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->component('Admin/Mahasiswa/Index')
+            ->where('paginasi.total', 23)->where('paginasi.halaman', 1)->where('paginasi.terakhir', 2));
+        $this->actingAs($this->admin)->get('/admin/mahasiswa?q=IF88&halaman=2')->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->has('mahasiswa', 3)
+            ->where('mahasiswa', fn ($m) => collect($m)->contains('nama', 'Cari 9') && ! collect($m)->contains('nama', 'Cari 10')));
+        $this->actingAs($this->admin)->get('/admin/mahasiswa?q=tidakada')->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->has('mahasiswa', 0)->where('filter.q', 'tidakada'));
     }
 
     public function test_hapus_ditolak_bila_sudah_alumni(): void

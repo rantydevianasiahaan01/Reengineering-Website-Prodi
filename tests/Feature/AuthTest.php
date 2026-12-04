@@ -139,7 +139,10 @@ class AuthTest extends TestCase
     {
         $this->post('/login', ['email' => 'admin@prodi.example.ac.id', 'password' => 'Admin#Prodi2026'])
             ->assertRedirect(route('admin.dashboard'));
-        $this->get('/admin')->assertOk()->assertSee('Super Admin')->assertSee('Pengguna &amp; Hak Akses', false);
+        $this->get('/admin')->assertOk()->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->component('Admin/Dashboard')
+            ->where('auth.user.peran_label', 'Super Admin')
+            ->where('menu.admin', fn ($m) => collect($m)->flatten(1)->contains('label', 'Pengguna & Hak Akses')));
     }
 
     public function test_ingat_saya_menyimpan_cookie_remember(): void
@@ -223,26 +226,34 @@ class AuthTest extends TestCase
 
     public function test_menu_sesuai_peran(): void
     {
-        $this->actingAs($this->akun('editor'))->get('/admin')
-            ->assertSee('Kegiatan')
-            ->assertDontSee('Data Dosen')
-            ->assertDontSee('Pengguna &amp; Hak Akses', false);
-        $this->actingAs($this->akun('admin'))->get('/admin')
-            ->assertSee('Data Dosen')
-            ->assertDontSee('Pengguna &amp; Hak Akses', false);
+        $labels = fn ($m) => collect($m)->flatten(1)->pluck('label')->all();
+        $this->actingAs($this->akun('editor'))->get('/admin')->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->where('menu.admin', fn ($m) => in_array('Kegiatan', $labels($m), true)
+                && ! in_array('Data Dosen', $labels($m), true)
+                && ! in_array('Pengguna & Hak Akses', $labels($m), true)));
+        $this->actingAs($this->akun('admin'))->get('/admin')->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->where('menu.admin', fn ($m) => in_array('Data Dosen', $labels($m), true)
+                && ! in_array('Pengguna & Hak Akses', $labels($m), true)));
     }
 
     /* ---------- PB-02 ---------- */
     public function test_header_footer_komponen_tunggal_dan_menu_aktif(): void
     {
-        foreach (['/', '/profil', '/mahasiswa', '/kegiatan', '/riset', '/alumni'] as $p) {   // halaman Blade
-            $this->get($p)->assertSee('site-footer', false)->assertSee('Menu utama', false);
+        $pages = [
+            '/' => ['Publik/Index', 'public.index'],
+            '/profil' => ['Publik/Profil', 'public.profil'],
+            '/dosen' => ['Publik/Dosen/Index', 'public.dosen'],
+            '/mahasiswa' => ['Publik/Mahasiswa', 'public.mahasiswa'],
+            '/kegiatan' => ['Publik/Kegiatan/Index', 'public.kegiatan'],
+            '/riset' => ['Publik/Riset', 'public.riset'],
+            '/alumni' => ['Publik/Alumni', 'public.alumni'],
+        ];
+        foreach ($pages as $path => [$component, $routeName]) {
+            $this->get($path)->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+                ->component($component)
+                ->where('menu.publik', fn ($m) => collect($m)->contains(fn ($x) => $x['href'] === route($routeName) && $x['current']))
+                ->has('site')->has('url'));
         }
-        // Halaman React (/dosen): Header & Footer = komponen React bersama; menu dikirim server sebagai props
-        $this->get('/dosen')->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
-            ->component('Publik/Dosen/Index')
-            ->where('menu.publik', fn ($m) => collect($m)->contains(fn ($x) => $x['href'] === route('public.dosen') && $x['current']))
-            ->has('site')->has('url'));
     }
 
     /* ---------- PB-05: tambah & hapus dosen ---------- */

@@ -69,14 +69,18 @@ class PB20_22KegiatanTest extends TestCase
 
         auth()->logout();
         $this->get('/kegiatan')->assertSee('Seminar Keamanan Siber');
-        $this->get("/kegiatan/{$id}")->assertOk()->assertSee('Kirim pendaftaran');
+        $this->get("/kegiatan/{$id}")->assertOk()->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->component('Publik/Kegiatan/Detail')->where('kegiatan.bisa_daftar', true));
     }
 
     public function test_reviewer_bisa_login_dan_melihat_antrean(): void
     {
         $id = $this->buatKegiatan();
         $this->status($this->editor, $id, 'ajukan');
-        $this->actingAs($this->reviewer)->get('/admin/kegiatan')->assertOk()->assertSee('Seminar Keamanan Siber')->assertSee('Tinjau');
+        $this->actingAs($this->reviewer)->get('/admin/kegiatan')->assertOk()->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
+            ->component('Admin/Kegiatan/Index')
+            ->where('kegiatan.0.judul', 'Seminar Keamanan Siber')
+            ->where('kegiatan.0.status', 'review'));
         $this->actingAs($this->reviewer)->post('/admin/kegiatan', ['judul' => 'X'])->assertForbidden();
     }
 
@@ -98,7 +102,7 @@ class PB20_22KegiatanTest extends TestCase
         $this->post("/kegiatan/{$id}/daftar", ['nama' => 'Ani', 'email' => 'ani@t.test', 'setuju' => 1])
             ->assertRedirect("/kegiatan/{$id}")->assertSessionHas('pendaftaran', fn ($d) => str_starts_with($d['kode'], 'REG-'));
         $this->followingRedirects()->post("/kegiatan/{$id}/daftar", ['nama' => 'Budi', 'email' => 'budi@t.test', 'setuju' => 1])
-            ->assertSee('Pendaftaran berhasil');
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h->where('flash.pendaftaran.nama', 'Budi'));
         $this->post("/kegiatan/{$id}/daftar", ['nama' => 'Ani lagi', 'email' => 'ANI@t.test', 'setuju' => 1])->assertSessionHasErrors('email');
     }
 

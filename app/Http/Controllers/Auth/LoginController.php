@@ -11,9 +11,12 @@ use Illuminate\Support\Str;
 
 class LoginController extends Controller
 {
-    public function show()
+    public function show(Request $request)
     {
-        return view('auth.login');
+        return \Inertia\Inertia::render('Auth/Login', [
+            'next' => (string) $request->query('next', ''),
+            'urlLoginStore' => route('login.store'),
+        ]);
     }
 
     public function store(Request $request)

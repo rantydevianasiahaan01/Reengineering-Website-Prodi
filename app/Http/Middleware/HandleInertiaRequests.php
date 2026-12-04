@@ -29,7 +29,12 @@ class HandleInertiaRequests extends Middleware
                     'peran_label' => $request->user()->peranLabel(),
                 ] : null,
             ],
-            'flash' => fn () => ['ok' => $request->session()->get('ok')],
+            'flash' => fn () => [
+                'ok' => $request->session()->get('ok'),
+                'impor_hasil' => $request->session()->get('impor_hasil'),
+                'pendaftaran' => $request->session()->get('pendaftaran'),
+                'tracer_ok' => $request->session()->get('tracer_ok'),
+            ],
             // Menu dihitung di server (hak akses per peran tetap dari config/prodi.php)
             'menu' => fn () => [
                 'publik' => Menu::public(),

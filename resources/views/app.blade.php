@@ -6,6 +6,7 @@
 {{-- Halaman React (Inertia). Design system yang sama dengan halaman Blade: --}}
 <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/css/publik.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/beranda.css') }}">
 @viteReactRefresh
 @vite('resources/js/app.jsx')
 @inertiaHead

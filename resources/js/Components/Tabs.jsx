@@ -1,10 +1,16 @@
 // Tab yang aksesibel (role=tablist, panah kiri/kanan) — padanan tab di assets/js/app.js.
 // <Tabs id="dosen" label="Rekam jejak" tabs={[{ kunci: 'bio', judul: 'Biodata', isi: <...> }, ...]} />
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export default function Tabs({ id, label, tabs, awal }) {
-    const [aktif, setAktif] = useState(awal ?? tabs[0]?.kunci);
+    const [aktif, setAktif] = useState(() => awal && tabs.some((t) => t.kunci === awal) ? awal : tabs[0]?.kunci);
     const tombol = useRef({});
+
+    useEffect(() => {
+        if (awal && tabs.some((t) => t.kunci === awal)) {
+            setAktif(awal);
+        }
+    }, [awal]);
 
     function geser(e, i) {
         const arah = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
