@@ -1,0 +1,25 @@
+PERBAIKAN: Route [admin.berita] not defined
+
+Penyebab: routes/web.php versi lama (batch 1) menimpa route fitur tim:
+  PB-30 admin Berita & Pengumuman, admin Kurikulum, halaman publik /pengumuman,
+  PB-31 Sinkronisasi SINTA & Scopus.
+Controller-nya masih ada (KontenController, KurikulumController, SinkronisasiController,
+InformasiController), hanya route-nya yang hilang.
+
+1) TIMPA file-file di zip ini (sudah dibuat dari file di laptopmu yang SEKARANG):
+   routes/web.php                                  -> route tim dipulihkan + Galeri/Kontak/Kalender
+   app/Http/Controllers/PublikInformasiController.php -> tinggal Galeri, Kontak, Kalender
+                                                      (Berita/Pengumuman/Kurikulum/Beranda pakai InformasiController milik tim)
+   resources/js/Pages/Publik/Berita/Index.jsx + Detail.jsx, Components/KartuBerita.jsx
+                                                   -> tampilan Figma, data dari InformasiController
+   resources/js/Pages/Publik/Kalender.jsx          -> data dari v_kalender_publik
+
+2) HAPUS file ini (controller dummy lama dari saya, sudah tidak dipakai):
+   app/Http/Controllers/BeritaController.php
+   -> di terminal:  git rm app/Http/Controllers/BeritaController.php
+      (atau hapus manual lewat Explorer VS Code)
+
+3) Jalankan:
+   php artisan route:clear
+   php artisan route:list --name=admin.berita     (harus muncul 3 route)
+   lalu buka http://localhost:8000/admin

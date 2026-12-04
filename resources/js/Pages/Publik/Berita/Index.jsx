@@ -1,28 +1,21 @@
-// Berita & Pengumuman — daftar (Figma: "Publik / Berita & Pengumuman" desktop 1440 & mobile 375).
-// Data dari BeritaController::index(). Filter, cari, dan halaman diproses server: ?kategori=&q=&halaman=
-// Props: berita[], paginasi{}, filter{kategori,q}, kategoriPilihan[{nilai,label}], urlDasar
-import { router } from '@inertiajs/react';
-import { useState } from 'react';
+// PB-30 · Berita (publik) — tampilan sesuai Figma "Publik / Berita & Pengumuman" (desktop 1440 & mobile 375).
+// Data dari InformasiController::berita(): view v_berita_publik (hanya status 'terbit'), 9 per halaman.
+// Props: berita (paginator Laravel: data, links, total, ...), kategori {kode: label}, kategoriAktif, urlDasar
+// Chip "Pengumuman" menuju halaman /pengumuman (pengumuman punya tabel & halaman sendiri).
+import { Link, router } from '@inertiajs/react';
 import KartuBerita from '../../../Components/KartuBerita';
 import Kosong from '../../../Components/Kosong';
 import PageHero from '../../../Components/PageHero';
-import Pager from '../../../Components/Pager';
+import Paginasi from '../../../Components/Paginasi';
 import LayoutPublik from '../../../Layouts/LayoutPublik';
 
-export default function BeritaIndex({ berita = [], paginasi, filter = {}, kategoriPilihan = [], urlDasar = '/berita' }) {
-    const [q, setQ] = useState(filter.q ?? '');
-
-    function muat(ubah) {
-        const data = Object.fromEntries(Object.entries({ kategori: filter.kategori, q: filter.q, ...ubah }).filter(([, v]) => v));
-        router.get(urlDasar, data, { preserveState: true, preserveScroll: true });
-    }
-
-    const adaFilter = Boolean(filter.kategori || filter.q);
-    const chips = [{ nilai: '', label: 'Semua' }, ...kategoriPilihan];
+export default function BeritaIndex({ berita, kategori = {}, kategoriAktif = null, urlDasar = '/berita' }) {
+    const daftar = berita?.data ?? [];
+    const pilih = (k) => router.get(urlDasar, k ? { kategori: k } : {}, { preserveScroll: true });
 
     return (
         <LayoutPublik judul="Berita & Pengumuman" deskripsi="Kabar terbaru, prestasi, dan pengumuman resmi Program Studi S1 Informatika">
-            {/* TODO: simpan foto latar di public/assets/img/hero/berita.jpg (ekspor dari Figma) */}
+            {/* Foto latar: public/assets/img/hero/berita.jpg (ekspor dari Figma). Tanpa file ini hero tampil gradasi biru. */}
             <PageHero
                 judul="Berita & Pengumuman"
                 lead="Kabar terbaru, prestasi, dan pengumuman resmi Program Studi S1 Informatika."
@@ -35,38 +28,29 @@ export default function BeritaIndex({ berita = [], paginasi, filter = {}, katego
                         <h2 className="brt-h2">Terbaru</h2>
                         <span className="muted">Diurutkan dari yang terbaru · hanya konten berstatus <b>Terbit</b> yang ditampilkan</span>
                     </div>
-                    <form role="search" className="brt-cari" onSubmit={(e) => { e.preventDefault(); muat({ q, halaman: null }); }}>
-                        <label className="field">
-                            <span className="sr-only">Cari judul berita</span>
-                            <input className="input" type="search" name="q" value={q} maxLength={100}
-                                placeholder="Cari judul berita" onChange={(e) => setQ(e.target.value)} />
-                        </label>
-                    </form>
                 </div>
 
                 <div className="chips" role="group" aria-label="Filter kategori berita">
-                    {chips.map((k) => (
-                        <button key={k.nilai || 'semua'} className="chip" type="button"
-                            aria-pressed={(filter.kategori ?? '') === k.nilai}
-                            onClick={() => muat({ kategori: k.nilai, halaman: null })}>
-                            {k.label}
-                        </button>
+                    <button className="chip" type="button" aria-pressed={!kategoriAktif} onClick={() => pilih(null)}>Semua</button>
+                    <Link className="chip" href="/pengumuman">Pengumuman</Link>
+                    {Object.entries(kategori).map(([kode, label]) => (
+                        <button key={kode} className="chip" type="button" aria-pressed={kategoriAktif === kode} onClick={() => pilih(kode)}>{label}</button>
                     ))}
                 </div>
 
-                {berita.length > 0 ? (
+                {daftar.length > 0 ? (
                     <div className="grid-3 brt-grid" id="daftar-berita">
-                        {berita.map((b) => <KartuBerita key={b.slug} b={b} />)}
+                        {daftar.map((b) => <KartuBerita key={b.id} b={b} />)}
                     </div>
                 ) : (
                     <Kosong
-                        ikon={adaFilter ? 'cari' : 'dokumen'}
-                        judul={adaFilter ? 'Tidak ada berita yang cocok' : 'Belum ada berita'}
-                        pesan={adaFilter ? 'Ubah kata kunci atau pilih kategori lain.' : 'Berita yang sudah terbit akan tampil di sini.'}
+                        ikon={kategoriAktif ? 'cari' : 'dokumen'}
+                        judul={kategoriAktif ? 'Belum ada berita di kategori ini' : 'Belum ada berita'}
+                        pesan={kategoriAktif ? 'Pilih kategori lain atau lihat semua berita.' : 'Berita berstatus Terbit akan tampil di sini.'}
                     />
                 )}
 
-                <Pager paginasi={paginasi} satuan="berita" keHalaman={(n) => muat({ halaman: n > 1 ? n : null })} />
+                <Paginasi halaman={berita} label="Halaman berita" />
             </div>
         </LayoutPublik>
     );
