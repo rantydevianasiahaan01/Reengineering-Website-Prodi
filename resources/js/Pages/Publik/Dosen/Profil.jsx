@@ -1,0 +1,93 @@
+// PB-07 · Profil detail dosen (versi React). Data dari PublikController::dosenProfil().
+import { Link } from '@inertiajs/react';
+import Kosong from '../../../Components/Kosong';
+import Tabs from '../../../Components/Tabs';
+import LayoutPublik from '../../../Layouts/LayoutPublik';
+import { gabung, rupiah, tahun, tanggal } from '../../../lib/format';
+
+/** Kartu berjudul berisi daftar; tampil "kosong" bila datanya belum ada. */
+function Daftar({ judul, data, kosong, ikon = 'dokumen', ukuran = 20, render }) {
+    return (
+        <div className="card">
+            <h2 style={{ fontSize: ukuran }}>{judul}</h2>
+            {data.length ? <ul className="list-plain">{data.map((x, i) => <li key={i}>{render(x)}</li>)}</ul> : <Kosong judul={kosong} ikon={ikon} kecil />}
+        </div>
+    );
+}
+
+export default function DosenProfil({ dosen, info, tautan, urlDaftar }) {
+    const ink = { color: 'var(--ink)' };
+    const tabs = [
+        {
+            kunci: 'bio', judul: 'Biodata & Pendidikan', isi: (
+                <>
+                    <div className="card">
+                        <h2 style={{ fontSize: 22 }}>Ringkasan</h2>
+                        {dosen.biografi
+                            ? dosen.biografi.split(/\r?\n\s*\r?\n/).map((p, i) => <p key={i} style={{ fontSize: 16, lineHeight: 1.7 }}>{p}</p>)
+                            : <Kosong judul="Biografi belum diisi" ikon="dokumen" kecil />}
+                        {dosen.bidang_keahlian && <p style={{ fontSize: 16, lineHeight: 1.7 }}><strong style={ink}>Bidang keahlian:</strong> <span className="muted">{dosen.bidang_keahlian}</span></p>}
+                    </div>
+                    <Daftar judul="Riwayat Pendidikan" ukuran={22} data={dosen.pendidikan} kosong="Riwayat pendidikan belum diisi"
+                        render={(p) => <div className="dsn-edu"><strong>{p.jenjang}</strong><span><strong style={ink}>{p.prodi || '–'}</strong><br />{gabung([p.perguruan_tinggi, p.tahun_lulus])}</span></div>} />
+                    <Daftar judul="Riwayat Jabatan Fungsional" ukuran={22} data={dosen.riwayatJafung} kosong="Riwayat jabatan belum diisi"
+                        render={(j) => <><strong style={ink}>{j.jabatan}</strong><br /><span className="muted" style={{ fontSize: 15 }}>TMT {tanggal(j.tmt)}</span></>} />
+                </>
+            ),
+        },
+        {
+            kunci: 'ajar', judul: 'Pengajaran', isi: (
+                <Daftar judul="Mata Kuliah yang Diampu" data={dosen.pengampu} kosong="Belum ada data pengajaran" ikon="kalender"
+                    render={(a) => <div className="row-between" style={{ alignItems: 'baseline' }}><span><span className="mono" style={{ color: 'var(--accent)' }}>{a.kode}</span> · <strong style={ink}>{a.nama}</strong></span><span className="muted">{a.sks} SKS · {a.semester}</span></div>} />
+            ),
+        },
+        {
+            kunci: 'riset', judul: 'Penelitian', isi: (
+                <Daftar judul="Penelitian" data={dosen.penelitian} kosong="Belum ada data penelitian"
+                    render={(r) => <><span className="mono muted" style={{ fontSize: 12 }}>{gabung([tahun(r.mulai), r.skema || r.sumber_dana, r.dana ? rupiah(r.dana) : null])}</span><br /><strong style={ink}>{r.judul}</strong></>} />
+            ),
+        },
+        {
+            kunci: 'pub', judul: 'Publikasi', isi: (
+                <Daftar judul="Publikasi" data={dosen.publikasi} kosong="Belum ada data publikasi"
+                    render={(p) => <><span className="badge badge-dark">{p.indeks || p.jenis}</span><br /><strong style={ink}>{p.judul}</strong><br /><span className="muted" style={{ fontSize: 14 }}>{gabung([p.nama_forum, p.volume_hal, p.tahun], ', ')}</span>{p.doi && <> · <a href={`https://doi.org/${p.doi}`} target="_blank" rel="noopener">DOI</a></>}</>} />
+            ),
+        },
+        {
+            kunci: 'pkm', judul: 'Pengabdian', isi: (
+                <Daftar judul="Pengabdian kepada Masyarakat" data={dosen.pkm} kosong="Belum ada data pengabdian"
+                    render={(k) => <><strong style={ink}>{k.judul}</strong><br /><span className="muted" style={{ fontSize: 14 }}>{gabung([k.lokasi, tahun(k.tanggal), k.mitra ? `Mitra: ${k.mitra}` : null])}</span></>} />
+            ),
+        },
+        {
+            kunci: 'hki', judul: 'HKI & Penghargaan', isi: (
+                <Daftar judul="HKI & Penghargaan" data={dosen.hki} kosong="Belum ada data HKI"
+                    render={(h) => <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}><strong style={{ color: 'var(--accent)', width: 110, flex: 'none', fontSize: 13 }}>{h.jenis}</strong><span>{h.judul}{h.nomor && ` · No. ${h.nomor}`}</span></div>} />
+            ),
+        },
+    ];
+
+    return (
+        <LayoutPublik judul={dosen.nama} deskripsi="Profil, pendidikan, pengajaran, penelitian, dan publikasi dosen">
+            <div className="container section">
+                <div className="breadcrumb muted" style={{ marginBottom: 16 }}><Link href={urlDaftar}>Dosen</Link> / {dosen.nama}</div>
+                <div className="split split-side">
+                    <aside className="card dsn-side" style={{ gap: 14 }}>
+                        <span className="dsn-foto dsn-foto-lg" role="img" aria-label={`Foto ${dosen.nama}`}>{dosen.foto_url && <img src={dosen.foto_url} alt="" />}<b>{dosen.inisial}</b></span>
+                        <div>
+                            <h1 style={{ fontSize: 28, lineHeight: 1.2, marginBottom: 6 }}>{dosen.nama_lengkap}</h1>
+                            <span className="muted" style={{ fontSize: 17, lineHeight: 1.5 }}>{gabung([dosen.jabatan_fungsional, dosen.jabatan_struktural, dosen.kk_nama ? `KK ${dosen.kk_nama}` : null])}</span>
+                        </div>
+                        <dl className="kv">{info.map(([k, v, mono]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd className={mono ? 'mono' : undefined}>{v}</dd></div>)}</dl>
+                        {tautan.length > 0 && (
+                            <div className="grid-2" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>
+                                {tautan.map(([label, href]) => <a key={label} className="btn btn-outline btn-sm" href={href} target="_blank" rel="noopener">{label}</a>)}
+                            </div>
+                        )}
+                    </aside>
+                    <div className="stack"><Tabs id="dosen" label="Rekam jejak dosen" tabs={tabs} /></div>
+                </div>
+            </div>
+        </LayoutPublik>
+    );
+}

@@ -2,42 +2,68 @@
 
 use App\Http\Controllers\Admin\BerkasController;
 use App\Http\Controllers\Admin\DosenController;
+use App\Http\Controllers\Admin\GaleriController;
 use App\Http\Controllers\Admin\HalamanController;
+use App\Http\Controllers\Admin\KegiatanController;
+use App\Http\Controllers\Admin\LowonganController;
 use App\Http\Controllers\Admin\MahasiswaController;
 use App\Http\Controllers\Admin\PrestasiController;
 use App\Http\Controllers\Admin\ProfilController;
 use App\Http\Controllers\Admin\ProfilSayaController;
 use App\Http\Controllers\Admin\RisetController;
+use App\Http\Controllers\Admin\TracerController;
 use App\Http\Controllers\Admin\TugasAkhirController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\PublikController;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 /* ---------- Publik ---------- */
-Route::view('/', 'public.index')->name('public.index');
+Route::get('/', fn () => Inertia::render('Publik/Index'))->name('public.index');
 Route::get('/profil', [PublikController::class, 'profil'])->name('public.profil');   // PB-10
 Route::get('/dosen', [PublikController::class, 'dosen'])->name('public.dosen');
 // Halaman profil dosen. Tanpa data, tampil "Profil dosen belum tersedia".
-Route::view('/dosen/detail', 'public.dosen-detail')->name('public.dosen_detail');
+Route::get('/dosen/detail', fn () => Inertia::render('Publik/Dosen/Detail', [
+    'urlDaftar' => route('public.dosen'),
+]))->name('public.dosen_detail');
 // PB-07: profil dosen dari database (404 bila tidak ada / tidak tampil publik)
 Route::get('/dosen/{id}', [PublikController::class, 'dosenProfil'])->whereNumber('id')->name('public.dosen_profil');
 Route::get('/mahasiswa', [PublikController::class, 'mahasiswa'])->name('public.mahasiswa');   // PB-14, PB-16
-Route::view('/kegiatan', 'public.kegiatan')->name('public.kegiatan');
+Route::get('/kegiatan', [PublikController::class, 'kegiatan'])->name('public.kegiatan');   // PB-20, PB-22
 Route::get('/riset', [PublikController::class, 'riset'])->name('public.riset');   // PB-19
-Route::view('/alumni', 'public.alumni')->name('public.alumni');
-Route::view('/kurikulum', 'public.kurikulum')->name('public.kurikulum');
-Route::view('/pmb', 'public.pmb')->name('public.pmb');
-Route::view('/kalender', 'public.kalender')->name('public.kalender');
-Route::view('/layanan', 'public.layanan')->name('public.layanan');
-Route::view('/kegiatan/detail', 'public.kegiatan-detail')->name('public.kegiatan_detail');
-// Ganti dengan controller, mis. fn (int $id) => view('public.kegiatan-detail', ['kegiatan' => Kegiatan::with('album.foto')->findOrFail($id)])
-Route::get('/kegiatan/{id}', fn (int $id) => abort(404))->whereNumber('id')->name('public.kegiatan_lihat');
+Route::get('/alumni', [PublikController::class, 'alumni'])->name('public.alumni');             // PB-24 rekap, PB-25 lowongan
+Route::get('/alumni/tracer', [PublikController::class, 'tracer'])->name('public.tracer');       // PB-24 formulir alumni
+Route::post('/alumni/tracer', [PublikController::class, 'kirimTracer'])->middleware('throttle:10,1')->name('public.tracer.kirim');
+Route::get('/kurikulum', fn () => Inertia::render('Publik/Kurikulum'))->name('public.kurikulum');
+Route::get('/pmb', fn () => Inertia::render('Publik/Pmb'))->name('public.pmb');
+Route::get('/kalender', fn () => Inertia::render('Publik/Kalender'))->name('public.kalender');
+Route::get('/layanan', fn () => Inertia::render('Publik/Layanan'))->name('public.layanan');
+Route::redirect('/kegiatan/detail', '/kegiatan')->name('public.kegiatan_detail');   // URL prototipe lama
+Route::get('/kegiatan/{id}', [PublikController::class, 'kegiatanLihat'])->whereNumber('id')->name('public.kegiatan_lihat');
+Route::post('/kegiatan/{id}/daftar', [PublikController::class, 'daftarKegiatan'])->whereNumber('id')
+    ->middleware('throttle:10,1')->name('public.kegiatan_daftar');   // PB-21 (dibatasi 10x/menit per IP)
 // Formulir layanan publik (data: config/formulir.php)
-Route::view('/formulir', 'public.formulir')->name('public.formulir');
-Route::get('/formulir/{slug}', fn (string $slug) => view('public.formulir-isi', [
-    'slug' => $slug,
-    'f' => config("formulir.{$slug}") ?? abort(404),
-]))->where('slug', '[a-z0-9-]+')->name('public.formulir_isi');
+Route::get('/formulir', fn () => Inertia::render('Publik/Formulir/Index', [
+    'daftar' => collect(config('formulir'))->map(fn ($f, $slug) => [
+        'slug' => $slug,
+        'judul' => $f['judul'],
+        'ringkas' => $f['ringkas'],
+        'url' => route('public.formulir_isi', $slug),
+    ])->values(),
+]))->name('public.formulir');
+Route::get('/formulir/{slug}', function (string $slug) {
+    $f = config("formulir.{$slug}") ?? abort(404);
+    return Inertia::render('Publik/Formulir/Isi', [
+        'slug' => $slug,
+        'f' => $f,
+        'semua' => collect(config('formulir'))->map(fn ($x, $s) => [
+            'slug' => $s,
+            'judul' => $x['judul'],
+            'url' => route('public.formulir_isi', $s),
+        ])->values(),
+        'urlDaftar' => route('public.formulir'),
+    ]);
+})->where('slug', '[a-z0-9-]+')->name('public.formulir_isi');
 
 /* ---------- Auth ---------- */
 Route::middleware('guest')->group(function () {
@@ -86,8 +112,29 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     Route::get('/{jenis}/{id}', fn (string $jenis, int $id) => redirect(route('admin.riset', ['tab' => $jenis, 'edit' => "{$jenis}:{$id}"]) . "#form-{$jenis}"))
         ->whereIn('jenis', ['penelitian', 'publikasi', 'pkm', 'hki'])->whereNumber('id')->name('riset.lihat');
     Route::get('/kegiatan', [HalamanController::class, 'kegiatan'])->name('kegiatan');
+    // PB-20 · alur Draf -> Review -> Terbit
+    Route::post('/kegiatan', [KegiatanController::class, 'simpan'])->name('kegiatan.simpan');
+    Route::post('/kegiatan/{id}/status', [KegiatanController::class, 'ubahStatus'])->whereNumber('id')->name('kegiatan.status');
+    Route::delete('/kegiatan/{id}', [KegiatanController::class, 'hapus'])->whereNumber('id')->name('kegiatan.hapus');
+    // PB-21 · pendaftar (tautan notifikasi DB: /admin/kegiatan/{id}/peserta)
+    Route::get('/kegiatan/{id}/peserta', fn (int $id) => redirect()->route('admin.kegiatan', ['tab' => 'daftar', 'peserta_kegiatan' => $id]))
+        ->whereNumber('id')->name('kegiatan.peserta');
+    Route::get('/kegiatan/{id}/peserta.csv', [KegiatanController::class, 'eksporPeserta'])->whereNumber('id')->name('kegiatan.peserta.ekspor');
+    Route::post('/peserta/{id}', [KegiatanController::class, 'ubahPeserta'])->whereNumber('id')->name('kegiatan.peserta.ubah');
+    // PB-22 · galeri
+    Route::post('/galeri/album', [GaleriController::class, 'simpanAlbum'])->name('galeri.album.simpan');
+    Route::delete('/galeri/album/{id}', [GaleriController::class, 'hapusAlbum'])->whereNumber('id')->name('galeri.album.hapus');
+    Route::post('/galeri/foto/{id}', [GaleriController::class, 'ubahFoto'])->whereNumber('id')->name('galeri.foto.ubah');
+    Route::delete('/galeri/foto/{id}', [GaleriController::class, 'hapusFoto'])->whereNumber('id')->name('galeri.foto.hapus');
     Route::get('/alumni', [HalamanController::class, 'alumni'])->name('alumni');
-    Route::get('/segera/{slug}', fn (string $slug) => view('admin.segera', [
+    // PB-24 · tracer study
+    Route::post('/tracer', [TracerController::class, 'simpan'])->name('tracer.simpan');
+    Route::delete('/tracer/{id}', [TracerController::class, 'hapus'])->whereNumber('id')->name('tracer.hapus');
+    Route::get('/tracer/{id}/ekspor', [TracerController::class, 'ekspor'])->whereNumber('id')->name('tracer.ekspor');
+    // PB-25 · lowongan
+    Route::post('/lowongan', [LowonganController::class, 'simpan'])->name('lowongan.simpan');
+    Route::delete('/lowongan/{id}', [LowonganController::class, 'hapus'])->whereNumber('id')->name('lowongan.hapus');
+    Route::get('/segera/{slug}', fn (string $slug) => Inertia::render('Admin/Segera', [
         'judul' => config('prodi.segera')[$slug]['label'],
     ]))->name('segera');
 });

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\Label;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -39,8 +40,26 @@ class HalamanController extends Controller
     }
 
     /* ------------------------------------------------------------------ */
+    /** PB-26 · Dashboard kelengkapan data akreditasi & aktivitas terbaru (hanya untuk peran Admin / Super Admin). */
     public function dashboard()
     {
+        $peranKode = request()->user()?->role?->kode;
+        $adalahAdmin = in_array($peranKode, ['super_admin', 'admin'], true);
+
+        if (! $adalahAdmin) {
+            return \Inertia\Inertia::render('Admin/Dashboard', [
+                'adalahAdmin' => false,
+                'kpi' => [],
+                'tindakan' => [],
+                'kelengkapan' => [],
+                'belumLengkap' => [],
+                'totalBelumLengkap' => 0,
+                'aktivitas' => [],
+                'peran' => [],
+                'urls' => [],
+            ]);
+        }
+
         $th = (int) date('Y');
         $kpi = [
             'dosen_tetap' => $this->n("SELECT count(*) FROM dosen WHERE aktif AND status_kepegawaian = 'tetap'"),
@@ -70,15 +89,110 @@ class HalamanController extends Controller
                 'akreditasi akan berakhir dalam 6 bulan', route('admin.profil') . '#akreditasi'],
         ])->filter(fn ($t) => $t[2] > 0)->values();
 
-        $kelengkapan = $this->q('SELECT nama, total, lengkap, persen_lengkap FROM v_dashboard_kelengkapan ORDER BY urutan');
+        $ruteModul = fn (string $kode): string => match ($kode) {
+            'dosen_profil', 'dosen_pendidikan', 'dosen_jabatan' => route('admin.dosen'),
+            'dosen_penelitian' => route('admin.riset', ['tab' => 'penelitian']),
+            'dosen_publikasi' => route('admin.riset', ['tab' => 'publikasi']),
+            'dosen_pkm' => route('admin.riset', ['tab' => 'pkm']),
+            'mahasiswa_data' => route('admin.mahasiswa'),
+            'alumni_tracer' => route('admin.alumni', ['tab' => 'tracer']),
+            default => route('admin.dashboard'),
+        };
 
-        $aktivitas = $this->q('SELECT l.deskripsi, l.created_at, u.nama
+        $kelengkapan = $this->q('SELECT kode, nama, total, lengkap, belum_lengkap, persen_lengkap, rute_halaman
+                                   FROM v_dashboard_kelengkapan ORDER BY urutan')
+            ->map(fn ($k) => [
+                'kode' => $k->kode,
+                'nama' => $k->nama,
+                'total' => (int) $k->total,
+                'lengkap' => (int) $k->lengkap,
+                'belum_lengkap' => (int) $k->belum_lengkap,
+                'persen_lengkap' => (float) $k->persen_lengkap,
+                'url' => $ruteModul($k->kode),
+            ]);
+
+        // PB-26 #2 · Rincian data yang belum lengkap + tautan langsung ke halaman terkait
+        $dosenBelum = $this->q('SELECT dosen_id, nama, kode_modul, nama_modul FROM v_dosen_belum_lengkap ORDER BY nama, kode_modul')
+            ->map(function ($d) {
+                $url = match ($d->kode_modul) {
+                    'dosen_profil', 'dosen_pendidikan', 'dosen_jabatan' => route('admin.dosen', ['edit' => $d->dosen_id]) . '#form',
+                    'dosen_penelitian' => route('admin.riset', ['tab' => 'penelitian']) . '#form-penelitian',
+                    'dosen_publikasi' => route('admin.riset', ['tab' => 'publikasi']) . '#form-publikasi',
+                    'dosen_pkm' => route('admin.riset', ['tab' => 'pkm']) . '#form-pkm',
+                    default => route('admin.dosen'),
+                };
+                return [
+                    'kategori' => 'Dosen',
+                    'kode_modul' => $d->kode_modul,
+                    'judul' => $d->nama,
+                    'keterangan' => $d->nama_modul . ' belum lengkap',
+                    'url' => $url,
+                ];
+            });
+
+        $mhsBelum = $this->q("SELECT id, nim, nama, (dosen_wali_id IS NULL) AS tanpa_wali, (peminatan_id IS NULL) AS tanpa_peminatan
+                                FROM mahasiswa
+                               WHERE status = 'aktif' AND (dosen_wali_id IS NULL OR peminatan_id IS NULL)
+                               ORDER BY angkatan DESC, nim LIMIT 20")
+            ->map(function ($m) {
+                $ket = match (true) {
+                    $m->tanpa_wali && $m->tanpa_peminatan => 'Dosen wali & peminatan belum diisi',
+                    (bool) $m->tanpa_wali => 'Dosen wali belum diisi',
+                    default => 'Peminatan belum diisi',
+                };
+                return [
+                    'kategori' => 'Mahasiswa',
+                    'kode_modul' => 'mahasiswa_data',
+                    'judul' => "{$m->nim} · {$m->nama}",
+                    'keterangan' => $ket,
+                    'url' => route('admin.mahasiswa', ['edit' => $m->id]) . '#form-data',
+                ];
+            });
+
+        $alumniBelumTracer = (int) $this->n("SELECT count(*) FROM alumni WHERE status_tracer <> 'sudah_isi'");
+        $alumniBelum = $alumniBelumTracer > 0 ? collect([[
+            'kategori' => 'Alumni',
+            'kode_modul' => 'alumni_tracer',
+            'judul' => "{$alumniBelumTracer} alumni belum mengisi tracer study",
+            'keterangan' => 'Pengisian Tracer Alumni',
+            'url' => route('admin.alumni', ['tab' => 'tracer']),
+        ]]) : collect();
+
+        $semuaBelumLengkap = $dosenBelum->concat($mhsBelum)->concat($alumniBelum)->values();
+        $totalBelumLengkap = $semuaBelumLengkap->count();
+
+        // PB-26 #3 · Aktivitas terbaru (10 entri terakhir)
+        $aktivitas = $this->q('SELECT l.id, l.aksi, l.modul, l.deskripsi, l.created_at,
+                                      COALESCE(u.nama, \'(pengguna dihapus)\') AS nama
                                  FROM log_aktivitas l LEFT JOIN users u ON u.id = l.user_id
-                                ORDER BY l.created_at DESC LIMIT 8');
+                                ORDER BY l.created_at DESC, l.id DESC LIMIT 10')
+            ->map(function ($a) {
+                $waktu = \Illuminate\Support\Carbon::parse($a->created_at)->locale('id');
+                $a->waktu_relatif = $waktu->diffForHumans();
+                $a->waktu_teks = $waktu->translatedFormat('j M Y, H.i');
+                return $a;
+            });
 
         $peran = $this->q('SELECT nama, deskripsi FROM roles ORDER BY id');
 
-        return view('admin.dashboard', compact('kpi', 'tindakan', 'kelengkapan', 'aktivitas', 'peran'));
+        return \Inertia\Inertia::render('Admin/Dashboard', [
+            'adalahAdmin' => true,
+            'kpi' => $kpi,
+            'tindakan' => $tindakan->values(),
+            'kelengkapan' => $kelengkapan->values(),
+            'belumLengkap' => $semuaBelumLengkap->take(30)->values(),
+            'totalBelumLengkap' => $totalBelumLengkap,
+            'aktivitas' => $aktivitas->values(),
+            'peran' => $peran->values(),
+            'urls' => [
+                'dosen' => route('admin.dosen'),
+                'mahasiswa' => route('admin.mahasiswa'),
+                'riset' => route('admin.riset'),
+                'kegiatan' => route('admin.kegiatan'),
+                'alumni' => route('admin.alumni'),
+                'profil' => route('admin.profil'),
+            ],
+        ]);
     }
 
     /* ------------------------------------------------------------------ */
@@ -94,12 +208,26 @@ class HalamanController extends Controller
         $struktur = $this->q('SELECT jabatan, dosen_id, tendik_id FROM struktur_organisasi')->keyBy('jabatan');
         $akreditasi = DB::selectOne('SELECT a.*, b.nama_asli AS sertifikat_nama FROM akreditasi a
                                        LEFT JOIN berkas b ON b.id = a.sertifikat_berkas_id WHERE a.aktif');
-        $riwayat = $this->q('SELECT * FROM v_riwayat_vmts ORDER BY nomor_versi DESC LIMIT 10');
+        $riwayat = $this->q('SELECT * FROM v_riwayat_vmts ORDER BY nomor_versi DESC LIMIT 10')
+            ->map(function ($r) {
+                $r->url_pulihkan = route('admin.profil.pulihkan', $r->id);
+                return $r;
+            });
         $pejabat = $this->daftarDosen()->map(fn ($d) => (object) ['nilai' => "dosen:{$d->id}", 'nama' => $d->nama])
             ->concat($this->q("SELECT id, nama FROM tendik WHERE aktif ORDER BY nama")
                 ->map(fn ($t) => (object) ['nilai' => "tendik:{$t->id}", 'nama' => $t->nama . ' (tendik)']));
 
-        return view('admin.profil', compact('vmts', 'misi', 'sasaran', 'struktur', 'akreditasi', 'riwayat', 'pejabat'));
+        return \Inertia\Inertia::render('Admin/Profil', [
+            'vmts' => $vmts,
+            'misi' => $misi->values(),
+            'sasaran' => $sasaran->values(),
+            'struktur' => $struktur,
+            'akreditasi' => $akreditasi,
+            'riwayat' => $riwayat->values(),
+            'pejabat' => $pejabat->values(),
+            'jabatanStruktur' => ProfilController::JABATAN,
+            'urlSimpan' => route('admin.profil.simpan'),
+        ]);
     }
 
     /* ------------------------------------------------------------------ */
@@ -145,7 +273,49 @@ class HalamanController extends Controller
                                             WHERE dosen_id = ? ORDER BY tmt DESC LIMIT 1', [$idEdit]);
         }
 
-        return view('admin.dosen', compact('kpi', 'dosen', 'kelompokKeahlian', 'edit'));
+        // React (Inertia): kirim data siap pakai -> resources/js/Pages/Admin/Dosen/Index.jsx
+        $foto = fn (?string $p) => $p && \Illuminate\Support\Facades\Storage::disk('public')->exists($p) ? asset('storage/' . $p) : null;
+        return \Inertia\Inertia::render('Admin/Dosen/Index', [
+            'kpi' => $kpi,
+            'dosen' => $dosen->map(fn ($d) => [
+                'id' => $d->id,
+                'nama_lengkap' => Label::namaDosen($d),
+                'inisial' => Label::inisial($d->nama),
+                'nidn' => $d->nidn,
+                'jafung' => $d->jafung,
+                'pendidikan' => $d->pendidikan,
+                'kelompok' => $d->kelompok,
+                'serdos' => (bool) $d->sertifikasi_dosen,
+                'aktif' => (bool) $d->aktif,
+                'status_kepegawaian' => $d->status_kepegawaian,
+                'persen' => $d->persen_kelengkapan !== null ? (int) $d->persen_kelengkapan : null,
+                'url_edit' => route('admin.dosen', ['edit' => $d->id]) . '#form',
+                'url_hapus' => route('admin.dosen.hapus', $d->id),
+                'url_publik' => route('public.dosen_profil', $d->id),
+            ])->values(),
+            'kelompokKeahlian' => $kelompokKeahlian->map(fn ($k) => ['id' => $k->id, 'nama' => $k->nama])->values(),
+            'edit' => $edit ? [
+                'id' => $edit->id,
+                'nama_lengkap' => Label::namaDosen($edit),
+                'nama' => $edit->nama, 'gelar_depan' => $edit->gelar_depan, 'gelar_belakang' => $edit->gelar_belakang,
+                'jenis_kelamin' => $edit->jenis_kelamin ?? null, 'email' => $edit->email, 'no_telepon' => $edit->no_telepon ?? null,
+                'nidn' => $edit->nidn, 'nip' => $edit->nip, 'status_kepegawaian' => $edit->status_kepegawaian,
+                'jafung' => $edit->jafung?->jabatan, 'tmt_jabatan' => $edit->jafung?->tmt,
+                'sertifikasi_dosen' => (bool) $edit->sertifikasi_dosen,
+                'kelompok_keahlian_id' => $edit->kelompok_keahlian_id, 'bidang_keahlian' => $edit->bidang_keahlian,
+                'sinta_id' => $edit->sinta_id, 'scopus_id' => $edit->scopus_id,
+                'google_scholar' => $edit->google_scholar ?? $edit->tautan_google_scholar ?? null,
+                'orcid' => $edit->orcid, 'garuda_id' => $edit->garuda_id ?? null, 'biografi' => $edit->biografi,
+                'tampil_publik' => (bool) $edit->tampil_publik, 'tampil_email' => (bool) $edit->tampil_email,
+                'akses_login' => (bool) ($edit->user_id && $edit->login_aktif), 'aktif' => (bool) $edit->aktif,
+                'foto_url' => $foto($edit->foto_path),
+                'pendidikan' => $edit->pendidikan->map(fn ($p) => [
+                    'institusi' => $p->institusi, 'program_studi' => $p->program_studi, 'tahun_lulus' => $p->tahun_lulus,
+                ]),
+                'punya_ijazah' => $edit->pendidikan->map(fn ($p) => (bool) $p->ijazah_berkas_id),
+            ] : null,
+            'url' => ['simpan' => route('admin.dosen.simpan'), 'kosong' => route('admin.dosen') . '#form'],
+        ]);
     }
 
     /* ------------------------------------------------------------------ */
@@ -209,8 +379,10 @@ class HalamanController extends Controller
                       JOIN mahasiswa m ON m.id = pm.mahasiswa_id WHERE pm.prestasi_id = p.id) AS nama_mahasiswa,
                    (SELECT string_agg(m.nim, ', ' ORDER BY m.nim) FROM prestasi_mahasiswa pm
                       JOIN mahasiswa m ON m.id = pm.mahasiswa_id WHERE pm.prestasi_id = p.id) AS nim_anggota
+                   , f.path_penyimpanan AS foto_path
               FROM prestasi p
               LEFT JOIN dosen d ON d.id = p.pembimbing_id
+              LEFT JOIN berkas f ON f.id = p.foto_berkas_id
              ORDER BY (p.status = 'menunggu') DESC, p.created_at DESC");
         $editPrestasi = ($pid = $req->integer('edit_prestasi')) ? $prestasi->firstWhere('id', $pid) : null;
         abort_if($req->integer('edit_prestasi') && !$editPrestasi, 404);
@@ -251,8 +423,59 @@ class HalamanController extends Controller
         $daftarDosen = $this->daftarDosen();
         $angkatan = $this->q('SELECT DISTINCT angkatan FROM mahasiswa ORDER BY angkatan DESC')->pluck('angkatan');
 
-        return view('admin.mahasiswa', compact('kpi', 'mahasiswa', 'prestasi', 'tugasAkhir', 'peminatan', 'daftarDosen', 'angkatan',
-            'filter', 'paginasi', 'editMhs', 'riwayatImpor', 'editPrestasi', 'filterTa', 'editTa', 'daftarNim'));
+        $filterAktif = array_filter($filter);
+        $mahasiswa = $mahasiswa->map(function ($x) use ($filterAktif) {
+            $x->url_edit = route('admin.mahasiswa', $filterAktif + ['edit' => $x->id]) . '#form-data';
+            $x->url_hapus = route('admin.mahasiswa.hapus', $x->id);
+            return $x;
+        });
+        $prestasi = $prestasi->map(function ($x) {
+            $x->foto_url = $x->foto_path ? \App\Support\Berkas::urlFoto($x->foto_path) : null;
+            $x->url_bukti = $x->bukti_berkas_id ? route('admin.berkas.unduh', $x->bukti_berkas_id) : null;
+            $x->url_edit = route('admin.mahasiswa', ['tab' => 'prestasi', 'edit_prestasi' => $x->id]) . '#form-prestasi';
+            $x->url_hapus = route('admin.prestasi.hapus', $x->id);
+            $x->url_verifikasi = route('admin.prestasi.verifikasi', $x->id);
+            return $x;
+        });
+        if ($editPrestasi) {
+            $editPrestasi->foto_url = $editPrestasi->foto_path ? \App\Support\Berkas::urlFoto($editPrestasi->foto_path) : null;
+        }
+        $tugasAkhir = $tugasAkhir->map(function ($x) {
+            $x->url_naskah = $x->naskah_berkas_id ? route('admin.berkas.unduh', $x->naskah_berkas_id) : null;
+            $x->url_edit = route('admin.mahasiswa', ['tab' => 'ta', 'edit_ta' => $x->id]) . '#form-ta';
+            $x->url_hapus = route('admin.ta.hapus', $x->id);
+            return $x;
+        });
+
+        return \Inertia\Inertia::render('Admin/Mahasiswa/Index', [
+            'kpi' => $kpi,
+            'mahasiswa' => $mahasiswa->values(),
+            'prestasi' => $prestasi->values(),
+            'tugasAkhir' => $tugasAkhir->values(),
+            'peminatan' => $peminatan->values(),
+            'daftarDosen' => $daftarDosen->values(),
+            'angkatan' => $angkatan->values(),
+            'filter' => $filter,
+            'paginasi' => $paginasi,
+            'editMhs' => $editMhs,
+            'riwayatImpor' => $riwayatImpor->values(),
+            'editPrestasi' => $editPrestasi,
+            'filterTa' => $filterTa,
+            'editTa' => $editTa,
+            'daftarNim' => $daftarNim->values(),
+            'statusPilihan' => MahasiswaController::STATUS,
+            'jalurPilihan' => MahasiswaController::JALUR,
+            'tabAwal' => (string) $req->query('tab', 'data'),
+            'hariIni' => date('Y-m-d'),
+            'url' => [
+                'dasar' => route('admin.mahasiswa'),
+                'templat' => route('admin.mahasiswa.templat'),
+                'impor' => route('admin.mahasiswa.impor'),
+                'simpan_mhs' => route('admin.mahasiswa.simpan'),
+                'simpan_prestasi' => route('admin.prestasi.simpan'),
+                'simpan_ta' => route('admin.ta.simpan'),
+            ],
+        ]);
     }
 
     /* ------------------------------------------------------------------ */
@@ -285,29 +508,77 @@ class HalamanController extends Controller
                   JOIN dosen d ON d.id = x.dosen_id
                   LEFT JOIN kelompok_keahlian k ON k.id = d.kelompok_keahlian_id
                  {$milik}
-                 ORDER BY (x.status = 'menunggu') DESC, x.tahun DESC, x.id DESC");
+                 ORDER BY (x.status = 'menunggu') DESC, x.tahun DESC, x.id DESC")
+                ->map(function ($x) use ($jenis) {
+                    $x->url_bukti = $x->bukti_berkas_id ? route('admin.berkas.unduh', $x->bukti_berkas_id) : null;
+                    $x->url_edit = route('admin.riset', ['tab' => $jenis, 'edit' => "{$jenis}:{$x->id}"]) . "#form-{$jenis}";
+                    $x->url_hapus = route('admin.riset.hapus', [$jenis, $x->id]);
+                    $x->url_verifikasi = route('admin.riset.verifikasi', [$jenis, $x->id]);
+                    return $x;
+                });
         }
 
         // ?edit=penelitian:12  -> formulir terisi (dosen hanya miliknya)
         $edit = null;
         if (preg_match('/^(penelitian|publikasi|pkm|hki):(\d+)$/', (string) $req->query('edit'), $m)) {
-            $edit = (object) ['jenis' => $m[1], 'data' => $data[$m[1]]->firstWhere('id', (int) $m[2]) ?? abort(404)];
+            $edit = ['jenis' => $m[1], 'data' => $data[$m[1]]->firstWhere('id', (int) $m[2]) ?? abort(404)];
         }
 
-        $antrean = $modeDosen ? collect() : $this->q("SELECT * FROM v_pengajuan_dosen WHERE status = 'menunggu' ORDER BY created_at");
+        $antrean = $modeDosen ? collect() : $this->q("SELECT * FROM v_pengajuan_dosen WHERE status = 'menunggu' ORDER BY created_at")
+            ->map(function ($a) {
+                $a->url_edit = route('admin.riset', ['tab' => $a->jenis, 'edit' => "{$a->jenis}:{$a->id}"]) . "#form-{$a->jenis}";
+                $a->url_verifikasi = route('admin.riset.verifikasi', [$a->jenis, $a->id]);
+                return $a;
+            });
         $roadmap = $this->q('SELECT r.*, k.nama AS kelompok FROM roadmap_penelitian r
-                               LEFT JOIN kelompok_keahlian k ON k.id = r.kelompok_keahlian_id ORDER BY r.urutan, r.tahun_mulai');
+                               LEFT JOIN kelompok_keahlian k ON k.id = r.kelompok_keahlian_id ORDER BY r.urutan, r.tahun_mulai')
+            ->map(function ($r) {
+                $r->url_edit = route('admin.riset', ['tab' => 'roadmap', 'edit_roadmap' => $r->id]) . '#form-roadmap';
+                $r->url_hapus = route('admin.riset.roadmap.hapus', $r->id);
+                return $r;
+            });
         $editRoadmap = ($rid = $req->integer('edit_roadmap')) ? ($roadmap->firstWhere('id', $rid) ?? abort(404)) : null;
         $kelompokKeahlian = $this->kelompokKeahlian();
         $daftarDosen = $this->daftarDosen();
 
-        return view('admin.riset', compact('kpi', 'data', 'edit', 'antrean', 'roadmap', 'editRoadmap',
-            'kelompokKeahlian', 'daftarDosen', 'modeDosen', 'dosenSaya'));
+        $jenisConfig = collect(RisetController::JENIS)->map(fn ($j, $jenis) => $j + [
+            'url_simpan' => route('admin.riset.simpan', $jenis),
+        ])->all();
+        $tabAwal = (string) $req->query('tab', $modeDosen ? 'penelitian' : ($antrean->isNotEmpty() ? 'antrean' : 'penelitian'));
+
+        return \Inertia\Inertia::render('Admin/Riset/Index', [
+            'kpi' => $kpi,
+            'data' => collect($data)->map->values()->all(),
+            'edit' => $edit,
+            'antrean' => $antrean->values(),
+            'roadmap' => $roadmap->values(),
+            'editRoadmap' => $editRoadmap,
+            'kelompokKeahlian' => $kelompokKeahlian->values(),
+            'daftarDosen' => $daftarDosen->values(),
+            'modeDosen' => $modeDosen,
+            'dosenSaya' => $dosenSaya,
+            'jenisConfig' => $jenisConfig,
+            'tabAwal' => $tabAwal,
+            'tahunSekarang' => $th,
+            'url' => [
+                'dasar' => route('admin.riset'),
+                'simpan_roadmap' => route('admin.riset.roadmap.simpan'),
+            ],
+        ]);
     }
 
     /* ------------------------------------------------------------------ */
+    /** PB-20 alur Draf-Review-Terbit · PB-21 pendaftar · PB-22 galeri */
     public function kegiatan()
     {
+        $req = request();
+        $peran = $req->user()?->role?->kode;
+        $hak = [
+            'tulis' => in_array($peran, ['super_admin', 'admin', 'editor'], true),
+            'review' => in_array($peran, ['super_admin', 'admin', 'reviewer'], true),
+            'admin' => in_array($peran, ['super_admin', 'admin'], true),
+            'editor' => $peran === 'editor',
+        ];
         $th = (int) date('Y');
         $kpi = [
             'tahun_ini' => $this->n("SELECT count(*) FROM kegiatan WHERE status <> 'arsip' AND EXTRACT(YEAR FROM mulai) = ?", [$th]),
@@ -317,39 +588,105 @@ class HalamanController extends Controller
             'foto' => $this->n('SELECT count(*) FROM foto'),
         ];
 
+        $filterStatus = in_array($req->query('status'), ['draf', 'review', 'terbit', 'arsip'], true) ? $req->query('status')
+            : ($peran === 'reviewer' && !$req->has('status') ? 'review' : null);   // reviewer langsung melihat antrean review
         $kegiatan = $this->q("
-            SELECT k.id, k.judul, k.kategori, k.mulai, k.lokasi_tautan, k.status, d.nama AS penanggung_jawab,
+            SELECT k.id, k.judul, k.kategori, k.mulai, k.lokasi_tautan, k.status, k.catatan_review, k.kuota, k.buka_pendaftaran,
+                   d.nama AS penanggung_jawab, u.nama AS pembuat,
                    (SELECT count(*) FROM peserta_kegiatan p WHERE p.kegiatan_id = k.id AND p.status <> 'batal') AS peserta,
                    (SELECT count(*) FROM foto f JOIN album a ON a.id = f.album_id WHERE a.kegiatan_id = k.id) AS foto
-              FROM kegiatan k LEFT JOIN dosen d ON d.id = k.penanggung_jawab_id
-             ORDER BY k.mulai DESC");
+              FROM kegiatan k LEFT JOIN dosen d ON d.id = k.penanggung_jawab_id JOIN users u ON u.id = k.dibuat_oleh
+             " . ($filterStatus ? 'WHERE k.status = ?' : '') . "
+             ORDER BY (k.status = 'review') DESC, k.mulai DESC", $filterStatus ? [$filterStatus] : [])
+            ->map(function ($x) {
+                $x->url_peserta = route('admin.kegiatan', ['tab' => 'daftar', 'peserta_kegiatan' => $x->id]);
+                $x->url_edit = route('admin.kegiatan', ['edit' => $x->id]) . '#form-keg';
+                return $x;
+            });
 
+        $editKeg = ($eid = $req->integer('edit')) ? DB::selectOne('SELECT * FROM kegiatan WHERE id = ?', [$eid]) : null;
+        abort_if($req->integer('edit') && !$editKeg, 404);
+        if ($editKeg) {
+            $editKeg->url_status = route('admin.kegiatan.status', $editKeg->id);
+            $editKeg->url_hapus = route('admin.kegiatan.hapus', $editKeg->id);
+            $editKeg->url_publik = route('public.kegiatan_lihat', $editKeg->id);
+        }
+        $riwayat = $editKeg ? $this->q('SELECT r.*, u.nama AS oleh_nama FROM kegiatan_riwayat_status r JOIN users u ON u.id = r.oleh
+                                         WHERE r.kegiatan_id = ? ORDER BY r.waktu DESC, r.id DESC', [$editKeg->id]) : collect();
+
+        $pesertaKeg = $req->integer('peserta_kegiatan') ?: null;
         $peserta = $this->q("
-            SELECT p.id, p.nama, p.nim_instansi, p.email, p.waktu_daftar, p.hadir, p.nomor_sertifikat,
-                   p.status, p.kode_pendaftaran, k.judul AS kegiatan
+            SELECT p.id, p.nama, p.nim_instansi, p.email, p.hp, p.waktu_daftar, p.hadir, p.nomor_sertifikat,
+                   p.status, p.kode_pendaftaran, k.judul AS kegiatan, k.id AS kegiatan_id
               FROM peserta_kegiatan p JOIN kegiatan k ON k.id = p.kegiatan_id
-             ORDER BY p.waktu_daftar DESC LIMIT 200");
+             " . ($pesertaKeg ? 'WHERE p.kegiatan_id = ?' : '') . "
+             ORDER BY p.waktu_daftar DESC LIMIT 500", $pesertaKeg ? [$pesertaKeg] : [])
+            ->map(function ($p) {
+                $p->url_ubah = route('admin.kegiatan.peserta.ubah', $p->id);
+                return $p;
+            });
 
         $album = $this->q("
-            SELECT a.id, a.nama, a.created_at, a.tampil_beranda, a.status, u.nama AS pengunggah,
-                   COALESCE(k.judul, ka.judul) AS kegiatan,
+            SELECT a.*, u.nama AS pengunggah, COALESCE(k.judul, ka.judul) AS kegiatan,
                    (SELECT count(*) FROM foto f WHERE f.album_id = a.id) AS jumlah_foto
               FROM album a
               JOIN users u ON u.id = a.diunggah_oleh
               LEFT JOIN kegiatan k         ON k.id = a.kegiatan_id
               LEFT JOIN kegiatan_alumni ka ON ka.id = a.kegiatan_alumni_id
-             ORDER BY a.created_at DESC");
+             ORDER BY a.created_at DESC")
+            ->map(function ($a) {
+                $a->url_kelola = route('admin.kegiatan', ['tab' => 'galeri', 'album' => $a->id]) . '#album-foto';
+                $a->url_hapus = route('admin.galeri.album.hapus', $a->id);
+                return $a;
+            });
+        $albumAktif = ($aid = $req->integer('album')) ? ($album->firstWhere('id', $aid) ?? abort(404)) : null;
+        $fotoAlbum = $albumAktif ? $this->q('SELECT f.*, b.path_penyimpanan AS path FROM foto f JOIN berkas b ON b.id = f.berkas_id
+                                              WHERE f.album_id = ? ORDER BY f.urutan, f.id', [$albumAktif->id])
+            ->map(function ($f) {
+                $f->url_gambar = asset('storage/' . $f->path);
+                $f->url_ubah = route('admin.galeri.foto.ubah', $f->id);
+                $f->url_hapus = route('admin.galeri.foto.hapus', $f->id);
+                return $f;
+            }) : collect();
 
         $daftarKegiatan = $this->q("SELECT id, judul FROM kegiatan WHERE status <> 'arsip' ORDER BY mulai DESC");
         $daftarDosen = $this->daftarDosen();
-        $tahunKegiatan = $this->q('SELECT DISTINCT EXTRACT(YEAR FROM mulai)::int AS th FROM kegiatan ORDER BY th DESC')->pluck('th');
 
-        return view('admin.kegiatan', compact('kpi', 'kegiatan', 'peserta', 'album', 'daftarKegiatan', 'daftarDosen', 'tahunKegiatan'));
+        return \Inertia\Inertia::render('Admin/Kegiatan/Index', [
+            'kpi' => $kpi,
+            'kegiatan' => $kegiatan->values(),
+            'peserta' => $peserta->values(),
+            'album' => $album->values(),
+            'daftarKegiatan' => $daftarKegiatan->values(),
+            'daftarDosen' => $daftarDosen->values(),
+            'hak' => $hak,
+            'filterStatus' => $filterStatus,
+            'editKeg' => $editKeg,
+            'riwayat' => $riwayat->values(),
+            'pesertaKeg' => $pesertaKeg,
+            'albumAktif' => $albumAktif,
+            'fotoAlbum' => $fotoAlbum->values(),
+            'kategoriPilihan' => KegiatanController::KATEGORI,
+            'sasaranPilihan' => KegiatanController::SASARAN,
+            'maksFoto' => GaleriController::MAKS_FOTO,
+            'tabAwal' => (string) $req->query('tab', 'keg'),
+            'tahunSekarang' => $th,
+            'url' => [
+                'dasar' => route('admin.kegiatan'),
+                'simpan_kegiatan' => route('admin.kegiatan.simpan'),
+                'ekspor_peserta' => $pesertaKeg ? route('admin.kegiatan.peserta.ekspor', $pesertaKeg) : null,
+                'simpan_album' => route('admin.galeri.album.simpan'),
+            ],
+        ]);
     }
 
     /* ------------------------------------------------------------------ */
     public function alumni()
     {
+        $req = request();
+        // PB-25 · cadangan bila scheduler belum berjalan: arsipkan lowongan kedaluwarsa setiap halaman ini dibuka
+        DB::selectOne('SELECT arsipkan_lowongan_kedaluwarsa() AS n');
+
         $kpi = [
             'alumni' => $this->n('SELECT count(*) FROM alumni'),
             'respons' => $this->n('SELECT count(*) FROM tracer_respons'),
@@ -370,16 +707,67 @@ class HalamanController extends Controller
               FROM kegiatan_alumni k ORDER BY k.tanggal DESC");
 
         $tracer = $this->q("
-            SELECT r.*, p.laporan_berkas_id,
+            SELECT r.*, p.laporan_berkas_id, p.tanggal_buka, p.tanggal_tutup,
                    (SELECT count(*) FROM survei_pengguna s WHERE s.periode_id = r.periode_id) AS survei
               FROM v_rekap_tracer r JOIN tracer_periode p ON p.id = r.periode_id
-             ORDER BY r.tahun_lulus_sampai DESC, r.periode_id DESC");
+             ORDER BY r.tahun_lulus_sampai DESC, r.periode_id DESC")
+            ->map(function ($x) {
+                $x->url_rekap = route('admin.alumni', ['tab' => 'tracer', 'periode' => $x->periode_id]) . '#rekap-tracer';
+                $x->url_ekspor = route('admin.tracer.ekspor', $x->periode_id);
+                $x->url_hapus = route('admin.tracer.hapus', $x->periode_id);
+                return $x;
+            });
 
+        // PB-24 · ?periode=ID -> rekap rinci + formulir terisi
+        $periodeAktif = ($pid = $req->integer('periode')) ? DB::selectOne('SELECT * FROM tracer_periode WHERE id = ?', [$pid]) : null;
+        abort_if($req->integer('periode') && !$periodeAktif, 404);
+        $rekap = $periodeAktif ? $tracer->firstWhere('periode_id', $periodeAktif->id) : null;
+        $rekapGaji = $periodeAktif ? $this->q('SELECT rentang_gaji, count(*) AS n FROM tracer_respons
+                                                 WHERE periode_id = ? AND rentang_gaji IS NOT NULL GROUP BY 1', [$periodeAktif->id])->pluck('n', 'rentang_gaji') : collect();
+        $responTerbaru = $periodeAktif ? $this->q('SELECT a.nim, a.nama, a.tahun_lulus, r.diisi_pada, r.status_kerja FROM tracer_respons r
+                                                     JOIN alumni a ON a.id = r.alumni_id WHERE r.periode_id = ? ORDER BY r.diisi_pada DESC LIMIT 10', [$periodeAktif->id]) : collect();
+
+        // PB-25 · admin tetap melihat lowongan arsip; saring ?loker_status=tayang|arsip
+        $lokerStatus = in_array($req->query('loker_status'), ['tayang', 'arsip'], true) ? $req->query('loker_status') : null;
         $lowongan = $this->q('SELECT id, posisi, perusahaan, jenis, lokasi, tanggal_tutup, sumber, jumlah_klik, status
-                                FROM lowongan ORDER BY status, tanggal_tutup DESC');
+                                FROM lowongan' . ($lokerStatus ? ' WHERE status = ?' : '') . " ORDER BY (status = 'tayang') DESC, tanggal_tutup DESC",
+            $lokerStatus ? [$lokerStatus] : [])
+            ->map(function ($x) {
+                $x->url_edit = route('admin.alumni', ['tab' => 'loker', 'edit_loker' => $x->id]) . '#form-loker';
+                $x->url_hapus = route('admin.lowongan.hapus', $x->id);
+                return $x;
+            });
+        $editLoker = ($lid = $req->integer('edit_loker')) ? DB::selectOne('SELECT * FROM lowongan WHERE id = ?', [$lid]) : null;
+        abort_if($req->integer('edit_loker') && !$editLoker, 404);
 
         $tahunLulus = $this->q('SELECT DISTINCT tahun_lulus FROM alumni ORDER BY tahun_lulus DESC')->pluck('tahun_lulus');
 
-        return view('admin.alumni', compact('kpi', 'alumni', 'kegiatanAlumni', 'tracer', 'lowongan', 'tahunLulus'));
+        return \Inertia\Inertia::render('Admin/Alumni/Index', [
+            'kpi' => $kpi,
+            'alumni' => $alumni->values(),
+            'kegiatanAlumni' => $kegiatanAlumni->values(),
+            'tracer' => $tracer->values(),
+            'lowongan' => $lowongan->values(),
+            'tahunLulus' => $tahunLulus->values(),
+            'periodeAktif' => $periodeAktif,
+            'rekap' => $rekap,
+            'rekapGaji' => $rekapGaji,
+            'responTerbaru' => $responTerbaru->values(),
+            'lokerStatus' => $lokerStatus,
+            'editLoker' => $editLoker,
+            'statusKerja' => TracerController::STATUS_KERJA,
+            'gajiPilihan' => TracerController::GAJI,
+            'pertanyaanBawaanCount' => count(TracerController::PERTANYAAN_BAWAAN),
+            'jenisLoker' => LowonganController::JENIS,
+            'sumberLoker' => LowonganController::SUMBER,
+            'tabAwal' => (string) $req->query('tab', 'data'),
+            'tahunSekarang' => (int) date('Y'),
+            'url' => [
+                'dasar' => route('admin.alumni'),
+                'simpan_tracer' => route('admin.tracer.simpan'),
+                'simpan_lowongan' => route('admin.lowongan.simpan'),
+                'tracer_publik' => route('public.tracer'),
+            ],
+        ]);
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnforceAccess;
+use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,6 +15,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias(['access' => EnforceAccess::class]);
+        // React (Inertia): bagikan data bersama (menu, user, pesan) ke semua halaman React
+        $middleware->web(append: [HandleInertiaRequests::class]);
         // Belum login -> halaman login (membawa tujuan semula); sudah login -> dashboard
         $middleware->redirectGuestsTo(fn (Request $r) => route('login', $r->isMethod('GET') ? ['next' => $r->getRequestUri()] : []));
         $middleware->redirectUsersTo(fn () => route('admin.dashboard'));

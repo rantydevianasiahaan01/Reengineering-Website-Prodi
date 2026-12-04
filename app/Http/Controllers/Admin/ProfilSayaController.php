@@ -26,8 +26,15 @@ class ProfilSayaController extends Controller
         $dosen = $this->dosenSaya($request);
         if ($dosen) {
             $dosen->foto_path = $dosen->foto_id ? DB::table('berkas')->where('id', $dosen->foto_id)->value('path_penyimpanan') : null;
+            $dosen->foto_url = Berkas::urlFoto($dosen->foto_path);
+            $dosen->nama_lengkap = \App\Support\Label::namaDosen($dosen);
+            $dosen->url_publik = route('public.dosen_profil', $dosen->id);
         }
-        return view('admin.profil-saya', compact('dosen'));
+
+        return \Inertia\Inertia::render('Admin/ProfilSaya', [
+            'dosen' => $dosen,
+            'urlSimpan' => route('admin.profil_saya.simpan'),
+        ]);
     }
 
     public function simpan(Request $request)

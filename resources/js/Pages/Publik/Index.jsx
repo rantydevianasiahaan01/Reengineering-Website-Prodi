@@ -1,0 +1,290 @@
+// Beranda publik (padanan public/index.blade.php + beranda.js).
+import { Link } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import Kosong from '../../Components/Kosong';
+import LayoutPublik from '../../Layouts/LayoutPublik';
+import { inisial, namaDosen, tahun, tanggalPanjang } from '../../lib/format';
+
+const SLIDES = [
+    {
+        eyebrow: 'Program Sarjana · Terakreditasi [Peringkat]',
+        utama: true,
+        lead: 'Menghasilkan sarjana komputer yang menguasai rekayasa perangkat lunak, kecerdasan buatan, dan keamanan sistem — siap berkarier di industri maupun melanjutkan riset.',
+    },
+    ...Array.from({ length: 7 }, (_, idx) => {
+        const i = idx + 2;
+        return {
+            eyebrow: `Sorotan · [Kategori ${i}]`,
+            utama: false,
+            judulTeks: `[Judul slide ${i}]`,
+            lead: `[Deskripsi singkat slide ${i} — misalnya info PMB, prestasi mahasiswa, atau agenda prodi.]`,
+        };
+    }),
+];
+
+export default function Beranda({
+    statistik = {},
+    kelompokKeahlian = [],
+    profil = null,
+    dosen = [],
+    penelitianTerbaru = null,
+    publikasiTerbaru = null,
+    pkmTerbaru = null,
+    berita = [],
+    pengumuman = [],
+    urls = {},
+}) {
+    const [aktif, setAktif] = useState(0);
+    const [jeda, setJeda] = useState(() => (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) || false);
+    const [hover, setHover] = useState(false);
+
+    useEffect(() => {
+        if (SLIDES.length < 2 || jeda || hover) return undefined;
+        const t = setInterval(() => setAktif((c) => (c + 1) % SLIDES.length), 6000);
+        return () => clearInterval(t);
+    }, [jeda, hover]);
+
+    const geser = (i) => setAktif((i + SLIDES.length) % SLIDES.length);
+
+    const risetTerbaru = [
+        penelitianTerbaru ? [`Penelitian · ${tahun(penelitianTerbaru.mulai) || '–'}`, penelitianTerbaru.judul] : null,
+        publikasiTerbaru ? [`${publikasiTerbaru.jenis ?? 'Publikasi'} · ${publikasiTerbaru.indeks ?? publikasiTerbaru.tahun}`.trim(), publikasiTerbaru.judul] : null,
+        pkmTerbaru ? [`Pengabdian · ${tahun(pkmTerbaru.tanggal) || '–'}`, pkmTerbaru.judul] : null,
+    ].filter(Boolean);
+
+    const dosenTampil = dosen.slice(0, 4);
+    const beritaTampil = berita.slice(0, 3);
+    const pengumumanTampil = pengumuman.slice(0, 5);
+
+    return (
+        <LayoutPublik judul="Beranda" deskripsi="Website resmi Program Studi S1 Informatika">
+            {/* HERO + CAROUSEL */}
+            <section
+                className="bd-hero"
+                aria-roledescription="carousel"
+                aria-label="Sorotan program studi"
+                onMouseEnter={() => setHover(true)}
+                onMouseLeave={() => setHover(false)}
+                onFocusCapture={() => setHover(true)}
+                onBlurCapture={() => setHover(false)}
+            >
+                <div className="container">
+                    <div className="bd-slides">
+                        {SLIDES.map((s, n) => (
+                            <div key={n} className="bd-slide" role="group" aria-roledescription="slide" aria-label={`${n + 1} dari ${SLIDES.length}`} hidden={n !== aktif}>
+                                <div className="bd-hero-text">
+                                    <span className="bd-eyebrow">{s.eyebrow}</span>
+                                    {s.utama ? (
+                                        <h1>Program Studi <span className="bd-c-blue">S1</span><br /><span className="bd-grad-text">Informatika</span></h1>
+                                    ) : (
+                                        <h2 className="bd-hero-title"><span className="bd-grad-text">{s.judulTeks}</span></h2>
+                                    )}
+                                    <p className="bd-lead">{s.lead}</p>
+                                    <span className="bd-term" aria-hidden="true"><span className="bd-term-prompt">$</span> ./mulai --jalur=informatika<span className="bd-term-cursor" /></span>
+                                    <div className="row">
+                                        <Link className="bd-btn bd-btn-grad" href={urls.kurikulum ?? '/kurikulum'}>Lihat Kurikulum</Link>
+                                        <Link className="bd-btn bd-btn-outline" href={urls.pmb ?? '/pmb'}>Info Pendaftaran</Link>
+                                    </div>
+                                </div>
+                                <div className="bd-hero-art">
+                                    <img src="/assets/img/beranda/hero-ilustrasi.png" width="500" height="370" alt="" loading={n > 0 ? 'lazy' : undefined} />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="bd-carousel-bar">
+                        <button className="bd-round" type="button" aria-label="Slide sebelumnya" onClick={() => geser(aktif - 1)}>‹</button>
+                        <div className="bd-dots">
+                            {SLIDES.map((_, n) => (
+                                <button key={n} type="button" aria-label={`Ke slide ${n + 1}`} aria-current={n === aktif ? 'true' : undefined} onClick={() => geser(n)} />
+                            ))}
+                        </div>
+                        <button className="bd-round" type="button" aria-label="Slide berikutnya" onClick={() => geser(aktif + 1)}>›</button>
+                        <button className="bd-round bd-pause" type="button" aria-label={jeda ? 'Lanjutkan putar otomatis' : 'Jeda putar otomatis'} aria-pressed={jeda} onClick={() => setJeda(!jeda)}>
+                            <svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx=".5" /><rect x="7" y="1.5" width="3" height="9" rx=".5" /></svg>
+                        </button>
+                    </div>
+
+                    <nav className="bd-quick" aria-label="Akses cepat">
+                        <Link href={urls.kalender ?? '/kalender'}><span className="bd-quick-ic" aria-hidden="true">📅</span>Kalender Akademik</Link>
+                        <Link href={urls.pmb ?? '/pmb'}><span className="bd-quick-ic" aria-hidden="true">🎓</span>Info Penerimaan Mahasiswa Baru</Link>
+                        <Link href={urls.kurikulum ?? '/kurikulum'}><span className="bd-quick-ic" aria-hidden="true">📚</span>Kurikulum &amp; RPS</Link>
+                        <Link href={urls.profil ?? '/profil'}><span className="bd-quick-ic" aria-hidden="true">🧭</span>Profil &amp; Visi Misi</Link>
+                    </nav>
+                </div>
+            </section>
+
+            {/* STATISTIK */}
+            <section className="bd-stats" aria-label="Angka program studi">
+                <div className="container">
+                    <div className="grid-4">
+                        <div className="bd-stat"><div className="n">{statistik.akreditasi ?? '–'}</div><div className="l">Peringkat akreditasi BAN-PT / LAM INFOKOM</div></div>
+                        <div className="bd-stat"><div className="n">{statistik.dosen ?? '–'}</div><div className="l">Dosen tetap{statistik.doktor !== undefined ? `, ${statistik.doktor} bergelar doktor` : ''}</div></div>
+                        <div className="bd-stat"><div className="n">{statistik.mahasiswa ?? '–'}</div><div className="l">Mahasiswa aktif</div></div>
+                        <div className="bd-stat"><div className="n">{statistik.tracer !== undefined ? `${statistik.tracer}%` : '–'}</div><div className="l">Lulusan bekerja ≤ 6 bulan (tracer study)</div></div>
+                    </div>
+                </div>
+            </section>
+
+            {/* LAYANAN AKADEMIK */}
+            <section className="bd-section">
+                <div className="container">
+                    <div className="bd-head"><div><h2>Layanan Akademik Cepat</h2><p>Semua yang mahasiswa aktif butuhkan, satu klik.</p></div></div>
+                    <div className="grid-4">
+                        <Link className="bd-card bd-service" href={urls.kalender ?? '/kalender'}><strong>Kalender Akademik</strong><span>Jadwal KRS, UTS, UAS, dan wisuda semester ini.</span></Link>
+                        <Link className="bd-card bd-service" href={`${urls.layanan ?? '/layanan'}#jadwal`}><strong>Jadwal Kuliah</strong><span>Jadwal per kelas, ruang, dan dosen pengampu.</span></Link>
+                        <Link className="bd-card bd-service" href={`${urls.layanan ?? '/layanan'}#ta`}><strong>Tugas Akhir / Skripsi</strong><span>Alur, template, pendaftaran seminar &amp; sidang.</span></Link>
+                        <Link className="bd-card bd-service" href={`${urls.layanan ?? '/layanan'}#kp`}><strong>Kerja Praktik &amp; MBKM</strong><span>Syarat, mitra, dan konversi SKS.</span></Link>
+                        <Link className="bd-card bd-service" href={`${urls.layanan ?? '/layanan'}#surat`}><strong>Layanan Surat</strong><span>Surat aktif kuliah, rekomendasi, izin riset.</span></Link>
+                        <Link className="bd-card bd-service" href={`${urls.layanan ?? '/layanan'}#unduhan`}><strong>Unduhan Formulir</strong><span>Formulir dan panduan akademik terbaru.</span></Link>
+                        <Link className="bd-card bd-service" href={`${urls.layanan ?? '/layanan'}#wali`}><strong>Dosen Wali</strong><span>Cari dosen pembimbing akademik Anda.</span></Link>
+                        <Link className="bd-card bd-service" href={`${urls.layanan ?? '/layanan'}#beasiswa`}><strong>Beasiswa</strong><span>Info beasiswa internal dan eksternal.</span></Link>
+                    </div>
+                </div>
+            </section>
+
+            {/* BIDANG PEMINATAN */}
+            <section className="bd-section bd-pt0">
+                <div className="container">
+                    <div className="bd-head">
+                        <div><h2>Bidang Peminatan</h2><p>Kelompok keahlian dan mata kuliah pilihan.</p></div>
+                        <Link className="bd-link" href={urls.kurikulum ?? '/kurikulum'}>Struktur kurikulum &amp; RPS →</Link>
+                    </div>
+                    <div className="grid-4">
+                        {kelompokKeahlian.length > 0 ? kelompokKeahlian.map((kk, i) => (
+                            <article key={kk.kode ?? i} className="bd-card bd-kk">
+                                <img src={`/assets/img/beranda/peminatan-${(i % 4) + 1}.png`} width="274" height="136" alt="" loading="lazy" />
+                                <div className="body">
+                                    <span className="bd-code">{kk.kode}</span>
+                                    <h3>{kk.nama}</h3>
+                                    {kk.deskripsi && <p>{kk.deskripsi}</p>}
+                                    {kk.lab && <span className="bd-lab">Lab: {kk.lab}</span>}
+                                </div>
+                            </article>
+                        )) : <Kosong judul="Belum ada bidang peminatan" pesan="Kelompok keahlian akan tampil di sini setelah diisi melalui panel admin." ikon="dokumen" />}
+                    </div>
+                </div>
+            </section>
+
+            {/* PROFIL LULUSAN */}
+            <section className="bd-band">
+                <div className="container bd-split">
+                    <div className="bd-band-text">
+                        <span className="bd-eyebrow bd-eyebrow-gold">Visi · Misi · CPL</span>
+                        <h2>Profil Lulusan &amp; Capaian Pembelajaran</h2>
+                        <p>{profil?.visi ? `Visi: ${profil.visi} ` : ''}Profil lulusan dan CPL disusun mengacu pada KKNI level 6 dan rekomendasi APTIKOM.</p>
+                        <Link className="bd-link bd-link-light" href={urls.profil ?? '/profil'}>Baca visi, misi &amp; tujuan lengkap →</Link>
+                    </div>
+                    <div className="bd-glass-grid">
+                        <div className="bd-glass"><strong>Software Engineer</strong><span>Merancang dan membangun aplikasi berkualitas dalam tim.</span></div>
+                        <div className="bd-glass"><strong>Data Scientist / AI Engineer</strong><span>Mengolah data dan membangun model cerdas.</span></div>
+                        <div className="bd-glass"><strong>Network &amp; Security Engineer</strong><span>Mengamankan dan mengelola infrastruktur TI.</span></div>
+                        <div className="bd-glass"><strong>Akademisi &amp; Peneliti</strong><span>Siap melanjutkan studi S2 dan riset informatika.</span></div>
+                    </div>
+                </div>
+            </section>
+
+            {/* DOSEN */}
+            <section className="bd-section">
+                <div className="container">
+                    <div className="bd-head">
+                        <div><h2>Dosen &amp; Kepakaran</h2><p>Profil terhubung ke SINTA, Google Scholar, dan ORCID.</p></div>
+                        <Link className="bd-link" href={urls.dosen ?? '/dosen'}>Semua dosen →</Link>
+                    </div>
+                    <div className="grid-4">
+                        {dosenTampil.length > 0 ? dosenTampil.map((d) => (
+                            <Link key={d.id} className="bd-card bd-dosen" href={`/dosen/${d.id}`}>
+                                <span className="bd-avatar">{inisial(d.nama)}</span>
+                                <span className="info">
+                                    <strong>{namaDosen(d)}</strong>
+                                    <span className="jab">{d.jabatan_fungsional}</span>
+                                    {d.bidang_keahlian && <span className="bid">{d.bidang_keahlian}</span>}
+                                </span>
+                            </Link>
+                        )) : <Kosong judul="Belum ada data dosen" pesan="Profil dosen akan tampil di sini setelah diisi melalui panel admin." ikon="orang" />}
+                    </div>
+                </div>
+            </section>
+
+            {/* PENELITIAN & KERJA SAMA */}
+            <section className="bd-section bd-pt0">
+                <div className="container bd-split">
+                    <div className="bd-card bd-panel">
+                        <h2>Penelitian &amp; Pengabdian</h2>
+                        {risetTerbaru.length > 0 ? (
+                            <ul className="bd-list">
+                                {risetTerbaru.map(([label, judul], i) => (
+                                    <li key={i}><span className="bd-code bd-code-muted">{label}</span><strong>{judul}</strong></li>
+                                ))}
+                            </ul>
+                        ) : <Kosong judul="Belum ada data riset" pesan="Penelitian, publikasi, dan pengabdian terbaru akan tampil di sini." ikon="dokumen" kecil />}
+                        <Link className="bd-link" href={urls.riset ?? '/riset'}>Semua penelitian →</Link>
+                    </div>
+                    <div className="bd-card bd-panel">
+                        <h2>Kerja Sama &amp; Mitra Industri</h2>
+                        <p className="bd-panel-sub">Mitra magang, MBKM, sertifikasi, dan riset bersama.</p>
+                        <div className="bd-logos">
+                            {Array.from({ length: 6 }, (_, i) => <span key={i}>[Logo mitra]</span>)}
+                        </div>
+                        <Link className="bd-link" href={urls.kerjaSama ?? '/formulir/kerja-sama'}>Ajukan kerja sama →</Link>
+                    </div>
+                </div>
+            </section>
+
+            {/* BERITA & PENGUMUMAN */}
+            <section className="bd-section bd-ruled">
+                <div className="container bd-split">
+                    <div>
+                        <div className="bd-head bd-head-tight"><h2>Berita Prodi</h2><Link className="bd-link" href={urls.kegiatan ?? '/kegiatan'}>Semua berita →</Link></div>
+                        <div className="bd-news">
+                            {beritaTampil.length > 0 ? beritaTampil.map((b, i) => (
+                                <Link key={b.id ?? i} className="bd-card bd-news-card" href={urls.kegiatan ?? '/kegiatan'}>
+                                    <img src={b.gambar ? `/storage/${b.gambar}` : `/assets/img/beranda/berita-${(i % 3) + 1}.png`} width="192" height="149" alt="" loading="lazy" />
+                                    <span className="body">
+                                        <span className="meta"><span>{tanggalPanjang(b.terbit_pada)}</span></span>
+                                        <strong>{b.judul}</strong>
+                                        <span className="more">Baca selengkapnya →</span>
+                                    </span>
+                                </Link>
+                            )) : <Kosong judul="Belum ada berita" ikon="dokumen" kecil />}
+                        </div>
+                    </div>
+                    <div>
+                        <div className="bd-head bd-head-tight"><h2>Pengumuman</h2><a className="bd-link" href="#">Semua pengumuman →</a></div>
+                        {pengumumanTampil.length > 0 ? (
+                            <ul className="bd-card bd-announce">
+                                {pengumumanTampil.map((p, i) => (
+                                    <li key={p.id ?? i}>
+                                        <a href={p.lampiran ? `/storage/${p.lampiran}` : '#'}>
+                                            <span className="bd-badge">INFO</span>
+                                            <span className="txt"><strong>{p.judul}</strong><span>{tanggalPanjang(p.terbit_pada)}</span></span>
+                                            <span className="arr" aria-hidden="true">→</span>
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : <Kosong judul="Belum ada pengumuman" ikon="kalender" kecil />}
+                    </div>
+                </div>
+            </section>
+
+            {/* PENJAMINAN MUTU */}
+            <section className="bd-section">
+                <div className="container">
+                    <div className="bd-mutu">
+                        <div>
+                            <h2>Penjaminan Mutu &amp; Transparansi</h2>
+                            <p>Sertifikat akreditasi, dokumen SPMI, survei kepuasan, dan tracer study tersedia untuk publik.</p>
+                        </div>
+                        <div className="bd-mutu-actions">
+                            <Link className="bd-btn bd-btn-outline" href={`${urls.profil ?? '/profil'}#akreditasi`}>Sertifikat Akreditasi</Link>
+                            <Link className="bd-btn bd-btn-outline" href={urls.alumni ?? '/alumni'}>Tracer Study</Link>
+                            <a className="bd-btn bd-btn-outline" href="#">Dokumen SPMI</a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </LayoutPublik>
+    );
+}
