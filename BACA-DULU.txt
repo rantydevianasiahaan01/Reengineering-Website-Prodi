@@ -1,22 +1,8 @@
-07 · CAROUSEL: PANAH DI FOTO, TANPA PAUSE, PARALLAX, FOTO GERBANG
-=================================================================
-Pasang SETELAH zip 06. Salin isi zip ke folder proyek (timpa).
+10 · TOMBOL SQUISHY
+===================
+Pasang SETELAH zip 09. Hanya 2 file (timpa):
+  resources/css/animasi-publik.css  -> + bagian "4. Tombol squishy" di paling bawah
+  resources/js/lib/animasi.js       -> + 1 baris agar efek tekan juga jalan di iPhone/Safari
 
-File:
-  resources/js/Pages/Publik/Index.jsx         -> slide 1 pakai foto gerbang, tombol pause dihapus,
-                                                 panah pindah ke sisi kiri-kanan foto, parallax saat digulir
-  resources/css/tema-publik.css               -> gaya panah (muncul saat kursor di atas foto) + parallax
-  public/assets/img/beranda/slide-gerbang.jpg -> BARU: foto papan nama IT Del (dipotong 16:9)
-
-PERUBAHAN MANUAL (1 baris, tidak ikut di zip):
-  config/prodi.php, cari baris:
-      'fakultas'    => '[Nama Fakultas]',
-  ganti menjadi:
-      'fakultas'    => 'Informatika dan Teknik Elektro',
-  lalu jalankan:  php artisan config:clear
-
-Catatan:
-- Di HP (layar sentuh tidak punya hover) panah selalu tampil, ukurannya lebih kecil.
-- Putar otomatis tetap berhenti saat kursor di atas carousel. Bila pengguna menyalakan
-  "kurangi animasi" di sistem operasinya, putar otomatis & parallax dimatikan.
-- hero-ilustrasi.png tidak dipakai lagi tapi tidak dihapus.
+Berlaku untuk: .btn, .bd-btn, chip filter, panah carousel (termasuk "Daftar PMB";
+ukurannya tetap 127 x 44 px karena efeknya hanya transform).
