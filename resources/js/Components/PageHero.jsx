@@ -20,3 +20,9 @@ export default function PageHero({ judul, lead, jejak = [['Beranda', '/']], foto
         </section>
     );
 }
+
+// Untuk halaman lama yang menulis <section className="page-hero"> sendiri:
+// <section className="page-hero ph-foto" style={gayaHeroFoto('kegiatan')}> -> /assets/img/hero/kegiatan.jpg
+export function gayaHeroFoto(nama) {
+    return { '--ph-foto': `url("/assets/img/hero/${nama}.jpg")` };
+}

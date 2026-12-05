@@ -1,25 +1,21 @@
-PERBAIKAN: Route [admin.berita] not defined
+Foto latar hero (bagian biru di bawah header) — Mahasiswa, Kegiatan, Alumni, Riset
+================================================================================
 
-Penyebab: routes/web.php versi lama (batch 1) menimpa route fitur tim:
-  PB-30 admin Berita & Pengumuman, admin Kurikulum, halaman publik /pengumuman,
-  PB-31 Sinkronisasi SINTA & Scopus.
-Controller-nya masih ada (KontenController, KurikulumController, SinkronisasiController,
-InformasiController), hanya route-nya yang hilang.
+Salin folder "public" di zip ini ke folder website-prodi (gabungkan dengan public yang sudah ada):
+  public/assets/img/hero/mahasiswa.jpg   <- Mahasiswa.jpeg           -> halaman /mahasiswa
+  public/assets/img/hero/kegiatan.jpg    <- Kegiatan_Prodi.jpeg      -> /kegiatan dan detail kegiatan
+  public/assets/img/hero/alumni.jpg      <- Alumni.jpeg              -> /alumni
+  public/assets/img/hero/riset.jpg       <- foto Program Kemitraan   -> /riset (riset & pengabdian)
 
-1) TIMPA file-file di zip ini (sudah dibuat dari file di laptopmu yang SEKARANG):
-   routes/web.php                                  -> route tim dipulihkan + Galeri/Kontak/Kalender
-   app/Http/Controllers/PublikInformasiController.php -> tinggal Galeri, Kontak, Kalender
-                                                      (Berita/Pengumuman/Kurikulum/Beranda pakai InformasiController milik tim)
-   resources/js/Pages/Publik/Berita/Index.jsx + Detail.jsx, Components/KartuBerita.jsx
-                                                   -> tampilan Figma, data dari InformasiController
-   resources/js/Pages/Publik/Kalender.jsx          -> data dari v_kalender_publik
+Tidak ada kode yang diubah: halaman-halaman itu sudah memanggil gayaHeroFoto('<nama>')
+yang membaca file di atas. Cukup refresh browser (Ctrl+F5).
 
-2) HAPUS file ini (controller dummy lama dari saya, sudah tidak dipakai):
-   app/Http/Controllers/BeritaController.php
-   -> di terminal:  git rm app/Http/Controllers/BeritaController.php
-      (atau hapus manual lewat Explorer VS Code)
+Transparansi: tetap memakai lapisan gradasi dari Figma (resources/css/publik-tambahan.css, .page-hero.ph-foto):
+  kiri  rgba(15,27,77,0.82)  -> teks putih tetap terbaca
+  tengah rgba(26,79,149,0.74)
+  kanan rgba(34,132,195,0.66) -> foto paling terlihat
 
-3) Jalankan:
-   php artisan route:clear
-   php artisan route:list --name=admin.berita     (harus muncul 3 route)
-   lalu buka http://localhost:8000/admin
+Pengolahan foto: dipotong ke pita 8:3 yang berpusat di wajah (hero berbentuk lebar & pendek),
+lebar maks 1920 px, JPEG progresif kualitas 76 (total ~0,85 MB, dari ~3 MB).
+
+Saran commit: feat(publik): foto latar hero Mahasiswa, Kegiatan, Alumni, Riset

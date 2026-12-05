@@ -1,6 +1,6 @@
 // PB-24 · Kuesioner Tracer Study Alumni (padanan public/tracer.blade.php).
 import { Link, useForm, usePage } from '@inertiajs/react';
-import HeroArt from '../../Components/HeroArt';
+import { gayaHeroFoto } from '../../Components/PageHero';
 import Kosong from '../../Components/Kosong';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 import { tanggalPanjang } from '../../lib/format';
@@ -38,8 +38,7 @@ export default function Tracer({
 
     return (
         <LayoutPublik judul="Tracer Study Alumni" deskripsi="Kuesioner tracer study alumni Program Studi S1 Informatika">
-            <section className="page-hero">
-                <HeroArt art="alumni" />
+            <section className="page-hero ph-foto" style={gayaHeroFoto('tracer')}>
                 <div className="container">
                     <div className="breadcrumb"><Link href="/">Beranda</Link> / <Link href={urlAlumni}>Alumni</Link> / Tracer Study</div>
                     <h1>Tracer Study Alumni</h1>

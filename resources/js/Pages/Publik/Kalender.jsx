@@ -4,7 +4,7 @@
 // Props: tahunAkademik ('2026/2027' | null), acara[{id, periode, judul, kategori, tanggal_mulai, tanggal_selesai, keterangan}]
 import { Link } from '@inertiajs/react';
 import Kosong from '../../Components/Kosong';
-import HeroArt from '../../Components/HeroArt';
+import { gayaHeroFoto } from '../../Components/PageHero';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 import { tanggalPanjang } from '../../lib/format';
 
@@ -18,8 +18,7 @@ export default function Kalender({ tahunAkademik = null, acara = [] }) {
 
     return (
         <LayoutPublik judul="Kalender Akademik" deskripsi="Jadwal kegiatan akademik Program Studi S1 Informatika">
-            <section className="page-hero">
-                <HeroArt art="kalender" />
+            <section className="page-hero ph-foto" style={gayaHeroFoto('kalender')}>
                 <div className="container">
                     <div className="breadcrumb"><Link href="/">Beranda</Link> / Kalender Akademik</div>
                     <h1>Kalender Akademik</h1>

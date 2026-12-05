@@ -1,7 +1,7 @@
 // PB-30 · Halaman Kurikulum & RPS (publik). Data dari kurikulum AKTIF di panel admin,
 // ditampilkan per semester beserta mata kuliahnya; RPS dapat diunduh bila sudah diunggah.
 import { Link } from '@inertiajs/react';
-import HeroArt from '../../Components/HeroArt';
+import { gayaHeroFoto } from '../../Components/PageHero';
 import Kosong from '../../Components/Kosong';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 
@@ -12,8 +12,7 @@ export default function Kurikulum({ kurikulum = null, semester = [] }) {
 
     return (
         <LayoutPublik judul="Kurikulum & RPS" deskripsi="Struktur kurikulum per semester dan Rencana Pembelajaran Semester (RPS) Program Studi S1 Informatika">
-            <section className="page-hero">
-                <HeroArt art="dokumen" />
+            <section className="page-hero ph-foto" style={gayaHeroFoto('kurikulum')}>
                 <div className="container">
                     <div className="breadcrumb"><Link href="/">Beranda</Link> / Kurikulum &amp; RPS</div>
                     <h1>Kurikulum &amp; RPS</h1>

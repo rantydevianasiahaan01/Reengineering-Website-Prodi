@@ -1,6 +1,6 @@
 // Halaman Layanan Akademik (padanan public/layanan.blade.php).
 import { Link, usePage } from '@inertiajs/react';
-import HeroArt from '../../Components/HeroArt';
+import { gayaHeroFoto } from '../../Components/PageHero';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 
 const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
@@ -21,8 +21,7 @@ export default function Layanan() {
     const { url } = usePage().props;
     return (
         <LayoutPublik judul="Layanan Akademik" deskripsi="KRS, jadwal kuliah, tugas akhir, kerja praktik, surat, dosen wali, beasiswa, dan unduhan formulir">
-            <section className="page-hero">
-                <HeroArt art="orang" />
+            <section className="page-hero ph-foto" style={gayaHeroFoto('layanan')}>
                 <div className="container">
                     <div className="breadcrumb"><Link href="/">Beranda</Link> / Layanan Akademik</div>
                     <h1>Layanan Akademik</h1>
