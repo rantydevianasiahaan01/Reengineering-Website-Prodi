@@ -1,6 +1,6 @@
 // PB-20/21/22 · Detail kegiatan + pendaftaran online (padanan public/kegiatan-detail.blade.php).
 import { Link, useForm, usePage } from '@inertiajs/react';
-import HeroArt from '../../../Components/HeroArt';
+import { gayaHeroFoto } from '../../../Components/PageHero';
 import Kosong from '../../../Components/Kosong';
 import LayoutPublik from '../../../Layouts/LayoutPublik';
 import { gabung, jam, potong, tanggalPanjang, teksStatus } from '../../../lib/format';
@@ -26,8 +26,7 @@ export default function KegiatanDetail({ kegiatan, fotoKegiatan = [], urlDaftar,
 
     return (
         <LayoutPublik judul={kegiatan.judul} deskripsi={potong(deskripsiBersih || 'Detail kegiatan Program Studi S1 Informatika', 155)}>
-            <section className="page-hero">
-                <HeroArt art="kalender" />
+            <section className="page-hero ph-foto" style={gayaHeroFoto('kegiatan')}>
                 <div className="container">
                     <div className="breadcrumb"><Link href="/">Beranda</Link> / <Link href={urlSemua}>Kegiatan</Link> / Detail</div>
                     <span className="eyebrow">{kegiatan.kategori_label}</span>

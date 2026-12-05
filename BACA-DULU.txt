@@ -1,0 +1,21 @@
+Foto latar hero (bagian biru di bawah header) — Mahasiswa, Kegiatan, Alumni, Riset
+================================================================================
+
+Salin folder "public" di zip ini ke folder website-prodi (gabungkan dengan public yang sudah ada):
+  public/assets/img/hero/mahasiswa.jpg   <- Mahasiswa.jpeg           -> halaman /mahasiswa
+  public/assets/img/hero/kegiatan.jpg    <- Kegiatan_Prodi.jpeg      -> /kegiatan dan detail kegiatan
+  public/assets/img/hero/alumni.jpg      <- Alumni.jpeg              -> /alumni
+  public/assets/img/hero/riset.jpg       <- foto Program Kemitraan   -> /riset (riset & pengabdian)
+
+Tidak ada kode yang diubah: halaman-halaman itu sudah memanggil gayaHeroFoto('<nama>')
+yang membaca file di atas. Cukup refresh browser (Ctrl+F5).
+
+Transparansi: tetap memakai lapisan gradasi dari Figma (resources/css/publik-tambahan.css, .page-hero.ph-foto):
+  kiri  rgba(15,27,77,0.82)  -> teks putih tetap terbaca
+  tengah rgba(26,79,149,0.74)
+  kanan rgba(34,132,195,0.66) -> foto paling terlihat
+
+Pengolahan foto: dipotong ke pita 8:3 yang berpusat di wajah (hero berbentuk lebar & pendek),
+lebar maks 1920 px, JPEG progresif kualitas 76 (total ~0,85 MB, dari ~3 MB).
+
+Saran commit: feat(publik): foto latar hero Mahasiswa, Kegiatan, Alumni, Riset

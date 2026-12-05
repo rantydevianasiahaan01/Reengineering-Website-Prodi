@@ -2,7 +2,7 @@
 // Props: dosen[], statistik{}, kelompokKeahlian[], tendik[], filter{q,kk,jafung}, jafungPilihan[], urlDasar
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import HeroArt from '../../../Components/HeroArt';
+import { gayaHeroFoto } from '../../../Components/PageHero';
 import Kosong from '../../../Components/Kosong';
 import LayoutPublik from '../../../Layouts/LayoutPublik';
 import { gabung } from '../../../lib/format';
@@ -37,8 +37,7 @@ export default function DosenIndex({ dosen, statistik, kelompokKeahlian, tendik,
     const angka = (n) => (statistik.total ? n : '–');
     return (
         <LayoutPublik judul="Direktori Dosen" deskripsi="Daftar dosen Program Studi S1 Informatika beserta kepakarannya">
-            <section className="page-hero">
-                <HeroArt art="dosen" />
+            <section className="page-hero ph-foto" style={gayaHeroFoto('dosen')}>
                 <div className="container">
                     <div className="breadcrumb"><Link href="/">Beranda</Link> / Dosen</div>
                     <h1>Dosen &amp; Tenaga Pendidik</h1>

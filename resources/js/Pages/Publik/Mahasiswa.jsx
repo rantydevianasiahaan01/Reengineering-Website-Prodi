@@ -1,7 +1,7 @@
 // PB-14 & PB-16 · Halaman Mahasiswa publik (padanan public/mahasiswa.blade.php).
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
-import HeroArt from '../../Components/HeroArt';
+import { gayaHeroFoto } from '../../Components/PageHero';
 import Kosong from '../../Components/Kosong';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 import { angka, gabung, namaDosen, tahun, teksStatus } from '../../lib/format';
@@ -25,8 +25,7 @@ export default function Mahasiswa({ statMahasiswa = {}, perAngkatan = [], presta
 
     return (
         <LayoutPublik judul="Mahasiswa" deskripsi="Statistik, prestasi, dan karya mahasiswa Informatika">
-            <section className="page-hero">
-                <HeroArt art="orang" />
+            <section className="page-hero ph-foto" style={gayaHeroFoto('mahasiswa')}>
                 <div className="container">
                     <div className="breadcrumb"><Link href="/">Beranda</Link> / Mahasiswa</div>
                     <h1>Mahasiswa Informatika</h1>

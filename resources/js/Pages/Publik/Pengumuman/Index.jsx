@@ -1,7 +1,7 @@
 // PB-30 · Daftar pengumuman (publik). Penting di atas, lalu terbaru; 10 per halaman.
 // Pengumuman yang lewat "berlaku sampai" otomatis tidak tampil (view v_pengumuman_publik).
 import { Link } from '@inertiajs/react';
-import HeroArt from '../../../Components/HeroArt';
+import { gayaHeroFoto } from '../../../Components/PageHero';
 import Kosong from '../../../Components/Kosong';
 import Paginasi from '../../../Components/Paginasi';
 import LayoutPublik from '../../../Layouts/LayoutPublik';
@@ -11,8 +11,7 @@ export default function PengumumanIndex({ pengumuman }) {
     const daftar = pengumuman?.data ?? [];
     return (
         <LayoutPublik judul="Pengumuman" deskripsi="Pengumuman resmi Program Studi S1 Informatika">
-            <section className="page-hero">
-                <HeroArt art="kalender" />
+            <section className="page-hero ph-foto" style={gayaHeroFoto('pengumuman')}>
                 <div className="container">
                     <div className="breadcrumb"><Link href="/">Beranda</Link> / Pengumuman</div>
                     <h1>Pengumuman</h1>

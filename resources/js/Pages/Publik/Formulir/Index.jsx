@@ -1,14 +1,13 @@
 // Halaman daftar Formulir Layanan (padanan public/formulir.blade.php).
 import { Link, usePage } from '@inertiajs/react';
-import HeroArt from '../../../Components/HeroArt';
+import { gayaHeroFoto } from '../../../Components/PageHero';
 import LayoutPublik from '../../../Layouts/LayoutPublik';
 
 export default function FormulirIndex({ daftar = [] }) {
     const { url } = usePage().props;
     return (
         <LayoutPublik judul="Formulir Layanan" deskripsi="Formulir layanan publik Program Studi S1 Informatika">
-            <section className="page-hero">
-                <HeroArt art="alumni" />
+            <section className="page-hero ph-foto" style={gayaHeroFoto('formulir')}>
                 <div className="container">
                     <div className="breadcrumb"><Link href="/">Beranda</Link> / Formulir Layanan</div>
                     <h1>Formulir Layanan</h1>

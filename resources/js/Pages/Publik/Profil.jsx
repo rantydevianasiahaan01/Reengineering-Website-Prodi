@@ -1,6 +1,6 @@
 // PB-10 · Profil & Visi Misi publik (padanan public/profil.blade.php).
 import { Link } from '@inertiajs/react';
-import HeroArt from '../../Components/HeroArt';
+import { gayaHeroFoto } from '../../Components/PageHero';
 import Kosong from '../../Components/Kosong';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 import { baris, namaDosen, tahun, tanggalPanjang } from '../../lib/format';
@@ -17,8 +17,7 @@ export default function Profil({ profil = null, misi = [], sasaran = [], struktu
 
     return (
         <LayoutPublik judul="Profil & Visi Misi" deskripsi="Sejarah, visi, misi, tujuan, struktur organisasi, dan akreditasi prodi">
-            <section className="page-hero">
-                <HeroArt art="dokumen" />
+            <section className="page-hero ph-foto" style={gayaHeroFoto('profil')}>
                 <div className="container">
                     <div className="breadcrumb"><Link href="/">Beranda</Link> / Profil</div>
                     <h1>Profil Program Studi</h1>
