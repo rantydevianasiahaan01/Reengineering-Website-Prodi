@@ -147,5 +147,7 @@ return [
         'kontak'      => '[Telepon] · [Email prodi]',
         'jam_layanan' => '[08.00–16.00]',
         'tahun'       => '[Tahun]',
+        // PB-34 · Himpunan Mahasiswa Informatika (HIMASTI) IT Del — ganti lewat HIMASTI_URL di .env bila alamatnya berubah
+        'himasti_url' => env('HIMASTI_URL', 'https://www.instagram.com/himasti_itdel/'),
     ],
 ];
