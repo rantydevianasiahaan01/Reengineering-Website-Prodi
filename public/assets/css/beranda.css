@@ -187,3 +187,13 @@ a.bd-card:hover { border-color: #BFD3EE; box-shadow: 0 8px 22px rgba(5, 117, 196
   .bd-dots button { width: 12px; }
   .bd-dots button[aria-current="true"] { width: 22px; }
 }
+
+/* ---------- PB-35 · Statistik kepakaran dosen & alumni ---------- */
+.bd-statistik { padding-bottom: 0; }
+.bd-bar-list { align-self: stretch; list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.bd-bar-label { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; margin-bottom: 6px; color: var(--bd-navy, #0F2747); }
+.bd-bar-label strong { white-space: nowrap; }
+.bd-bar { display: block; height: 10px; border-radius: 99px; background: #E6ECF5; overflow: hidden; }
+.bd-bar > span { display: block; height: 100%; border-radius: 99px; background: var(--bd-grad); }
+.bd-ringkas { align-content: start; }
+.bd-ringkas .bd-link { font-size: 14px; }
