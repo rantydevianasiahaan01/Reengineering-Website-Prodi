@@ -67,6 +67,48 @@ class InformasiController extends Controller
             'berita' => $berita->values(),
             'pengumuman' => $pengumuman->values(),
             'urls' => ['berita' => route('public.berita'), 'pengumuman' => route('public.pengumuman')],
+        ] + $this->statistikProdi();
+    }
+
+    /**
+     * PB-35 · Statistik publik yang dihitung otomatis dari database (hanya angka agregat, tanpa data pribadi):
+     *  - kepakaran dosen per kelompok keahlian (view v_statistik_kepakaran)
+     *  - jumlah mahasiswa aktif & alumni (alumni = tabel alumni + mahasiswa berstatus lulus, tanpa dobel)
+     *  - angka ringkas beranda: peringkat akreditasi, dosen tetap, bergelar doktor, % lulusan bekerja ≤ 6 bulan
+     */
+    public function statistikProdi(): array
+    {
+        $kk = collect(DB::select('SELECT kode, nama, jumlah_dosen FROM v_statistik_kepakaran ORDER BY jumlah_dosen DESC, nama'))
+            ->map(fn ($k) => ['kode' => $k->kode, 'nama' => $k->nama, 'jumlah' => (int) $k->jumlah_dosen]);
+        $tanpaKk = (int) DB::scalar('SELECT count(*) FROM dosen WHERE aktif AND tampil_publik AND kelompok_keahlian_id IS NULL');
+        if ($tanpaKk > 0) {
+            $kk->push(['kode' => null, 'nama' => 'Belum ditetapkan', 'jumlah' => $tanpaKk]);
+        }
+        $totalDosen = $kk->sum('jumlah');
+
+        $mahasiswaAktif = (int) DB::scalar("SELECT count(*) FROM mahasiswa WHERE status = 'aktif'");
+        $alumni = (int) DB::scalar("SELECT count(*) FROM (SELECT mahasiswa_id FROM alumni
+                                                          UNION SELECT id FROM mahasiswa WHERE status = 'lulus') x");
+
+        $akreditasi = DB::table('akreditasi')->where('aktif', true)->value('peringkat');
+        $tracer = DB::selectOne("SELECT jumlah_responden, tunggu_maks_6_bulan FROM v_rekap_tracer
+                                  WHERE status = 'diterbitkan' AND jumlah_responden > 0 ORDER BY tahun_lulus_sampai DESC, periode_id DESC LIMIT 1");
+
+        return [
+            'statistik' => array_filter([
+                'akreditasi' => $akreditasi ? (['unggul' => 'Unggul', 'baik_sekali' => 'Baik Sekali', 'baik' => 'Baik'][$akreditasi] ?? $akreditasi) : null,
+                'dosen' => (int) DB::scalar("SELECT count(*) FROM dosen WHERE aktif AND status_kepegawaian = 'tetap'"),
+                'doktor' => (int) DB::scalar("SELECT count(DISTINCT d.id) FROM dosen d JOIN riwayat_pendidikan_dosen r ON r.dosen_id = d.id
+                                               WHERE d.aktif AND r.jenjang = 'S3'"),
+                'mahasiswa' => $mahasiswaAktif,
+                'tracer' => $tracer ? (int) round($tracer->tunggu_maks_6_bulan * 100 / $tracer->jumlah_responden) : null,
+            ], fn ($v) => $v !== null),
+            'kepakaran' => [
+                'total_dosen' => $totalDosen,
+                'per_kk' => $kk->map(fn ($k) => $k + ['persen' => $totalDosen ? (int) round($k['jumlah'] * 100 / $totalDosen) : 0])->values(),
+            ],
+            'ringkasan' => ['mahasiswa_aktif' => $mahasiswaAktif, 'alumni' => $alumni],
+            'kelompokKeahlian' => DB::table('kelompok_keahlian')->orderBy('nama')->get(['kode', 'nama', 'deskripsi']),
         ];
     }
 

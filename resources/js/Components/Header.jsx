@@ -16,7 +16,7 @@ export default function Header() {
             <div className="topbar"><div className="container">
                 <span>Fakultas {site.fakultas} · {site.universitas}</span>
                 <nav aria-label="Tautan sistem kampus">
-                    <a href="#">SIAKAD</a><a href="#">E-Learning</a><a href="#">Repositori TA</a><a href="#">ID | EN</a>
+                    <a href="#">SIAKAD</a><a href="#">E-Learning</a><a href="#">Repositori TA</a>{site.himasti_url && <a href={site.himasti_url} target="_blank" rel="noopener noreferrer">HIMASTI ↗<span className="sr-only"> (membuka tab baru)</span></a>}<a href="#">ID | EN</a>
                     {auth.user ? <Link href={url.dashboard}>Dashboard Admin</Link> : <Link href={url.login}>Login Admin</Link>}
                 </nav>
             </div></div>

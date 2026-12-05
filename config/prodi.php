@@ -37,6 +37,8 @@ return [
         'admin.profil.pulihkan' => [$SUPER, $ADMIN],   // PB-11
         'admin.profil_saya'        => [$DOSEN],   // PB-08: hanya dosen, hanya profilnya sendiri
         'admin.profil_saya.simpan' => [$DOSEN],
+        'admin.buku.simpan'        => [$DOSEN],   // PB-33: buku milik sendiri (dicek di controller)
+        'admin.buku.hapus'         => [$DOSEN],
         'admin.dosen'     => [$SUPER, $ADMIN, $DOSEN],
         'admin.dosen.simpan' => [$SUPER, $ADMIN],   // tambah/ubah dosen: hanya admin
         'admin.dosen.hapus'  => [$SUPER, $ADMIN],   // hapus dosen: hanya admin
@@ -88,6 +90,10 @@ return [
         'admin.kurikulum.mk.hapus'  => [$SUPER, $ADMIN],
         'admin.sinkronisasi'          => [$SUPER, $ADMIN],   // PB-31
         'admin.sinkronisasi.jalankan' => [$SUPER, $ADMIN],
+        'admin.unggah'         => [$SUPER, $ADMIN],   // PB-32
+        'admin.unggah.batch'   => [$SUPER, $ADMIN],
+        'admin.unggah.item'    => [$SUPER, $ADMIN],
+        'admin.unggah.selesai' => [$SUPER, $ADMIN],
         // 'admin.segera' dicek per-slug lewat 'segera' di bawah
     ],
 
@@ -106,6 +112,7 @@ return [
             ['Berita & Pengumuman', 'admin.berita', []],   // PB-30
             ['Kurikulum & RPS', 'admin.kurikulum', []],    // PB-30
             ['SINTA & Scopus', 'admin.sinkronisasi', []],  // PB-31
+            ['Unggah Banyak File', 'admin.unggah', []],     // PB-32
         ],
         'Lainnya (dikembangkan)' => array_map(
             fn ($slug, $m) => [$m['label'], 'admin.segera', ['slug' => $slug]],
@@ -140,5 +147,7 @@ return [
         'kontak'      => '[Telepon] · [Email prodi]',
         'jam_layanan' => '[08.00–16.00]',
         'tahun'       => '[Tahun]',
+        // PB-34 · Himpunan Mahasiswa Informatika (HIMASTI) IT Del — ganti lewat HIMASTI_URL di .env bila alamatnya berubah
+        'himasti_url' => env('HIMASTI_URL', 'https://www.instagram.com/himasti_itdel/'),
     ],
 ];

@@ -4,8 +4,9 @@ import Field from '../../Components/Field';
 import Kosong from '../../Components/Kosong';
 import LayoutAdmin from '../../Layouts/LayoutAdmin';
 import InputBerkas from '../../Components/InputBerkas';
+import KelolaBuku from '../../Components/KelolaBuku';
 
-export default function ProfilSaya({ dosen = null, urlSimpan }) {
+export default function ProfilSaya({ dosen = null, urlSimpan, buku = [], urlBuku }) {
     const form = useForm({
         gelar_depan: dosen?.gelar_depan ?? '',
         gelar_belakang: dosen?.gelar_belakang ?? '',
@@ -106,6 +107,7 @@ export default function ProfilSaya({ dosen = null, urlSimpan }) {
                     </div>
                 </form>
             )}
+            {dosen && <KelolaBuku buku={buku} url={urlBuku} />}
         </LayoutAdmin>
     );
 }

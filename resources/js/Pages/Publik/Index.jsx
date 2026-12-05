@@ -3,7 +3,7 @@ import { Link } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import Kosong from '../../Components/Kosong';
 import LayoutPublik from '../../Layouts/LayoutPublik';
-import { inisial, namaDosen, tahun, tanggalPanjang } from '../../lib/format';
+import { angka, inisial, namaDosen, tahun, tanggalPanjang } from '../../lib/format';
 
 const SLIDES = [
     {
@@ -32,6 +32,8 @@ export default function Beranda({
     pkmTerbaru = null,
     berita = [],
     pengumuman = [],
+    kepakaran = { total_dosen: 0, per_kk: [] },
+    ringkasan = { mahasiswa_aktif: 0, alumni: 0 },
     urls = {},
 }) {
     const [aktif, setAktif] = useState(0);
@@ -123,6 +125,37 @@ export default function Beranda({
                         <div className="bd-stat"><div className="n">{statistik.dosen ?? '–'}</div><div className="l">Dosen tetap{statistik.doktor !== undefined ? `, ${statistik.doktor} bergelar doktor` : ''}</div></div>
                         <div className="bd-stat"><div className="n">{statistik.mahasiswa ?? '–'}</div><div className="l">Mahasiswa aktif</div></div>
                         <div className="bd-stat"><div className="n">{statistik.tracer !== undefined ? `${statistik.tracer}%` : '–'}</div><div className="l">Lulusan bekerja ≤ 6 bulan (tracer study)</div></div>
+                    </div>
+                </div>
+            </section>
+
+            {/* PB-35 · STATISTIK KEPAKARAN DOSEN & ALUMNI (dihitung otomatis dari database, tanpa data pribadi) */}
+            <section className="bd-section bd-statistik" aria-labelledby="judul-statistik">
+                <div className="container">
+                    <div className="bd-head"><div><h2 id="judul-statistik">Statistik Kepakaran &amp; Lulusan</h2><p>Diperbarui otomatis dari data prodi.</p></div></div>
+                    <div className="bd-split">
+                        <div className="bd-card bd-panel">
+                            <h3 style={{ margin: 0 }}>Dosen per Kelompok Keahlian</h3>
+                            {kepakaran.per_kk.length > 0 && kepakaran.total_dosen > 0 ? (
+                                <ul className="bd-bar-list">
+                                    {kepakaran.per_kk.map((k) => (
+                                        <li key={k.nama}>
+                                            <span className="bd-bar-label"><span>{k.kode && <span className="bd-code">{k.kode}</span>} {k.nama}</span><strong>{k.jumlah} dosen</strong></span>
+                                            <span className="bd-bar" role="img" aria-label={`${k.nama}: ${k.jumlah} dari ${kepakaran.total_dosen} dosen (${k.persen}%)`}>
+                                                <span style={{ width: `${Math.max(k.persen, k.jumlah ? 3 : 0)}%` }} />
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : <Kosong judul="Belum ada data kepakaran" pesan="Statistik tampil setelah dosen dikelompokkan ke kelompok keahlian." ikon="orang" kecil />}
+                            <span className="muted" style={{ fontSize: 13 }}>Total {kepakaran.total_dosen} dosen yang ditampilkan di situs.</span>
+                        </div>
+                        <div className="grid-2 bd-ringkas">
+                            <div className="bd-stat"><div className="n">{angka(ringkasan.mahasiswa_aktif)}</div><div className="l">Mahasiswa aktif</div></div>
+                            <div className="bd-stat"><div className="n">{angka(ringkasan.alumni)}</div><div className="l">Alumni (lulusan)</div></div>
+                            <Link className="bd-link" href={urls.mahasiswa ?? '/mahasiswa'}>Statistik mahasiswa per angkatan →</Link>
+                            <Link className="bd-link" href={urls.alumni ?? '/alumni'}>Tracer study alumni →</Link>
+                        </div>
                     </div>
                 </div>
             </section>

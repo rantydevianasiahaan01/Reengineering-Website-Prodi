@@ -585,6 +585,9 @@ class PublikController extends Controller
                   FROM pkm WHERE dosen_id = ? AND status = 'disetujui'
                  ORDER BY tahun DESC, id DESC", [$id])->all(),
 
+            // PB-33 · buku dosen
+            'buku' => $this->q('SELECT judul, penerbit, tahun, isbn, tautan FROM buku WHERE dosen_id = ? ORDER BY tahun DESC, id DESC', [$id])->all(),
+
             'hki' => $this->q("
                 SELECT judul, jenis, COALESCE(nomor_sertifikat, nomor_pendaftaran) AS nomor
                   FROM hki WHERE dosen_id = ? AND status = 'disetujui'
@@ -629,6 +632,7 @@ class PublikController extends Controller
                 'publikasi' => collect($dosen->publikasi)->values(),
                 'pkm' => collect($dosen->pkm)->values(),
                 'hki' => collect($dosen->hki)->values(),
+                'buku' => collect($dosen->buku)->values(),
             ],
             'info' => $info,
             'tautan' => $tautan,
