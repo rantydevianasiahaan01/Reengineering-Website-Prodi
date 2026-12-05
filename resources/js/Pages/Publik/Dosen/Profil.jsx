@@ -82,6 +82,13 @@ export default function DosenProfil({ dosen, info, tautan, metrik = null, urlDaf
             ),
         },
         {
+            // PB-33 · buku karya dosen
+            kunci: 'buku', judul: 'Buku', isi: (
+                <Daftar judul="Buku" data={dosen.buku ?? []} kosong="Belum ada data buku" ikon="dokumen"
+                    render={(b) => <><span className="mono muted" style={{ fontSize: 12 }}>{gabung([b.tahun, b.isbn ? `ISBN ${b.isbn}` : null])}</span><br /><strong style={ink}>{b.judul}</strong><br /><span className="muted" style={{ fontSize: 14 }}>{b.penerbit}</span>{b.tautan && <> · <a href={b.tautan} target="_blank" rel="noopener">Tautan<span className="sr-only"> buku {b.judul} (membuka tab baru)</span></a></>}</>} />
+            ),
+        },
+        {
             kunci: 'pkm', judul: 'Pengabdian', isi: (
                 <Daftar judul="Pengabdian kepada Masyarakat" data={dosen.pkm} kosong="Belum ada data pengabdian"
                     render={(k) => <><strong style={ink}>{k.judul}</strong><br /><span className="muted" style={{ fontSize: 14 }}>{gabung([k.lokasi, tahun(k.tanggal), k.mitra ? `Mitra: ${k.mitra}` : null])}</span></>} />

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\BerkasController;
+use App\Http\Controllers\Admin\BukuController;
 use App\Http\Controllers\Admin\DosenController;
 use App\Http\Controllers\Admin\GaleriController;
 use App\Http\Controllers\Admin\HalamanController;
@@ -92,6 +93,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     // PB-08 · dosen mengedit profilnya sendiri
     Route::get('/profil-saya', [ProfilSayaController::class, 'tampil'])->name('profil_saya');
     Route::post('/profil-saya', [ProfilSayaController::class, 'simpan'])->name('profil_saya.simpan');
+    // PB-33 · buku dosen (hanya milik sendiri)
+    Route::post('/buku', [BukuController::class, 'simpan'])->name('buku.simpan');
+    Route::delete('/buku/{id}', [BukuController::class, 'hapus'])->whereNumber('id')->name('buku.hapus');
     Route::get('/dosen', [HalamanController::class, 'dosen'])->name('dosen');
     Route::post('/dosen', [DosenController::class, 'simpan'])->name('dosen.simpan');
     Route::delete('/dosen/{id}', [DosenController::class, 'hapus'])->whereNumber('id')->name('dosen.hapus');

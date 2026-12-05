@@ -37,6 +37,8 @@ return [
         'admin.profil.pulihkan' => [$SUPER, $ADMIN],   // PB-11
         'admin.profil_saya'        => [$DOSEN],   // PB-08: hanya dosen, hanya profilnya sendiri
         'admin.profil_saya.simpan' => [$DOSEN],
+        'admin.buku.simpan'        => [$DOSEN],   // PB-33: buku milik sendiri (dicek di controller)
+        'admin.buku.hapus'         => [$DOSEN],
         'admin.dosen'     => [$SUPER, $ADMIN, $DOSEN],
         'admin.dosen.simpan' => [$SUPER, $ADMIN],   // tambah/ubah dosen: hanya admin
         'admin.dosen.hapus'  => [$SUPER, $ADMIN],   // hapus dosen: hanya admin
