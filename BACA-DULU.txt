@@ -1,15 +1,12 @@
-State gagal pada Login Admin
+Tata letak detail Pengumuman
 ============================
 
-Figma: "Admin / Login · Sandi Salah" dan "· Akun Terkunci".
-Pesan gagal tampil di dalam kartu login (bukan di atas halaman), kolom bermasalah bergaris merah,
-pesan "wajib diisi" tampil di bawah kolomnya. Pesan tetap dari LoginController (tidak diubah).
-LayoutPublik mendapat prop opsional pesan={false}; halaman lain tidak terpengaruh.
-Catatan: "Sisa percobaan: 2 dari 5" di Figma tidak ditampilkan karena backend tidak mengirim angka itu.
+Mengikuti Figma "Publik / Detail Berita" (Figma tidak punya frame detail pengumuman tersendiri):
+breadcrumb, badge PENTING/INFO + tanggal, judul besar, isi, baris aksi bergaris atas.
+Props tetap dari InformasiController::pengumumanLihat() milik tim (tidak diubah).
 
 File (salin ke folder website-prodi, timpa yang sama):
-  resources/js/Layouts/LayoutPublik.jsx
-  resources/js/Pages/Auth/Login.jsx
+  resources/js/Pages/Publik/Pengumuman/Detail.jsx
 
 Lalu: npm run dev
-Saran commit: feat(auth): tampilan gagal login & akun terkunci sesuai Figma
+Saran commit: feat(publik): detail pengumuman mengikuti desain detail berita
