@@ -2,12 +2,17 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { gayaHeroFoto } from '../../../Components/PageHero';
 import Kosong from '../../../Components/Kosong';
+import { useEffect, useState } from 'react';
+import DialogSukses from '../../../Components/DialogSukses';
 import LayoutPublik from '../../../Layouts/LayoutPublik';
 import { gabung, jam, potong, tanggalPanjang, teksStatus } from '../../../lib/format';
 
 export default function KegiatanDetail({ kegiatan, fotoKegiatan = [], urlDaftar, urlSemua = '/kegiatan' }) {
     const { flash, errors: pageErrors } = usePage().props;
     const daftar = flash?.pendaftaran;
+    // Figma: "Overlay / Dialog · ✓ Pendaftaran berhasil". Kode pendaftaran juga tetap ditampilkan di kartu Pendaftaran.
+    const [dialog, setDialog] = useState(false);
+    useEffect(() => { if (daftar) setDialog(true); }, [daftar]);
     const form = useForm({
         nama: '',
         email: '',
@@ -124,6 +129,11 @@ export default function KegiatanDetail({ kegiatan, fotoKegiatan = [], urlDaftar,
                     </div>
                 </section>
             </div>
+            <DialogSukses buka={dialog} judul="Pendaftaran berhasil" teksSelesai="Lihat kode" onTutup={() => setDialog(false)}
+                onSelesai={() => { setDialog(false); document.getElementById('daftar')?.scrollIntoView({ behavior: 'smooth' }); }}>
+                {/* Teks Figma menyebut email konfirmasi; backend belum mengirim email, jadi tampilkan kode saja. */}
+                Terima kasih{daftar?.nama ? `, ${daftar.nama}` : ''}. Kode pendaftaran Anda: <b>{daftar?.kode}</b>. Simpan kode ini untuk konfirmasi kehadiran.
+            </DialogSukses>
         </LayoutPublik>
     );
 }

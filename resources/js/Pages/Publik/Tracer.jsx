@@ -2,6 +2,8 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { gayaHeroFoto } from '../../Components/PageHero';
 import Kosong from '../../Components/Kosong';
+import { useEffect, useState } from 'react';
+import DialogSukses from '../../Components/DialogSukses';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 import { tanggalPanjang } from '../../lib/format';
 
@@ -17,6 +19,9 @@ export default function Tracer({
 }) {
     const { flash, errors: pageErrors } = usePage().props;
     const tracerOk = Boolean(flash?.tracer_ok);
+    // Figma: "Overlay / Dialog · ✓ Tracer study terkirim" — muncul sekali setelah jawaban tersimpan.
+    const [dialog, setDialog] = useState(false);
+    useEffect(() => { if (tracerOk) setDialog(true); }, [tracerOk]);
     const semuaError = Object.values(pageErrors ?? {});
 
     const form = useForm({
@@ -157,6 +162,9 @@ export default function Tracer({
                     </>
                 )}
             </div>
+            <DialogSukses buka={dialog} judul="Tracer study terkirim" onTutup={() => setDialog(false)}>
+                Terima kasih telah mengisi tracer study. Data Anda membantu prodi meningkatkan kualitas lulusan.
+            </DialogSukses>
         </LayoutPublik>
     );
 }
