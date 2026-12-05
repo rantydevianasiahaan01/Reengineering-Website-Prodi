@@ -1,0 +1,85 @@
+/* =========================================================
+   TEMA PUBLIK — biru & navy (referensi Figma "Publik / Beranda · Slide 2–8" & "Publik / Profil").
+   File ini HANYA mengganti warna: token di public/assets/css/publik.css & beranda.css
+   ditimpa dari sini, jadi file lama tidak diubah. Ukuran elemen (termasuk tombol
+   "Daftar PMB") sengaja tidak disentuh.
+   Dimuat setelah publik-tambahan.css (lihat resources/js/app.jsx).
+   Untuk kembali ke tema lama: hapus import file ini di app.jsx.
+   ========================================================= */
+body.publik {
+  --tema-navy: #0F1B4D;      /* topbar & footer */
+  --tema-biru: #2284C3;      /* warna utama: tombol, tautan, aksen */
+  --tema-biru-gelap: #1A6CA3;
+  --tema-biru-muda: #E7F1FA;
+
+  /* token publik.css */
+  --ink: #0F1B33;
+  --accent: var(--tema-biru);
+  --accent-dark: var(--tema-biru-gelap);
+  --accent-soft: var(--tema-biru-muda);
+  --purple: var(--tema-biru);
+  --cyan: var(--tema-biru);
+  --grad: linear-gradient(90deg, var(--tema-biru) 0%, var(--tema-biru) 100%);
+  --hero-grad: linear-gradient(100deg, #0F1B4D 0%, #1A4F95 55%, #2284C3 100%);
+  --bg: #F6F8FC;
+
+  /* token beranda.css */
+  --bd-navy: #0F1B33;
+  --bd-blue: var(--tema-biru);
+  --bd-purple: var(--tema-biru);
+  --bd-cyan: var(--tema-biru);
+  --bd-lilac: var(--tema-biru-muda);
+  --bd-grad: linear-gradient(90deg, var(--tema-biru) 0%, var(--tema-biru) 100%);
+}
+
+/* ---------- Header & footer ---------- */
+.publik .topbar { background: var(--tema-navy); color: #D5DCF0; }
+.publik .main-nav .btn { box-shadow: 0 6px 16px rgba(34, 132, 195, .28); }
+.publik .main-nav .btn:hover { background: var(--tema-biru-gelap); filter: none; }
+.publik .site-footer { background: var(--tema-navy); }
+
+/* ---------- Elemen umum ---------- */
+.publik .eyebrow { font-family: var(--font); font-weight: 700; color: var(--tema-biru); letter-spacing: .1em; }
+.publik .eyebrow::before { content: none; }
+.publik .btn:hover { background: var(--tema-biru-gelap); filter: none; }
+.publik .avatar { background: var(--tema-biru-muda); color: var(--tema-biru-gelap); }
+.publik .badge-dark { background: var(--tema-navy); }
+
+/* ---------- Beranda ---------- */
+.publik .bd-eyebrow { font-family: var(--font); font-size: 14px; font-weight: 700; letter-spacing: .12em; color: var(--tema-biru); }
+.publik .bd-eyebrow::before, .publik .bd-code::before { content: none; }
+.publik .bd-eyebrow-gold { color: #F5C451; }
+.publik .bd-code { color: var(--tema-biru); }
+.publik .bd-code-muted { color: var(--bd-muted); }
+.publik .bd-link:hover { color: var(--tema-biru-gelap); }
+.publik .bd-btn-grad:hover { background: var(--tema-biru-gelap); box-shadow: 0 10px 22px rgba(34, 132, 195, .3); }
+.publik .bd-avatar { color: var(--tema-biru-gelap); }
+.publik .bd-badge { background: var(--tema-navy); }
+.publik .bd-band { background: var(--tema-biru); }
+.publik .bd-band h2 { color: #fff; } /* judul di atas pita biru tetap putih (Figma) */
+.publik .bd-glass { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .32); }
+
+/* Carousel: judul slide & bingkai foto (Figma Slide 2–8) */
+.publik .bd-hero h1, .publik .bd-hero-title { font-size: clamp(32px, 4.6vw, 54px); line-height: 1.08; }
+.publik .bd-hero-foto img {
+  width: 100%; max-width: 560px; aspect-ratio: 4 / 3; height: auto; object-fit: cover;
+  border: 6px solid #fff; border-radius: 18px;
+  background: var(--tema-biru-muda);
+  box-shadow: 0 2px 6px rgba(15, 27, 77, .08), 0 18px 40px rgba(15, 27, 77, .16);
+}
+.publik .bd-slide:not([hidden]) { animation: tema-muncul .45s ease-out; }
+@keyframes tema-muncul { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .publik .bd-slide:not([hidden]) { animation: none; } }
+
+/* Akses cepat: ikon garis biru */
+.publik .bd-quick-ic { color: var(--tema-biru); }
+.publik .bd-quick-ic svg { width: 20px; height: 20px; }
+
+@media (max-width: 899px) {
+  .publik .bd-hero-foto img { max-width: 100%; border-width: 4px; border-radius: 14px; }
+}
+
+/* Tinggi slide dibuat tetap di desktop supaya tombol ‹ › tidak naik-turun saat slide berganti */
+@media (min-width: 900px) {
+  .publik .bd-slide { min-height: 420px; }
+}

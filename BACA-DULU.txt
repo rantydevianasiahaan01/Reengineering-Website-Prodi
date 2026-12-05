@@ -1,12 +1,15 @@
-Tata letak detail Pengumuman
-============================
+06 · CAROUSEL BERANDA + TEMA BIRU-NAVY
+=====================================
+Salin isi zip ini ke folder proyek (timpa jika ditanya).
 
-Mengikuti Figma "Publik / Detail Berita" (Figma tidak punya frame detail pengumuman tersendiri):
-breadcrumb, badge PENTING/INFO + tanggal, judul besar, isi, baris aksi bergaris atas.
-Props tetap dari InformasiController::pengumumanLihat() milik tim (tidak diubah).
+File:
+  resources/js/Pages/Publik/Index.jsx   -> carousel 8 slide (slide 2-8 pakai foto), ikon akses cepat
+  resources/js/app.jsx                  -> + 1 baris import tema-publik.css, warna progress bar
+  resources/css/tema-publik.css         -> BARU: tema biru #2284C3 + navy #0F1B4D (hanya warna)
+  public/assets/img/beranda/slide-*.jpg -> BARU: 7 foto x 2 ukuran (1200px & 640px)
 
-File (salin ke folder website-prodi, timpa yang sama):
-  resources/js/Pages/Publik/Pengumuman/Detail.jsx
+Tidak diubah: publik.css, beranda.css, style.css, Header.jsx, Footer.jsx, controller, database.
+Ukuran tombol "Daftar PMB" tidak berubah (dicek: 127 x 44 px, padding 0 20px, font 16px).
 
-Lalu: npm run dev
-Saran commit: feat(publik): detail pengumuman mengikuti desain detail berita
+Kembali ke tema lama: hapus baris  import '../css/tema-publik.css';  di app.jsx.
+Ganti foto slide: timpa file slide-<nama>.jpg dan slide-<nama>-640.jpg (rasio 4:3).
