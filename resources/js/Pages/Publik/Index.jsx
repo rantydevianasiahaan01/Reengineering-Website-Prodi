@@ -1,26 +1,93 @@
 // Beranda publik (padanan public/index.blade.php + beranda.js).
 import { Link } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Kosong from '../../Components/Kosong';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 import { angka, inisial, namaDosen, tahun, tanggalPanjang } from '../../lib/format';
 
-const SLIDES = [
-    {
-        eyebrow: 'Program Sarjana · Terakreditasi [Peringkat]',
-        utama: true,
-        lead: 'Menghasilkan sarjana komputer yang menguasai rekayasa perangkat lunak, kecerdasan buatan, dan keamanan sistem — siap berkarier di industri maupun melanjutkan riset.',
-    },
-    ...Array.from({ length: 7 }, (_, idx) => {
-        const i = idx + 2;
-        return {
-            eyebrow: `Sorotan · [Kategori ${i}]`,
-            utama: false,
-            judulTeks: `[Judul slide ${i}]`,
-            lead: `[Deskripsi singkat slide ${i} — misalnya info PMB, prestasi mahasiswa, atau agenda prodi.]`,
-        };
-    }),
-];
+// Carousel beranda (Figma "Publik / Beranda · Slide 1–8").
+// Foto: public/assets/img/beranda/slide-<nama>.jpg (1200px) + slide-<nama>-640.jpg (ponsel), rasio 4:3.
+// Untuk mengganti foto cukup timpa file dengan nama yang sama.
+function buatSlides(statistik, urls) {
+    const tracer = statistik.tracer !== undefined && statistik.tracer !== null
+        ? `${statistik.tracer}% lulusan bekerja ≤ 6 bulan setelah lulus. `
+        : '';
+    return [
+        {
+            eyebrow: 'Program Sarjana Informatika',
+            utama: true,
+            lead: 'Menghasilkan sarjana komputer yang menguasai rekayasa perangkat lunak, kecerdasan buatan, dan keamanan sistem — siap berkarier di industri maupun melanjutkan riset.',
+            tombol: [['Lihat Kurikulum', urls.kurikulum ?? '/kurikulum'], ['Info Pendaftaran', urls.pmb ?? '/pmb', true]],
+            // Foto papan nama kampus berukuran kecil (691 px) → satu ukuran saja, bingkai 16:9 agar tulisan tidak terpotong
+            foto: 'gerbang', tunggal: true, rasio: '16 / 9',
+            alt: 'Papan nama Institut Teknologi Del dengan logo Del di gerbang kampus',
+        },
+        {
+            eyebrow: 'Kampus Institut Teknologi Del',
+            judul: 'Belajar di Kampus Tepi Danau Toba',
+            lead: 'Lingkungan kampus yang asri dan tenang untuk fokus belajar, berkarya, dan berinovasi.',
+            tombol: [['Profil Prodi', urls.profil ?? '/profil']],
+            foto: 'kampus', alt: 'Monumen dan kolam air mancur di taman kampus Institut Teknologi Del',
+        },
+        {
+            eyebrow: 'Fasilitas Kampus',
+            judul: 'Gedung Kuliah Berpanel Surya',
+            lead: 'Ruang kuliah dan laboratorium dengan pemandangan Danau Toba, mendukung kampus yang ramah lingkungan.',
+            tombol: [['Lihat Profil', urls.profil ?? '/profil']],
+            foto: 'gedung', alt: 'Gedung kuliah beratap panel surya di depan lapangan rumput kampus',
+        },
+        {
+            eyebrow: 'Ruang Terbuka',
+            judul: 'Teater Terbuka untuk Berekspresi',
+            lead: 'Tempat diskusi, pentas seni, dan kegiatan mahasiswa di ruang terbuka kampus.',
+            tombol: [['Lihat Kegiatan', urls.kegiatan ?? '/kegiatan']],
+            foto: 'teater', alt: 'Tribun melingkar teater terbuka kampus dengan pergola bata',
+        },
+        {
+            eyebrow: 'Mahasiswa Informatika',
+            judul: 'Satu Angkatan, Satu Semangat',
+            lead: 'Solid di kelas, di lab, dan di setiap proyek — itulah keluarga besar Informatika.',
+            tombol: [['Kenali Mahasiswa', urls.mahasiswa ?? '/mahasiswa']],
+            foto: 'angkatan', alt: 'Mahasiswa Informatika berjaket angkatan berdiri membelakangi kamera di tribun teater terbuka',
+        },
+        {
+            eyebrow: 'Penerimaan Mahasiswa Baru',
+            judul: 'Bergabung Bersama Keluarga Besar IT Del',
+            lead: 'Kenali jalur pendaftaran, kurikulum, beasiswa, dan prospek karier lulusan.',
+            tombol: [['Info PMB', urls.pmb ?? '/pmb']],
+            foto: 'pmb', alt: 'Foto bersama sivitas akademika IT Del pada perayaan Dies Natalis di tepi Danau Toba',
+        },
+        {
+            eyebrow: 'Kehidupan Kampus',
+            judul: 'Tumbuh Bersama, Berkarya Bersama',
+            lead: 'Kegiatan himpunan, kompetisi, dan pengabdian yang membentuk karakter dan jejaring.',
+            tombol: [['Lihat Kegiatan', urls.kegiatan ?? '/kegiatan']],
+            foto: 'kehidupan', alt: 'Mahasiswa berfoto bersama di bawah pohon dengan latar Danau Toba',
+        },
+        {
+            eyebrow: 'Wisuda Informatika',
+            judul: 'Siap Berkarier dan Berdampak',
+            lead: `${tracer}Selamat kepada para wisudawan Informatika!`,
+            tombol: [['Jejak Alumni', urls.alumni ?? '/alumni']],
+            foto: 'wisuda', alt: 'Wisudawan Informatika bertoga berfoto bersama di depan spanduk Informatics',
+        },
+    ];
+}
+
+// Ikon garis untuk akses cepat (menggantikan emoji, sesuai Figma).
+const IKON_CEPAT = {
+    kalender: <><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
+    toga: <><path d="M2.5 9.5 12 5l9.5 4.5L12 14z" /><path d="M6.5 11.5V16c1.6 1.4 3.4 2 5.5 2s3.9-.6 5.5-2v-4.5M21.5 9.5V14" /></>,
+    buku: <><path d="M12 6.5C10 5 7.5 4.5 3.5 4.5v14c4 0 6.5.5 8.5 2 2-1.5 4.5-2 8.5-2v-14c-4 0-6.5.5-8.5 2z" /><path d="M12 6.5v14" /></>,
+    kompas: <><circle cx="12" cy="12" r="8.5" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></>,
+};
+function IkonCepat({ nama }) {
+    return (
+        <span className="bd-quick-ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{IKON_CEPAT[nama]}</svg>
+        </span>
+    );
+}
 
 export default function Beranda({
     statistik = {},
@@ -36,15 +103,41 @@ export default function Beranda({
     ringkasan = { mahasiswa_aktif: 0, alumni: 0 },
     urls = {},
 }) {
+    const SLIDES = buatSlides(statistik, urls);
     const [aktif, setAktif] = useState(0);
-    const [jeda, setJeda] = useState(() => (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) || false);
+    // Putar otomatis berhenti saat kursor/fokus ada di carousel, dan mati total bila pengguna memilih "kurangi animasi".
+    const [kurangiGerak] = useState(() => (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) || false);
     const [hover, setHover] = useState(false);
+    const heroRef = useRef(null);
 
     useEffect(() => {
-        if (SLIDES.length < 2 || jeda || hover) return undefined;
+        if (SLIDES.length < 2 || kurangiGerak || hover) return undefined;
         const t = setInterval(() => setAktif((c) => (c + 1) % SLIDES.length), 6000);
         return () => clearInterval(t);
-    }, [jeda, hover]);
+    }, [kurangiGerak, hover, SLIDES.length]);
+
+    // Parallax: saat halaman digulir, foto & teks hero bergerak dengan kecepatan berbeda.
+    // Nilai --plx (0 = hero di atas layar, 1 = hero sudah lewat) dipakai di tema-publik.css.
+    useEffect(() => {
+        const el = heroRef.current;
+        if (!el || kurangiGerak) return undefined;
+        let bingkai = 0;
+        const hitung = () => {
+            bingkai = 0;
+            const r = el.getBoundingClientRect();
+            const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height)));
+            el.style.setProperty('--plx', p.toFixed(3));
+        };
+        const saatGulir = () => { if (!bingkai) bingkai = requestAnimationFrame(hitung); };
+        hitung();
+        window.addEventListener('scroll', saatGulir, { passive: true });
+        window.addEventListener('resize', saatGulir);
+        return () => {
+            window.removeEventListener('scroll', saatGulir);
+            window.removeEventListener('resize', saatGulir);
+            if (bingkai) cancelAnimationFrame(bingkai);
+        };
+    }, [kurangiGerak]);
 
     const geser = (i) => setAktif((i + SLIDES.length) % SLIDES.length);
 
@@ -62,6 +155,7 @@ export default function Beranda({
         <LayoutPublik judul="Beranda" deskripsi="Website resmi Program Studi S1 Informatika">
             {/* HERO + CAROUSEL */}
             <section
+                ref={heroRef}
                 className="bd-hero"
                 aria-roledescription="carousel"
                 aria-label="Sorotan program studi"
@@ -79,40 +173,54 @@ export default function Beranda({
                                     {s.utama ? (
                                         <h1>Program Studi <span className="bd-c-blue">S1</span><br /><span className="bd-grad-text">Informatika</span></h1>
                                     ) : (
-                                        <h2 className="bd-hero-title"><span className="bd-grad-text">{s.judulTeks}</span></h2>
+                                        <h2 className="bd-hero-title">{s.judul}</h2>
                                     )}
                                     <p className="bd-lead">{s.lead}</p>
-                                    <span className="bd-term" aria-hidden="true"><span className="bd-term-prompt">$</span> ./mulai --jalur=informatika<span className="bd-term-cursor" /></span>
                                     <div className="row">
-                                        <Link className="bd-btn bd-btn-grad" href={urls.kurikulum ?? '/kurikulum'}>Lihat Kurikulum</Link>
-                                        <Link className="bd-btn bd-btn-outline" href={urls.pmb ?? '/pmb'}>Info Pendaftaran</Link>
+                                        {s.tombol.map(([teks, href, garis]) => (
+                                            <Link key={teks} className={`bd-btn ${garis ? 'bd-btn-outline' : 'bd-btn-grad'}`} href={href}>{teks}</Link>
+                                        ))}
                                     </div>
                                 </div>
-                                <div className="bd-hero-art">
-                                    <img src="/assets/img/beranda/hero-ilustrasi.png" width="500" height="370" alt="" loading={n > 0 ? 'lazy' : undefined} />
+                                <div className="bd-hero-art bd-hero-foto">
+                                    {/* Panah ‹ › ada di sisi kiri-kanan foto dan muncul saat kursor di atas foto (lihat tema-publik.css) */}
+                                    <div className="bd-foto-bingkai" style={s.rasio ? { aspectRatio: s.rasio } : undefined}>
+                                        <img
+                                            src={`/assets/img/beranda/slide-${s.foto}.jpg`}
+                                            srcSet={s.tunggal ? undefined : `/assets/img/beranda/slide-${s.foto}-640.jpg 640w, /assets/img/beranda/slide-${s.foto}.jpg 1200w`}
+                                            sizes={s.tunggal ? undefined : '(min-width: 900px) 520px, 92vw'}
+                                            width={s.tunggal ? 514 : 1200} height={s.tunggal ? 289 : 900} alt={s.alt}
+                                            loading={Math.abs(n - aktif) > 1 ? 'lazy' : undefined}
+                                        />
+                                        {SLIDES.length > 1 && (
+                                            <>
+                                                <button className="bd-panah bd-panah-kiri" type="button" aria-label="Slide sebelumnya" onClick={() => geser(aktif - 1)}>
+                                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" /></svg>
+                                                </button>
+                                                <button className="bd-panah bd-panah-kanan" type="button" aria-label="Slide berikutnya" onClick={() => geser(aktif + 1)}>
+                                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" /></svg>
+                                                </button>
+                                            </>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                         ))}
                     </div>
 
                     <div className="bd-carousel-bar">
-                        <button className="bd-round" type="button" aria-label="Slide sebelumnya" onClick={() => geser(aktif - 1)}>‹</button>
                         <div className="bd-dots">
                             {SLIDES.map((_, n) => (
                                 <button key={n} type="button" aria-label={`Ke slide ${n + 1}`} aria-current={n === aktif ? 'true' : undefined} onClick={() => geser(n)} />
                             ))}
                         </div>
-                        <button className="bd-round" type="button" aria-label="Slide berikutnya" onClick={() => geser(aktif + 1)}>›</button>
-                        <button className="bd-round bd-pause" type="button" aria-label={jeda ? 'Lanjutkan putar otomatis' : 'Jeda putar otomatis'} aria-pressed={jeda} onClick={() => setJeda(!jeda)}>
-                            <svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx=".5" /><rect x="7" y="1.5" width="3" height="9" rx=".5" /></svg>
-                        </button>
                     </div>
 
                     <nav className="bd-quick" aria-label="Akses cepat">
-                        <Link href={urls.kalender ?? '/kalender'}><span className="bd-quick-ic" aria-hidden="true">📅</span>Kalender Akademik</Link>
-                        <Link href={urls.pmb ?? '/pmb'}><span className="bd-quick-ic" aria-hidden="true">🎓</span>Info Penerimaan Mahasiswa Baru</Link>
-                        <Link href={urls.kurikulum ?? '/kurikulum'}><span className="bd-quick-ic" aria-hidden="true">📚</span>Kurikulum &amp; RPS</Link>
-                        <Link href={urls.profil ?? '/profil'}><span className="bd-quick-ic" aria-hidden="true">🧭</span>Profil &amp; Visi Misi</Link>
+                        <Link href={urls.kalender ?? '/kalender'}><IkonCepat nama="kalender" />Kalender Akademik</Link>
+                        <Link href={urls.pmb ?? '/pmb'}><IkonCepat nama="toga" />Info Penerimaan Mahasiswa Baru</Link>
+                        <Link href={urls.kurikulum ?? '/kurikulum'}><IkonCepat nama="buku" />Kurikulum &amp; RPS</Link>
+                        <Link href={urls.profil ?? '/profil'}><IkonCepat nama="kompas" />Profil &amp; Visi Misi</Link>
                     </nav>
                 </div>
             </section>
@@ -124,7 +232,7 @@ export default function Beranda({
                         <div className="bd-stat"><div className="n">{statistik.akreditasi ?? '–'}</div><div className="l">Peringkat akreditasi BAN-PT / LAM INFOKOM</div></div>
                         <div className="bd-stat"><div className="n">{statistik.dosen ?? '–'}</div><div className="l">Dosen tetap{statistik.doktor !== undefined ? `, ${statistik.doktor} bergelar doktor` : ''}</div></div>
                         <div className="bd-stat"><div className="n">{statistik.mahasiswa ?? '–'}</div><div className="l">Mahasiswa aktif</div></div>
-                        <div className="bd-stat"><div className="n">{statistik.tracer !== undefined ? `${statistik.tracer}%` : '–'}</div><div className="l">Lulusan bekerja ≤ 6 bulan (tracer study)</div></div>
+                        <div className="bd-stat"><div className="n">{statistik.tracer !== undefined && statistik.tracer !== null ? `${statistik.tracer}%` : '–'}</div><div className="l">Lulusan bekerja ≤ 6 bulan (tracer study)</div></div>
                     </div>
                 </div>
             </section>
