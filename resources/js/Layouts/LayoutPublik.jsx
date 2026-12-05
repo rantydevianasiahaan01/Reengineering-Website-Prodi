@@ -5,7 +5,8 @@ import Footer from '../Components/Footer';
 import Header from '../Components/Header';
 import Pesan from '../Components/Pesan';
 
-export default function LayoutPublik({ judul, deskripsi, children }) {
+// pesan={false}: halaman yang menampilkan pesan/error di dalam formulirnya sendiri (mis. Login).
+export default function LayoutPublik({ judul, deskripsi, children, pesan = true }) {
     useEffect(() => {
         document.body.classList.add('publik');          // gaya publik.css (sama seperti layout Blade)
         return () => document.body.classList.remove('publik');
@@ -16,7 +17,7 @@ export default function LayoutPublik({ judul, deskripsi, children }) {
             <a className="skip-link" href="#konten">Lewati ke konten</a>
             <Header />
             <main id="konten">
-                <Pesan />
+                {pesan && <Pesan />}
                 {children}
             </main>
             <Footer />

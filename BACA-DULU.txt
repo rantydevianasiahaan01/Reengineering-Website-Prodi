@@ -1,15 +1,15 @@
-Dialog sukses Tracer Study & Daftar Kegiatan
-============================================
+State gagal pada Login Admin
+============================
 
-Figma: "Overlay / Dialog · ✓ Tracer study terkirim" dan "· ✓ Pendaftaran berhasil".
-Dialog muncul setelah kirim berhasil (flash tracer_ok / pendaftaran dari PublikController).
-Kotak hijau lama tetap ada (kode pendaftaran tetap terlihat di halaman).
-Teks Figma "dikirim ke email Anda" TIDAK dipakai karena backend belum mengirim email; dialog menampilkan kode pendaftaran.
-Membutuhkan Components/DialogSukses.jsx (sudah ada di proyekmu).
+Figma: "Admin / Login · Sandi Salah" dan "· Akun Terkunci".
+Pesan gagal tampil di dalam kartu login (bukan di atas halaman), kolom bermasalah bergaris merah,
+pesan "wajib diisi" tampil di bawah kolomnya. Pesan tetap dari LoginController (tidak diubah).
+LayoutPublik mendapat prop opsional pesan={false}; halaman lain tidak terpengaruh.
+Catatan: "Sisa percobaan: 2 dari 5" di Figma tidak ditampilkan karena backend tidak mengirim angka itu.
 
 File (salin ke folder website-prodi, timpa yang sama):
-  resources/js/Pages/Publik/Kegiatan/Detail.jsx
-  resources/js/Pages/Publik/Tracer.jsx
+  resources/js/Layouts/LayoutPublik.jsx
+  resources/js/Pages/Auth/Login.jsx
 
 Lalu: npm run dev
-Saran commit: feat(publik): dialog sukses tracer study & pendaftaran kegiatan
+Saran commit: feat(auth): tampilan gagal login & akun terkunci sesuai Figma
