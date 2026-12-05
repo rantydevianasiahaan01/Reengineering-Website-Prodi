@@ -324,3 +324,20 @@ a.chip { text-decoration: none; }
 .smt-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); font-weight: 700; cursor: pointer; text-decoration: underline; }
 .link-btn:hover, .link-btn:focus-visible { text-decoration-thickness: 2px; }
+
+/* ---------- PB-32 · Unggah banyak file ---------- */
+.unggah-zona { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 150px; padding: 24px; text-align: center; border: 2px dashed var(--line-strong, #CDD5E1); border-radius: var(--radius, 14px); background: var(--bg, #F7F9FC); cursor: pointer; }
+.unggah-zona:hover, .unggah-zona.aktif, .unggah-zona:focus-within { border-color: var(--accent); background: var(--info-bg); }
+.unggah-zona:focus-within { outline: 3px solid var(--gold); outline-offset: 2px; }
+.unggah-daftar { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.unggah-item { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.unggah-item.unggah-gagal { border-color: #F0C8C8; background: #FFF8F8; }
+.unggah-item.unggah-berhasil { border-color: #BFE2CE; }
+.unggah-nama { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; overflow-wrap: anywhere; }
+.unggah-nama .muted { font-size: 13px; }
+.unggah-pesan { color: var(--danger); font-size: 13px; }
+.unggah-status { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; }
+.unggah-status progress { width: 120px; height: 8px; }
+.unggah-total { width: 100%; height: 10px; }
+.unggah-riwayat { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+.unggah-riwayat summary { cursor: pointer; }
