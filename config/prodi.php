@@ -140,7 +140,7 @@ return [
     // Identitas situs (nanti dipindah ke tabel pengaturan_situs)
     'site' => [
         'universitas' => 'Institut Teknologi Del',
-        'fakultas'    => '[Nama Fakultas]',
+        'fakultas'    => 'Informatika dan Teknik Elektro',
         'prodi'       => 'S1 Informatika',
         'alamat'      => '[Alamat gedung prodi]',
         'kota'        => '[Kota, Kode Pos]',

@@ -1,6 +1,6 @@
 // Beranda publik (padanan public/index.blade.php + beranda.js).
 import { Link } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Kosong from '../../Components/Kosong';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 import { angka, inisial, namaDosen, tahun, tanggalPanjang } from '../../lib/format';
@@ -18,6 +18,9 @@ function buatSlides(statistik, urls) {
             utama: true,
             lead: 'Menghasilkan sarjana komputer yang menguasai rekayasa perangkat lunak, kecerdasan buatan, dan keamanan sistem — siap berkarier di industri maupun melanjutkan riset.',
             tombol: [['Lihat Kurikulum', urls.kurikulum ?? '/kurikulum'], ['Info Pendaftaran', urls.pmb ?? '/pmb', true]],
+            // Foto papan nama kampus berukuran kecil (691 px) → satu ukuran saja, bingkai 16:9 agar tulisan tidak terpotong
+            foto: 'gerbang', tunggal: true, rasio: '16 / 9',
+            alt: 'Papan nama Institut Teknologi Del dengan logo Del di gerbang kampus',
         },
         {
             eyebrow: 'Kampus Institut Teknologi Del',
@@ -102,14 +105,39 @@ export default function Beranda({
 }) {
     const SLIDES = buatSlides(statistik, urls);
     const [aktif, setAktif] = useState(0);
-    const [jeda, setJeda] = useState(() => (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) || false);
+    // Putar otomatis berhenti saat kursor/fokus ada di carousel, dan mati total bila pengguna memilih "kurangi animasi".
+    const [kurangiGerak] = useState(() => (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) || false);
     const [hover, setHover] = useState(false);
+    const heroRef = useRef(null);
 
     useEffect(() => {
-        if (SLIDES.length < 2 || jeda || hover) return undefined;
+        if (SLIDES.length < 2 || kurangiGerak || hover) return undefined;
         const t = setInterval(() => setAktif((c) => (c + 1) % SLIDES.length), 6000);
         return () => clearInterval(t);
-    }, [jeda, hover, SLIDES.length]);
+    }, [kurangiGerak, hover, SLIDES.length]);
+
+    // Parallax: saat halaman digulir, foto & teks hero bergerak dengan kecepatan berbeda.
+    // Nilai --plx (0 = hero di atas layar, 1 = hero sudah lewat) dipakai di tema-publik.css.
+    useEffect(() => {
+        const el = heroRef.current;
+        if (!el || kurangiGerak) return undefined;
+        let bingkai = 0;
+        const hitung = () => {
+            bingkai = 0;
+            const r = el.getBoundingClientRect();
+            const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height)));
+            el.style.setProperty('--plx', p.toFixed(3));
+        };
+        const saatGulir = () => { if (!bingkai) bingkai = requestAnimationFrame(hitung); };
+        hitung();
+        window.addEventListener('scroll', saatGulir, { passive: true });
+        window.addEventListener('resize', saatGulir);
+        return () => {
+            window.removeEventListener('scroll', saatGulir);
+            window.removeEventListener('resize', saatGulir);
+            if (bingkai) cancelAnimationFrame(bingkai);
+        };
+    }, [kurangiGerak]);
 
     const geser = (i) => setAktif((i + SLIDES.length) % SLIDES.length);
 
@@ -127,6 +155,7 @@ export default function Beranda({
         <LayoutPublik judul="Beranda" deskripsi="Website resmi Program Studi S1 Informatika">
             {/* HERO + CAROUSEL */}
             <section
+                ref={heroRef}
                 className="bd-hero"
                 aria-roledescription="carousel"
                 aria-label="Sorotan program studi"
@@ -153,36 +182,38 @@ export default function Beranda({
                                         ))}
                                     </div>
                                 </div>
-                                {s.foto ? (
-                                    <div className="bd-hero-art bd-hero-foto">
+                                <div className="bd-hero-art bd-hero-foto">
+                                    {/* Panah ‹ › ada di sisi kiri-kanan foto dan muncul saat kursor di atas foto (lihat tema-publik.css) */}
+                                    <div className="bd-foto-bingkai" style={s.rasio ? { aspectRatio: s.rasio } : undefined}>
                                         <img
                                             src={`/assets/img/beranda/slide-${s.foto}.jpg`}
-                                            srcSet={`/assets/img/beranda/slide-${s.foto}-640.jpg 640w, /assets/img/beranda/slide-${s.foto}.jpg 1200w`}
-                                            sizes="(min-width: 900px) 520px, 92vw"
-                                            width="1200" height="900" alt={s.alt}
+                                            srcSet={s.tunggal ? undefined : `/assets/img/beranda/slide-${s.foto}-640.jpg 640w, /assets/img/beranda/slide-${s.foto}.jpg 1200w`}
+                                            sizes={s.tunggal ? undefined : '(min-width: 900px) 520px, 92vw'}
+                                            width={s.tunggal ? 514 : 1200} height={s.tunggal ? 289 : 900} alt={s.alt}
                                             loading={Math.abs(n - aktif) > 1 ? 'lazy' : undefined}
                                         />
+                                        {SLIDES.length > 1 && (
+                                            <>
+                                                <button className="bd-panah bd-panah-kiri" type="button" aria-label="Slide sebelumnya" onClick={() => geser(aktif - 1)}>
+                                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" /></svg>
+                                                </button>
+                                                <button className="bd-panah bd-panah-kanan" type="button" aria-label="Slide berikutnya" onClick={() => geser(aktif + 1)}>
+                                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" /></svg>
+                                                </button>
+                                            </>
+                                        )}
                                     </div>
-                                ) : (
-                                    <div className="bd-hero-art">
-                                        <img src="/assets/img/beranda/hero-ilustrasi.png" width="500" height="370" alt="" loading={n > 0 ? 'lazy' : undefined} />
-                                    </div>
-                                )}
+                                </div>
                             </div>
                         ))}
                     </div>
 
                     <div className="bd-carousel-bar">
-                        <button className="bd-round" type="button" aria-label="Slide sebelumnya" onClick={() => geser(aktif - 1)}>‹</button>
                         <div className="bd-dots">
                             {SLIDES.map((_, n) => (
                                 <button key={n} type="button" aria-label={`Ke slide ${n + 1}`} aria-current={n === aktif ? 'true' : undefined} onClick={() => geser(n)} />
                             ))}
                         </div>
-                        <button className="bd-round" type="button" aria-label="Slide berikutnya" onClick={() => geser(aktif + 1)}>›</button>
-                        <button className="bd-round bd-pause" type="button" aria-label={jeda ? 'Lanjutkan putar otomatis' : 'Jeda putar otomatis'} aria-pressed={jeda} onClick={() => setJeda(!jeda)}>
-                            <svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx=".5" /><rect x="7" y="1.5" width="3" height="9" rx=".5" /></svg>
-                        </button>
                     </div>
 
                     <nav className="bd-quick" aria-label="Akses cepat">

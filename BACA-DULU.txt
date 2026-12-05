@@ -1,15 +1,22 @@
-06 · CAROUSEL BERANDA + TEMA BIRU-NAVY
-=====================================
-Salin isi zip ini ke folder proyek (timpa jika ditanya).
+07 · CAROUSEL: PANAH DI FOTO, TANPA PAUSE, PARALLAX, FOTO GERBANG
+=================================================================
+Pasang SETELAH zip 06. Salin isi zip ke folder proyek (timpa).
 
 File:
-  resources/js/Pages/Publik/Index.jsx   -> carousel 8 slide (slide 2-8 pakai foto), ikon akses cepat
-  resources/js/app.jsx                  -> + 1 baris import tema-publik.css, warna progress bar
-  resources/css/tema-publik.css         -> BARU: tema biru #2284C3 + navy #0F1B4D (hanya warna)
-  public/assets/img/beranda/slide-*.jpg -> BARU: 7 foto x 2 ukuran (1200px & 640px)
+  resources/js/Pages/Publik/Index.jsx         -> slide 1 pakai foto gerbang, tombol pause dihapus,
+                                                 panah pindah ke sisi kiri-kanan foto, parallax saat digulir
+  resources/css/tema-publik.css               -> gaya panah (muncul saat kursor di atas foto) + parallax
+  public/assets/img/beranda/slide-gerbang.jpg -> BARU: foto papan nama IT Del (dipotong 16:9)
 
-Tidak diubah: publik.css, beranda.css, style.css, Header.jsx, Footer.jsx, controller, database.
-Ukuran tombol "Daftar PMB" tidak berubah (dicek: 127 x 44 px, padding 0 20px, font 16px).
+PERUBAHAN MANUAL (1 baris, tidak ikut di zip):
+  config/prodi.php, cari baris:
+      'fakultas'    => '[Nama Fakultas]',
+  ganti menjadi:
+      'fakultas'    => 'Informatika dan Teknik Elektro',
+  lalu jalankan:  php artisan config:clear
 
-Kembali ke tema lama: hapus baris  import '../css/tema-publik.css';  di app.jsx.
-Ganti foto slide: timpa file slide-<nama>.jpg dan slide-<nama>-640.jpg (rasio 4:3).
+Catatan:
+- Di HP (layar sentuh tidak punya hover) panah selalu tampil, ukurannya lebih kecil.
+- Putar otomatis tetap berhenti saat kursor di atas carousel. Bila pengguna menyalakan
+  "kurangi animasi" di sistem operasinya, putar otomatis & parallax dimatikan.
+- hero-ilustrasi.png tidak dipakai lagi tapi tidak dihapus.
