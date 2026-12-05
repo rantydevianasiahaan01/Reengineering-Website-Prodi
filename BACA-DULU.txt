@@ -1,15 +1,13 @@
-Dialog konfirmasi hapus (admin)
-===============================
+Notifikasi sukses (toast)
+=========================
 
-Figma: "Overlay / Konfirmasi · Hapus ... ?" (Dialog Konfirmasi, gaya Bahaya).
-Mengganti window.confirm di TombolHapus dengan dialog sesuai desain: ikon !, judul, pesan, tombol Batal / Ya, hapus.
-Cara pemakaian TombolHapus TIDAK berubah, jadi 7 halaman admin yang memakainya ikut berubah otomatis.
-Catatan: Admin/Profil.jsx (pulihkan versi) dan Admin/Kegiatan/Index.jsx masih memakai window.confirm sendiri; tidak disentuh.
+Figma: "Overlay / Notifikasi · ..." — kartu kecil kanan atas dengan ikon ✓ hijau.
+Pesan sukses (flash "ok") kini tampil sebagai notifikasi yang hilang sendiri setelah 5 detik / bisa ditutup.
+Error validasi tetap tampil sebagai alert merah seperti sebelumnya. Berlaku di admin dan publik.
 
 File (salin ke folder website-prodi, timpa yang sama):
-  resources/css/dialog-konfirmasi.css
-  resources/js/Components/DialogKonfirmasi.jsx
-  resources/js/Components/TombolHapus.jsx
+  resources/css/notifikasi.css
+  resources/js/Components/Pesan.jsx
 
 Lalu: npm run dev
-Saran commit: feat(admin): dialog konfirmasi hapus sesuai Figma
+Saran commit: feat(ui): notifikasi sukses berbentuk toast sesuai Figma
