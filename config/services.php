@@ -64,4 +64,16 @@ return [
         'log_klaim' => (bool) env('OIDC_LOG_KLAIM', false),
     ],
 
+    // OIDC Langkah F · Users Service IT Del (baca data pengguna). Token service-to-service hanya di .env.
+    'users_service' => [
+        'base_url' => env('USERS_SERVICE_BASE_URL', 'https://service-users.del.ac.id/api/v1'),
+        'access_token' => env('USERS_SERVICE_ACCESS_TOKEN'),
+        'prodi_if_id' => env('USERS_SERVICE_PRODI_IF_ID'),          // TODO/PERLU KONFIRMASI: ID prodi Informatika di CIS
+        'nim_prefix_if' => env('USERS_SERVICE_NIM_PREFIX_IF', ''),  // PERLU KONFIRMASI, mis. "11S"
+        'per_page' => (int) env('USERS_SERVICE_PER_PAGE', 100),
+        'maks_halaman' => (int) env('USERS_SERVICE_MAKS_HALAMAN', 200),
+        'limit_dosen' => (int) env('USERS_SERVICE_LIMIT_DOSEN', 1000),
+        'timeout' => (int) env('USERS_SERVICE_TIMEOUT', 15),
+    ],
+
 ];
