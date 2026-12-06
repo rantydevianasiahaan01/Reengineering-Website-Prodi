@@ -39,7 +39,8 @@ class LoginController extends Controller
         // 'aktif' => true : akun nonaktif tidak bisa masuk. Pesan error sengaja generik.
         // Kunci 'password' tetap 'password' (aturan Laravel); kolomnya diarahkan ke
         // password_hash oleh User::$authPasswordName.
-        $kredensial = ['email' => Str::lower($data['email']), 'password' => $data['password'], 'aktif' => true];
+        // OIDC · 'auth_provider' => 'local': akun login SDI (dosen) tidak bisa masuk lewat form ini.
+        $kredensial = ['email' => Str::lower($data['email']), 'password' => $data['password'], 'aktif' => true, 'auth_provider' => 'local'];
         if (!Auth::attempt($kredensial, $request->boolean('ingat'))) {
             RateLimiter::hit($key, config('prodi.login_lock_minutes') * 60);
             return $this->gagal($request, 'Email atau kata sandi salah.');

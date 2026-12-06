@@ -37,7 +37,7 @@ class PB20_22KegiatanTest extends TestCase
         return (int) DB::table('kegiatan')->where('judul', $ubah['judul'] ?? 'Seminar Keamanan Siber')->value('id');
     }
 
-    private function status(User $u, int $id, string $aksi, ?string $catatan = null)
+    private function ubahStatus(User $u, int $id, string $aksi, ?string $catatan = null)
     {
         return $this->actingAs($u)->post("/admin/kegiatan/{$id}/status", array_filter(['aksi' => $aksi, 'catatan' => $catatan]));
     }
@@ -50,18 +50,18 @@ class PB20_22KegiatanTest extends TestCase
         $this->get('/kegiatan')->assertDontSee('Seminar Keamanan Siber');
         $this->get("/kegiatan/{$id}")->assertNotFound();
 
-        $this->status($this->editor, $id, 'ajukan')->assertSessionHas('ok');
-        $this->status($this->editor, $id, 'terbitkan')->assertForbidden();             // editor tidak bisa menerbitkan
+        $this->ubahStatus($this->editor, $id, 'ajukan')->assertSessionHas('ok');
+        $this->ubahStatus($this->editor, $id, 'terbitkan')->assertForbidden();             // editor tidak bisa menerbitkan
         $this->actingAs($this->editor)->post('/admin/kegiatan', ['id' => $id, 'judul' => 'Ubah', 'kategori' => 'seminar', 'mulai' => now()->addDays(10)->format('Y-m-d H:i')])
             ->assertSessionHasErrors('status');                                         // terkunci selama review
 
-        $this->status($this->reviewer, $id, 'kembalikan')->assertSessionHasErrors('catatan');
-        $this->status($this->reviewer, $id, 'kembalikan', 'Lengkapi pembicara')->assertSessionHas('ok');
+        $this->ubahStatus($this->reviewer, $id, 'kembalikan')->assertSessionHasErrors('catatan');
+        $this->ubahStatus($this->reviewer, $id, 'kembalikan', 'Lengkapi pembicara')->assertSessionHas('ok');
         $this->assertDatabaseHas('kegiatan', ['id' => $id, 'status' => 'draf', 'catatan_review' => 'Lengkapi pembicara']);
         $this->assertDatabaseHas('notifikasi', ['user_id' => $this->editor->id, 'judul' => 'Kegiatan dikembalikan ke Draf']);
 
-        $this->status($this->editor, $id, 'ajukan');
-        $this->status($this->reviewer, $id, 'terbitkan')->assertSessionHas('ok');
+        $this->ubahStatus($this->editor, $id, 'ajukan');
+        $this->ubahStatus($this->reviewer, $id, 'terbitkan')->assertSessionHas('ok');
         $k = DB::table('kegiatan')->find($id);
         $this->assertSame('terbit', $k->status);
         $this->assertNotNull($k->diterbitkan_pada);
@@ -76,7 +76,7 @@ class PB20_22KegiatanTest extends TestCase
     public function test_reviewer_bisa_login_dan_melihat_antrean(): void
     {
         $id = $this->buatKegiatan();
-        $this->status($this->editor, $id, 'ajukan');
+        $this->ubahStatus($this->editor, $id, 'ajukan');
         $this->actingAs($this->reviewer)->get('/admin/kegiatan')->assertOk()->assertInertia(fn (\Inertia\Testing\AssertableInertia $h) => $h
             ->component('Admin/Kegiatan/Index')
             ->where('kegiatan.0.judul', 'Seminar Keamanan Siber')
@@ -88,8 +88,8 @@ class PB20_22KegiatanTest extends TestCase
     private function terbit(array $ubah = []): int
     {
         $id = $this->buatKegiatan($ubah);
-        $this->status($this->editor, $id, 'ajukan');
-        $this->status($this->reviewer, $id, 'terbitkan');
+        $this->ubahStatus($this->editor, $id, 'ajukan');
+        $this->ubahStatus($this->reviewer, $id, 'terbitkan');
         auth()->logout();
         return $id;
     }

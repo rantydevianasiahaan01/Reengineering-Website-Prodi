@@ -1,0 +1,116 @@
+{
+  "project": "research:sinta:author",
+  "data": {
+    "provider": "sinta",
+    "authorId": "7001535",
+    "name": "ROMASI GOHANNA SIBARANI",
+    "imageUrl": "https://scholar.googleusercontent.com/citations?view_op=view_photo&user=zv13akkAAAAJ&citpid=1",
+    "url": "https://sinta.kemdiktisaintek.go.id/authors/profile/7001535",
+    "affiliationId": "614",
+    "affiliationName": "Institut Teknologi Del",
+    "departmentName": "S1 - Informatika",
+    "subjects": [
+      {
+        "subjectId": "53703",
+        "name": "Applied Artificial Intelligence"
+      }
+    ],
+    "view": "googleScholar",
+    "metrics": {
+      "sintaScoreOverall": 124,
+      "sintaScore3Yr": 19,
+      "affiliationScore": 124,
+      "affiliationScore3Yr": 19,
+      "indexes": {
+        "scopus": {
+          "articles": 2,
+          "citations": 0,
+          "citedDocuments": 0,
+          "hIndex": 0,
+          "i10Index": 0,
+          "gIndex": 1
+        },
+        "googleScholar": {
+          "articles": 4,
+          "citations": 0,
+          "citedDocuments": 0,
+          "hIndex": 0,
+          "i10Index": 0,
+          "gIndex": 1
+        },
+        "webOfScience": {
+          "articles": 0,
+          "citations": 0,
+          "citedDocuments": 0,
+          "hIndex": null,
+          "i10Index": null,
+          "gIndex": null
+        }
+      }
+    },
+    "count": 5,
+    "items": [
+      {
+        "title": "DASAR-DASAR KOMPUTER DAN ALGORITMA PEMROGRAMAN",
+        "url": "https://scholar.google.com/scholar?q=+intitle:'DASAR-DASAR KOMPUTER DAN ALGORITMA PEMROGRAMAN'",
+        "publicationName": "MMFAST PUBLISHING, 2026",
+        "publicationUrl": null,
+        "authors": "DR Aryanti, IBN Pascima, F Pernando, IGB Subawa, RG Sibarani, ...",
+        "authorOrder": null,
+        "year": 2026,
+        "citedByCount": 0,
+        "doi": null,
+        "quartile": null
+      },
+      {
+        "title": "Hotel Recommendation System Using Composite Scoring Based on Popularity, Rating, Review Count, and Price Analysis of the Travlr Dataset",
+        "url": "https://scholar.google.com/scholar?q=+intitle:'Hotel Recommendation System Using Composite Scoring Based on Popularity, Rating, Review Count, and Price Analysis of the Travlr Dataset'",
+        "publicationName": "2026 14th International Conference on Information and Communication …, 2026",
+        "publicationUrl": null,
+        "authors": "RG Sibarani, JS Naibaho",
+        "authorOrder": null,
+        "year": 2026,
+        "citedByCount": 0,
+        "doi": null,
+        "quartile": null
+      },
+      {
+        "title": "Rubric-based Automated Essay Scoring and Providing Insightful Feedback by Utilizing LLM for Indonesian Language Academic Text",
+        "url": "https://scholar.google.com/scholar?q=+intitle:'Rubric-based Automated Essay Scoring and Providing Insightful Feedback by Utilizing LLM for Indonesian Language Academic Text'",
+        "publicationName": "2025 International Conference on Information Technology and Computing …, 2025",
+        "publicationUrl": null,
+        "authors": "RG Sibarani, I Hidayah, AE Permanasari",
+        "authorOrder": null,
+        "year": 2025,
+        "citedByCount": 0,
+        "doi": null,
+        "quartile": null
+      },
+      {
+        "title": "Rubric-based Automated Essay Scoring and Providing Insightful Feedback by Utilizing LLM for Indonesian Language Academic Text",
+        "url": "https://scholar.google.com/scholar?q=+intitle:'Rubric-based Automated Essay Scoring and Providing Insightful Feedback by Utilizing LLM for Indonesian Language Academic Text'",
+        "publicationName": "2025 International Conference on Information Technology and Computing …, 2025",
+        "publicationUrl": null,
+        "authors": "RG Sibarani, I Hidayah, AE Permanasari",
+        "authorOrder": null,
+        "year": 2025,
+        "citedByCount": 0,
+        "doi": null,
+        "quartile": null
+      },
+      {
+        "title": "Analisis Kinerja Multimodal Large Language Model dalam Penilaian Otomatis Berbasis Rubrik pada Teks SLR Berbahasa Indonesia",
+        "url": "https://scholar.google.com/scholar?q=+intitle:'Analisis Kinerja Multimodal Large Language Model dalam Penilaian Otomatis Berbasis Rubrik pada Teks SLR Berbahasa Indonesia'",
+        "publicationName": "Universitas Gadjah Mada, 2025",
+        "publicationUrl": null,
+        "authors": "RG Sibarani",
+        "authorOrder": null,
+        "year": 2025,
+        "citedByCount": 0,
+        "doi": null,
+        "quartile": null
+      }
+    ]
+  },
+  "timestamp": "2026-12-06T15:06:16.888Z"
+}

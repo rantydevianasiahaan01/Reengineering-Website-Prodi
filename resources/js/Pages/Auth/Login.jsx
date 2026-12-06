@@ -1,4 +1,4 @@
-// Halaman Login Admin (padanan auth/login.blade.php).
+// Halaman Login Admin (padanan auth/login.blade.php) + tombol login dosen lewat SDI (OIDC).
 // Figma: "Admin / Login", "· Sandi Salah", "· Akun Terkunci" — pesan gagal tampil DI DALAM kartu login,
 // isian yang bermasalah diberi garis merah (.is-invalid). Pesan berasal dari LoginController (errors.email / errors.password).
 import { Link, useForm, usePage } from '@inertiajs/react';
@@ -57,6 +57,9 @@ export default function Login({ next = '', urlLoginStore }) {
                             <p className="muted" style={{ marginTop: 8 }}>Gunakan akun email kampus Anda.</p>
                         </div>
                         {flash?.ok && !gagal && <p className="alert alert-ok" role="status" style={{ margin: 0 }}>{flash.ok}</p>}
+                        {flash?.oidc_galat && (
+                            <p className="alert alert-error" role="alert" style={{ margin: 0 }}>{flash.oidc_galat}</p>
+                        )}
                         {gagal && (
                             <div id="login-err" className="alert alert-error" role="alert" style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                                 <b>{JUDUL[gagal]}</b>
@@ -88,6 +91,14 @@ export default function Login({ next = '', urlLoginStore }) {
                             </div>
                             <button className="btn btn-solid" type="submit" disabled={processing}>{processing ? 'Memproses…' : 'Masuk'}</button>
                         </form>
+                        {/* OIDC · login DOSEN lewat SDI. <a> biasa (bukan <Link>) karena tujuannya domain lain. */}
+                        {url.login_oidc && (
+                            <div className="stack login-oidc" style={{ gap: 8 }}>
+                                <p className="muted" style={{ margin: 0, textAlign: 'center', fontSize: 14 }}>atau</p>
+                                <a className="btn btn-outline" href={url.login_oidc}>Masuk sebagai Dosen (Akun SDI)</a>
+                                <p className="muted" style={{ margin: 0, fontSize: 13 }}>Khusus dosen Informatika, memakai akun SDI IT Del.</p>
+                            </div>
+                        )}
                         <p className="muted" style={{ fontSize: 14 }}>Belum punya akun? Hubungi <Link href={url.helpdesk}>helpdesk prodi</Link>.</p>
                     </div>
                 </div>

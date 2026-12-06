@@ -1,4 +1,4 @@
-// PB-31 · Pembaruan data SINTA & Scopus (Admin Prodi).
+// PB-31 · Pembaruan data SINTA & Scopus (Admin Prodi). Sumber SINTA: RuangAPI bila RUANGAPI_KEY diisi.
 // Data diambil berdasarkan SINTA ID / Scopus ID yang tersimpan di Data Dosen. Bila gagal, data lama tetap dipakai.
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
@@ -15,7 +15,8 @@ function StatusSumber({ log, pada }) {
         : <span className="badge badge-warn" title={log.pesan_error}>Gagal: {GALAT[log.jenis_galat] ?? 'Lainnya'}</span>;
 }
 
-export default function SinkronisasiIndex({ dosen = [], riwayat = [], scopusSiap = false, url = {} }) {
+export default function SinkronisasiIndex({ dosen = [], riwayat = [], scopusSiap = false, ruangapi = {}, url = {} }) {
+    const scopusLewatRuangapi = !scopusSiap && ruangapi.siap;   // statistik Scopus ikut dari RuangAPI
     const [proses, setProses] = useState(null);   // kunci tombol yang sedang berjalan
 
     function jalankan(dosenId, sumber) {
@@ -39,7 +40,16 @@ export default function SinkronisasiIndex({ dosen = [], riwayat = [], scopusSiap
     return (
         <LayoutAdmin judul="Pembaruan SINTA & Scopus" subjudul="Ambil skor dan publikasi terbaru berdasarkan ID yang tersimpan di Data Dosen"
             aksi={tombol(null, 'semua', 'Perbarui semua dosen', 'btn btn-solid')}>
-            {!scopusSiap && (
+            {ruangapi.siap && (
+                <p className="alert alert-ok" role="note">
+                    Data SINTA diambil lewat <strong>RuangAPI</strong> (1 permintaan berbayar per dosen): skor SINTA, statistik
+                    Google Scholar{scopusLewatRuangapi ? ' & Scopus' : ''}, dan publikasi terbaru.
+                    {ruangapi.massalBerikutnya && new Date(ruangapi.massalBerikutnya) > new Date()
+                        ? <> "Perbarui semua dosen" bisa dijalankan lagi pada <strong>{tanggalJam(ruangapi.massalBerikutnya)}</strong>; tombol per dosen tetap bisa dipakai.</>
+                        : ' "Perbarui semua dosen" dibatasi agar kuota hemat.'}
+                </p>
+            )}
+            {!scopusSiap && !ruangapi.siap && (
                 <p className="alert alert-warn" role="note">
                     Pembaruan <strong>Scopus</strong> memerlukan kunci API Elsevier. Isi <code>SCOPUS_API_KEY</code> di file <code>.env</code>{' '}
                     (daftar gratis di dev.elsevier.com). Pembaruan SINTA tetap bisa dijalankan.
@@ -64,7 +74,7 @@ export default function SinkronisasiIndex({ dosen = [], riwayat = [], scopusSiap
                                 <td><StatusSumber log={d.terakhir?.scopus} pada={d.scopus_pada} /></td>
                                 <td className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                                     {tombol(d.id, 'sinta', 'SINTA', 'btn btn-outline btn-sm', !d.sinta_id)}
-                                    {tombol(d.id, 'scopus', 'Scopus', 'btn btn-outline btn-sm', !d.scopus_id)}
+                                    {!scopusLewatRuangapi && tombol(d.id, 'scopus', 'Scopus', 'btn btn-outline btn-sm', !d.scopus_id)}
                                 </td>
                             </tr>
                         )) : <Kosong judul="Belum ada dosen aktif" kolom={8} kecil ikon="orang" />}
@@ -73,7 +83,7 @@ export default function SinkronisasiIndex({ dosen = [], riwayat = [], scopusSiap
             </section>
             <p className="muted" style={{ fontSize: 13, margin: 0 }}>
                 Tombol nonaktif = ID belum diisi. Lengkapi SINTA ID / Scopus ID di <Link href={url.dosen}>Data Dosen</Link>.
-                Publikasi dari Scopus otomatis masuk ke rekam jejak dosen (sumber: Scopus).
+                {ruangapi.siap ? 'Publikasi terbaru dari SINTA (tab Google Scholar) otomatis masuk ke rekam jejak dosen (sumber: SINTA).' : 'Publikasi dari Scopus otomatis masuk ke rekam jejak dosen (sumber: Scopus).'}
             </p>
 
             <section className="panel stack">

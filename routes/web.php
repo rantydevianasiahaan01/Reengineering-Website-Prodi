@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\KontenController;
 use App\Http\Controllers\Admin\KurikulumController;
 use App\Http\Controllers\Admin\LowonganController;
 use App\Http\Controllers\Admin\MahasiswaController;
+use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Admin\PrestasiController;
 use App\Http\Controllers\Admin\ProfilController;
 use App\Http\Controllers\Admin\ProfilSayaController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Admin\TracerController;
 use App\Http\Controllers\Admin\TugasAkhirController;
 use App\Http\Controllers\Admin\UnggahMassalController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\OidcController;
 use App\Http\Controllers\InformasiController;
 use App\Http\Controllers\PublikController;
 use Illuminate\Support\Facades\Route;
@@ -80,6 +82,9 @@ Route::get('/formulir/{slug}', function (string $slug) {
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+    // OIDC · login DOSEN lewat SDI (login lokal admin di atas tidak berubah)
+    Route::get('/auth/openid/redirect', [OidcController::class, 'mulai'])->middleware('throttle:20,1')->name('login.oidc');
+    Route::get('/auth/openid/callback', [OidcController::class, 'callback'])->middleware('throttle:20,1')->name('login.oidc.callback');
 });
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 
@@ -168,6 +173,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     Route::post('/unggah/batch', [UnggahMassalController::class, 'buatBatch'])->name('unggah.batch');
     Route::post('/unggah/item/{id}', [UnggahMassalController::class, 'terimaItem'])->whereNumber('id')->name('unggah.item');
     Route::post('/unggah/batch/{id}/selesai', [UnggahMassalController::class, 'selesai'])->whereNumber('id')->name('unggah.selesai');
+    // OIDC Langkah E · Pengguna & Hak Akses (khusus super_admin)
+    Route::get('/pengguna', [PenggunaController::class, 'index'])->name('pengguna');
+    Route::post('/pengguna', [PenggunaController::class, 'simpan'])->name('pengguna.simpan');
+    Route::post('/pengguna/{id}/status', [PenggunaController::class, 'ubahStatus'])->whereNumber('id')->name('pengguna.status');
     Route::get('/segera/{slug}', fn (string $slug) => Inertia::render('Admin/Segera', [
         'judul' => config('prodi.segera')[$slug]['label'],
     ]))->name('segera');

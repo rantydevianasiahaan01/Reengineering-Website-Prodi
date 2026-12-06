@@ -15,7 +15,6 @@ $REVIEWER = 'reviewer';   // PB-20: menelaah & menerbitkan kegiatan
 // Modul "Lainnya" yang layarnya belum dibuat -> halaman "segera hadir"
 $segera = [
     'dokumen-mutu' => ['label' => 'Dokumen Mutu',        'roles' => [$SUPER, $ADMIN]],
-    'pengguna'     => ['label' => 'Pengguna & Hak Akses', 'roles' => [$SUPER]],
     'pengaturan'   => ['label' => 'Pengaturan Situs',    'roles' => [$SUPER]],
 ];
 
@@ -94,6 +93,9 @@ return [
         'admin.unggah.batch'   => [$SUPER, $ADMIN],
         'admin.unggah.item'    => [$SUPER, $ADMIN],
         'admin.unggah.selesai' => [$SUPER, $ADMIN],
+        'admin.pengguna'        => [$SUPER],   // OIDC Langkah E · hanya super_admin menambah/mencabut admin
+        'admin.pengguna.simpan' => [$SUPER],
+        'admin.pengguna.status' => [$SUPER],
         // 'admin.segera' dicek per-slug lewat 'segera' di bawah
     ],
 
@@ -114,6 +116,7 @@ return [
             ['SINTA & Scopus', 'admin.sinkronisasi', []],  // PB-31
             ['Unggah Banyak File', 'admin.unggah', []],     // PB-32
         ],
+        'Pengaturan' => [['Pengguna & Hak Akses', 'admin.pengguna', []]],   // OIDC Langkah E
         'Lainnya (dikembangkan)' => array_map(
             fn ($slug, $m) => [$m['label'], 'admin.segera', ['slug' => $slug]],
             array_keys($segera), $segera

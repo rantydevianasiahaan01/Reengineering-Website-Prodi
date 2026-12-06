@@ -37,11 +37,14 @@ class OidcClientTest extends TestCase
 
     // ---------- helper ----------
 
-    private function buatKunci(string $kid): array
+    /**
+     * Kunci RSA khusus test dari tests/Fixtures/oidc (bukan kunci SDI). Tidak memakai
+     * openssl_pkey_new() karena di PHP Windows fungsi itu gagal bila openssl.cnf tidak ada.
+     */
+    private function buatKunci(string $kid, int $nomor = 1): array
     {
-        $res = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
-        openssl_pkey_export($res, $pem);
-        $d = openssl_pkey_get_details($res)['rsa'];
+        $pem = file_get_contents(base_path("tests/Fixtures/oidc/kunci-uji-{$nomor}.pem"));
+        $d = openssl_pkey_get_details(openssl_pkey_get_private($pem))['rsa'];
 
         return [$pem, ['kty' => 'RSA', 'use' => 'sig', 'alg' => 'RS256', 'kid' => $kid,
             'n' => Pkce::base64url($d['n']), 'e' => Pkce::base64url($d['e'])]];
@@ -235,7 +238,7 @@ class OidcClientTest extends TestCase
     public function test_tanda_tangan_kunci_lain_ditolak(): void
     {
         $this->palsukanIdp();
-        [$kunciLain] = $this->buatKunci('kunci-1');
+        [$kunciLain] = $this->buatKunci('kunci-1', 2);
         $this->harusGagal(fn () => $this->klien()->validasiIdToken($this->idToken([], $kunciLain), 'nonce-uji'));
     }
 
@@ -252,7 +255,7 @@ class OidcClientTest extends TestCase
 
     public function test_kid_baru_memicu_ambil_ulang_jwks_sekali(): void
     {
-        [$privBaru, $jwkBaru] = $this->buatKunci('kunci-2');
+        [$privBaru, $jwkBaru] = $this->buatKunci('kunci-2', 2);
         $urutan = [['keys' => [$this->jwk]], ['keys' => [$this->jwk, $jwkBaru]]];
         Http::fake([
             self::ISSUER . '/.well-known/openid-configuration' => Http::response(['issuer' => self::ISSUER,
@@ -280,14 +283,21 @@ class OidcClientTest extends TestCase
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/userinfo') && $r->hasHeader('Authorization', 'Bearer akses'));
     }
 
-    public function test_userinfo_sub_berbeda_atau_gagal_diabaikan(): void
+    public function test_userinfo_dengan_sub_berbeda_diabaikan(): void
     {
-        $this->palsukanIdp();
+        $this->palsukanIdp();   // UserInfo membalas sub "dosen-1"
         $this->assertSame([], $this->klien()->userInfo('akses', 'orang-lain'));
+    }
 
-        Http::fake(['*/userinfo' => Http::response([], 500), '*' => Http::response(['issuer' => self::ISSUER,
-            'authorization_endpoint' => self::ISSUER . '/authorize', 'token_endpoint' => self::ISSUER . '/token', 'jwks_uri' => self::ISSUER . '/jwks'])]);
-        Cache::flush();
+    public function test_userinfo_gagal_diabaikan(): void
+    {
+        // satu Http::fake saja: fake kedua dalam test yang sama TIDAK menimpa yang pertama
+        Http::fake([
+            self::ISSUER . '/.well-known/openid-configuration' => Http::response(['issuer' => self::ISSUER,
+                'authorization_endpoint' => self::ISSUER . '/authorize', 'token_endpoint' => self::ISSUER . '/token', 'jwks_uri' => self::ISSUER . '/jwks']),
+            self::ISSUER . '/userinfo' => Http::response(['error' => 'server_error'], 500),
+        ]);
         $this->assertSame([], $this->klien()->userInfo('akses', 'dosen-1'));
+        $this->assertSame([], $this->klien()->userInfo('', 'dosen-1'));   // tanpa access_token: tidak memanggil IdP
     }
 }

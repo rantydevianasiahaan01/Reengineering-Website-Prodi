@@ -10,8 +10,9 @@ use Illuminate\Support\Str;
 /**
  * PB-31 · Pembaruan data SINTA & Scopus berdasarkan ID yang tersimpan di tabel dosen.
  *
- *  SINTA  : tidak punya API publik resmi -> halaman profil https://sinta.kemdiktisaintek.go.id/authors/profile/{id}
- *           dibaca (SINTA Score Overall, SINTA Score 3Yr, dan tabel statistik Google Scholar).
+ *  SINTA  : bila RUANGAPI_KEY diisi -> RuangAPI (RuangApiSinta): skor, statistik Google Scholar & Scopus,
+ *           dan daftar publikasi dalam satu panggilan. Bila kosong -> halaman profil
+ *           https://sinta.kemdiktisaintek.go.id/authors/profile/{id} dibaca (cara PB-31).
  *  Scopus : Elsevier API (butuh SCOPUS_API_KEY di .env, gratis di https://dev.elsevier.com)
  *           - Author Retrieval API  -> h-index, jumlah dokumen, jumlah sitasi
  *           - Scopus Search API     -> daftar publikasi terbaru (disimpan ke tabel publikasi, sumber = 'scopus')
@@ -49,15 +50,29 @@ class SinkronEksternal
             }
 
             // 1) ambil semua data dulu (belum menyentuh database)
-            [$metrik, $publikasi] = $sumber === 'sinta' ? [$this->ambilSinta($id), []] : $this->ambilScopus($id);
+            $tambahan = [];   // baris metrik sumber lain dari panggilan yang sama (RuangAPI)
+            $ruang = RuangApiSinta::dariConfig();
+            if ($sumber === 'sinta' && $ruang->siap()) {
+                // RUANGAPI_KEY diisi -> SINTA lewat RuangAPI: skor + statistik + publikasi dalam 1 panggilan
+                $h = $ruang->petakan($ruang->author($id), $id);
+                [$metrik, $publikasi] = [$h['sinta'], $h['publikasi']];
+                if (blank(config('services.scopus.key'))) {
+                    $tambahan['scopus'] = $h['scopus'];   // tanpa kunci Elsevier: statistik Scopus versi SINTA
+                }
+            } else {
+                // PB-31: baca halaman profil SINTA / Elsevier API
+                [$metrik, $publikasi] = $sumber === 'sinta' ? [$this->ambilSinta($id), []] : $this->ambilScopus($id);
+            }
 
             // 2) baru tulis, sekaligus, dalam satu transaksi
-            DB::transaction(function () use ($dosenId, $sumber, $metrik, $publikasi, $userId, &$hasil) {
-                DB::table('metrik_penulis')->upsert(
-                    [$metrik + ['dosen_id' => $dosenId, 'sumber' => $sumber, 'diperbarui_pada' => now()]],
-                    ['dosen_id', 'sumber'],
-                    ['skor_keseluruhan', 'skor_3_tahun', 'h_index', 'i10_index', 'jumlah_dokumen', 'jumlah_sitasi', 'diperbarui_pada']
-                );
+            DB::transaction(function () use ($dosenId, $sumber, $metrik, $tambahan, $publikasi, $userId, &$hasil) {
+                foreach ([$sumber => $metrik] + $tambahan as $sumberMetrik => $nilai) {
+                    DB::table('metrik_penulis')->upsert(
+                        [$nilai + ['dosen_id' => $dosenId, 'sumber' => $sumberMetrik, 'diperbarui_pada' => now()]],
+                        ['dosen_id', 'sumber'],
+                        ['skor_keseluruhan', 'skor_3_tahun', 'h_index', 'i10_index', 'jumlah_dokumen', 'jumlah_sitasi', 'diperbarui_pada']
+                    );
+                }
                 foreach ($publikasi as $p) {
                     $kunci = ['dosen_id' => $dosenId, 'sumber' => $sumber, 'id_eksternal' => $p['id_eksternal']];
                     $ada = DB::table('publikasi')->where($kunci)->first();

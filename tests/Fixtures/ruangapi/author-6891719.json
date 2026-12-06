@@ -1,0 +1,188 @@
+{
+  "project": "research:sinta:author",
+  "data": {
+    "provider": "sinta",
+    "authorId": "6891719",
+    "name": "RANTY DEVIANA SIAHAAN",
+    "imageUrl": "https://scholar.googleusercontent.com/citations?view_op=view_photo&user=CD7Wx6IAAAAJ&citpid=1",
+    "url": "https://sinta.kemdiktisaintek.go.id/authors/profile/6891719",
+    "affiliationId": "614",
+    "affiliationName": "Institut Teknologi Del",
+    "departmentName": "S1 - Informatika",
+    "subjects": [
+      {
+        "subjectId": "101966",
+        "name": "Human-centered Software Engineering"
+      },
+      {
+        "subjectId": "38807",
+        "name": "Software Quality Assurance"
+      },
+      {
+        "subjectId": "52338",
+        "name": "Artificial Intelligence"
+      },
+      {
+        "subjectId": "19667",
+        "name": "E-Learning"
+      }
+    ],
+    "view": "googleScholar",
+    "metrics": {
+      "sintaScoreOverall": 1057,
+      "sintaScore3Yr": 455,
+      "affiliationScore": 1057,
+      "affiliationScore3Yr": 455,
+      "indexes": {
+        "scopus": {
+          "articles": 8,
+          "citations": 14,
+          "citedDocuments": 5,
+          "hIndex": 2,
+          "i10Index": 0,
+          "gIndex": 1
+        },
+        "googleScholar": {
+          "articles": 23,
+          "citations": 49,
+          "citedDocuments": 10,
+          "hIndex": 4,
+          "i10Index": 2,
+          "gIndex": 1
+        },
+        "webOfScience": {
+          "articles": 0,
+          "citations": 0,
+          "citedDocuments": 0,
+          "hIndex": 0,
+          "i10Index": 0,
+          "gIndex": 0
+        }
+      }
+    },
+    "count": 10,
+    "items": [
+      {
+        "title": "Development and Validation of an Evaluation Framework for E-Learning Applications in Indonesian High Schools: A Mixed-Methods Approach",
+        "url": "https://scholar.google.com/scholar?q=+intitle:'Development and Validation of an Evaluation Framework for E-Learning Applications in Indonesian High Schools: A Mixed-Methods Approach'",
+        "publicationName": "International Journal on Advanced Science, Engineering and Information …, 2026",
+        "publicationUrl": null,
+        "authors": "EHS Ranty Deviana Siahaan, Oppir Hutapea, Boy Martahan Sitorus, Emely ...",
+        "authorOrder": null,
+        "year": 2026,
+        "citedByCount": 0,
+        "doi": null,
+        "quartile": null
+      },
+      {
+        "title": "Computational Thinking",
+        "url": "https://scholar.google.com/scholar?q=+intitle:'Computational Thinking'",
+        "publicationName": "CV. Edu Akademi, 2026",
+        "publicationUrl": null,
+        "authors": "P Simanjuntak, M Diponegoro, D Novitaningrum, DM Priyangan, ...",
+        "authorOrder": null,
+        "year": 2026,
+        "citedByCount": 10,
+        "doi": null,
+        "quartile": null
+      },
+      {
+        "title": "RE-ENGINEERING DAN PELATIHAN PENGGUNAAN WEBSITE SEKOLAH SMA NEGERI 1 BALIGE",
+        "url": "https://scholar.google.com/scholar?q=+intitle:'RE-ENGINEERING DAN PELATIHAN PENGGUNAAN WEBSITE SEKOLAH SMA NEGERI 1 BALIGE'",
+        "publicationName": "Jurnal Abdimas Ilmiah Citra Bakti 7 (2), 353-367, 2026",
+        "publicationUrl": null,
+        "authors": "R Siahaan, AS Dharma, AC Barus, JH Sianipar, IN Simbolon, ...",
+        "authorOrder": null,
+        "year": 2026,
+        "citedByCount": 0,
+        "doi": null,
+        "quartile": null
+      },
+      {
+        "title": "User-Centered Gamification in E-Learning: A Preference-Based Personalization Approach using DPE and BWS",
+        "url": "https://scholar.google.com/scholar?q=+intitle:'User-Centered Gamification in E-Learning: A Preference-Based Personalization Approach using DPE and BWS'",
+        "publicationName": "Procedia Computer Science 289, 610-619, 2026",
+        "publicationUrl": null,
+        "authors": "RD Siahaan, B Yudha, ADS Sembiring, RAC Manurung",
+        "authorOrder": null,
+        "year": 2026,
+        "citedByCount": 0,
+        "doi": null,
+        "quartile": null
+      },
+      {
+        "title": "DASAR-DASAR KOMPUTER DAN ALGORITMA PEMROGRAMAN",
+        "url": "https://scholar.google.com/scholar?q=+intitle:'DASAR-DASAR KOMPUTER DAN ALGORITMA PEMROGRAMAN'",
+        "publicationName": "MMFAST PUBLISHING, 2026",
+        "publicationUrl": null,
+        "authors": "DR Aryanti, IBN Pascima, F Pernando, IGB Subawa, RG Sibarani, ...",
+        "authorOrder": null,
+        "year": 2026,
+        "citedByCount": 0,
+        "doi": null,
+        "quartile": null
+      },
+      {
+        "title": "Computational Thinking",
+        "url": "https://scholar.google.com/scholar?q=+intitle:'Computational Thinking'",
+        "publicationName": "CV. Edu Akademi, 2026",
+        "publicationUrl": null,
+        "authors": "P Simanjuntak, M Diponegoro, D Novitaningrum, DM Priyangan, ...",
+        "authorOrder": null,
+        "year": 2026,
+        "citedByCount": 10,
+        "doi": null,
+        "quartile": null
+      },
+      {
+        "title": "Pengembangan Sistem Informasi Desa Berbasis Web untuk Monitoring Kependudukan dan Pertanian Desa",
+        "url": "https://scholar.google.com/scholar?q=+intitle:'Pengembangan Sistem Informasi Desa Berbasis Web untuk Monitoring Kependudukan dan Pertanian Desa'",
+        "publicationName": "Amal Ilmiah: Jurnal Pengabdian Kepada Masyarakat 7 (2), 647-659, 2026",
+        "publicationUrl": null,
+        "authors": "J Santoso, H Herimanto, RD Siahaan, AC Barus, AS Dharma, JH Sianipar",
+        "authorOrder": null,
+        "year": 2026,
+        "citedByCount": 0,
+        "doi": null,
+        "quartile": null
+      },
+      {
+        "title": "Digital Solutions for Limited Mobility Areas: A Software Engineering Approach to Multi-Tier Delivery Systems",
+        "url": "https://scholar.google.com/scholar?q=+intitle:'Digital Solutions for Limited Mobility Areas: A Software Engineering Approach to Multi-Tier Delivery Systems'",
+        "publicationName": "2026 8th International Conference on Cybernetics and Intelligent Systems …, 2026",
+        "publicationUrl": null,
+        "authors": "H Herimanto, RH Chairiansyah, YMT Siahaan, HYB Kaban, RD Siahaan, ...",
+        "authorOrder": null,
+        "year": 2026,
+        "citedByCount": 0,
+        "doi": null,
+        "quartile": null
+      },
+      {
+        "title": "Pengembangan Sistem Informasi Desa Berbasis Web untuk Monitoring Kependudukan dan Pertanian Desa",
+        "url": "https://scholar.google.com/scholar?q=+intitle:'Pengembangan Sistem Informasi Desa Berbasis Web untuk Monitoring Kependudukan dan Pertanian Desa'",
+        "publicationName": "Amal Ilmiah: Jurnal Pengabdian Kepada Masyarakat 7 (2), 647-659, 2026",
+        "publicationUrl": null,
+        "authors": "J Santoso, H Herimanto, RD Siahaan, AC Barus, AS Dharma, JH Sianipar",
+        "authorOrder": null,
+        "year": 2026,
+        "citedByCount": 0,
+        "doi": null,
+        "quartile": null
+      },
+      {
+        "title": "RE-ENGINEERING DAN PELATIHAN PENGGUNAAN WEBSITE SEKOLAH SMA NEGERI 1 BALIGE",
+        "url": "https://scholar.google.com/scholar?q=+intitle:'RE-ENGINEERING DAN PELATIHAN PENGGUNAAN WEBSITE SEKOLAH SMA NEGERI 1 BALIGE'",
+        "publicationName": "Jurnal Abdimas Ilmiah Citra Bakti 7 (2), 353-367, 2026",
+        "publicationUrl": null,
+        "authors": "R Siahaan, AS Dharma, AC Barus, JH Sianipar, IN Simbolon, ...",
+        "authorOrder": null,
+        "year": 2026,
+        "citedByCount": 0,
+        "doi": null,
+        "quartile": null
+      }
+    ]
+  },
+  "timestamp": "2026-12-06T15:05:36.083Z"
+}
