@@ -44,4 +44,19 @@ return [
         'key' => env('SCOPUS_API_KEY'),   // daftar gratis di https://dev.elsevier.com
     ],
 
+    // OIDC · Login dosen lewat SDI IT Del (Authorization Code + PKCE S256).
+    // Login lokal admin/super_admin TIDAK memakai konfigurasi ini. Secret hanya di .env server.
+    'sdi' => [
+        'nama' => env('OIDC_NAMA', 'SDI IT Del'),
+        'issuer' => env('OIDC_ISSUER', 'https://sdi.del.ac.id/api/openId'),
+        'client_id' => env('OIDC_CLIENT_ID'),
+        'client_secret' => env('OIDC_CLIENT_SECRET'),
+        'redirect' => env('OIDC_REDIRECT_URI'),
+        'scope' => env('OIDC_SCOPE', 'openid email profile groups'),
+        'client_auth' => env('OIDC_CLIENT_AUTH', 'post'),   // post (client_secret di body) | basic
+        'cache_detik' => (int) env('OIDC_CACHE_DETIK', 3600),  // discovery & JWKS
+        'leeway_detik' => (int) env('OIDC_LEEWAY_DETIK', 60),  // toleransi selisih jam server
+        'timeout' => (int) env('OIDC_TIMEOUT', 10),
+    ],
+
 ];
