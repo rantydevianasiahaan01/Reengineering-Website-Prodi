@@ -76,4 +76,16 @@ return [
         'timeout' => (int) env('USERS_SERVICE_TIMEOUT', 15),
     ],
 
+    // RuangAPI SINTA (https://ruangapi.id/api/research/sinta). Key hanya di .env server; dipanggil dari
+    // tombol admin saja. Kosong = SINTA memakai pembacaan halaman profil (PB-31).
+    'ruangapi' => [
+        'key' => env('RUANGAPI_KEY'),
+        'base_url' => env('RUANGAPI_SINTA_URL', 'https://api.ruangapi.id/v1/research:sinta'),
+        'view' => env('RUANGAPI_SINTA_VIEW'),                         // kosong = bawaan RuangAPI
+        'affiliation_id' => env('RUANGAPI_SINTA_AFFILIATION_ID', '614'),   // Institut Teknologi Del di SINTA
+        'prodi' => env('RUANGAPI_SINTA_PRODI', 'Informatika'),        // departmentName harus memuat kata ini
+        'timeout' => (int) env('RUANGAPI_TIMEOUT', 20),
+        'jeda_massal_menit' => (int) env('RUANGAPI_JEDA_MASSAL_MENIT', 1440),   // hemat kuota: sinkron semua dosen 1x/hari
+    ],
+
 ];

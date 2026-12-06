@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\RuangApiSinta;
 use App\Services\SinkronEksternal;
 use App\Support\ActivityLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -16,6 +19,9 @@ use Inertia\Inertia;
  */
 class SinkronisasiController extends Controller
 {
+    /** Waktu "Perbarui semua dosen" terakhir lewat RuangAPI (jeda hemat kuota). */
+    private const KUNCI_MASSAL = 'ruangapi:sinta:massal_terakhir';
+
     public function index()
     {
         $dosen = collect(DB::select("
@@ -45,6 +51,8 @@ class SinkronisasiController extends Controller
             ])->values(),
             'riwayat' => $riwayat,
             'scopusSiap' => filled(config('services.scopus.key')),
+            // RuangAPI: hanya status siap/tidak & jadwal sinkron massal berikutnya (API key TIDAK dikirim)
+            'ruangapi' => ['siap' => RuangApiSinta::dariConfig()->siap(), 'massalBerikutnya' => $this->massalBerikutnya()?->toIso8601String()],
             'url' => ['jalankan' => route('admin.sinkronisasi.jalankan'), 'dosen' => route('admin.dosen')],
         ]);
     }
@@ -57,6 +65,19 @@ class SinkronisasiController extends Controller
         ]);
         @set_time_limit(300);
         $sumber = $data['sumber'] === 'semua' ? SinkronEksternal::SUMBER : [$data['sumber']];
+        $ruang = RuangApiSinta::dariConfig()->siap();
+        if ($ruang && $data['sumber'] === 'semua' && blank(config('services.scopus.key'))) {
+            $sumber = ['sinta'];   // statistik Scopus sudah ikut dari RuangAPI; tanpa kunci Elsevier tidak perlu dijalankan
+        }
+
+        // Hemat kuota RuangAPI (berbayar per request): "semua dosen" dibatasi jedanya.
+        $massal = !($data['dosen_id'] ?? null) && $ruang && in_array('sinta', $sumber, true);
+        if ($massal && ($berikut = $this->massalBerikutnya()) && $berikut->isFuture()) {
+            return redirect()->route('admin.sinkronisasi')->withErrors(['sinkron' =>
+                'Pembaruan semua dosen lewat RuangAPI sudah dijalankan. Bisa dijalankan lagi pada '
+                . $berikut->timezone(config('app.timezone'))->translatedFormat('d M Y H:i')
+                . '. Pembaruan per dosen tetap bisa dipakai.']);
+        }
 
         // satu dosen, atau semua dosen aktif yang punya ID
         $daftar = DB::table('dosen')->where('aktif', true)
@@ -75,6 +96,9 @@ class SinkronisasiController extends Controller
                 $log->status === 'berhasil' ? $berhasil++ : $gagal[] = "{$d->nama} (" . strtoupper($s) . "): {$log->pesan_error}";
             }
         }
+        if ($massal) {
+            Cache::forever(self::KUNCI_MASSAL, now()->getTimestamp());
+        }
         ActivityLog::record($request->user()->id, 'sinkron', 'metrik_penulis', $data['dosen_id'] ?? null,
             "Pembaruan " . strtoupper($data['sumber']) . ": {$berhasil} berhasil, " . count($gagal) . ' gagal');
 
@@ -88,5 +112,13 @@ class SinkronisasiController extends Controller
             $kembali = $kembali->withErrors($pesan->all());
         }
         return $kembali->with('ok', $berhasil ? "{$berhasil} pembaruan berhasil disimpan." : null);
+    }
+
+    private function massalBerikutnya(): ?Carbon
+    {
+        $jeda = (int) config('services.ruangapi.jeda_massal_menit', 1440);
+        $terakhir = Cache::get(self::KUNCI_MASSAL);
+
+        return $jeda > 0 && $terakhir ? Carbon::createFromTimestamp($terakhir)->addMinutes($jeda) : null;
     }
 }
