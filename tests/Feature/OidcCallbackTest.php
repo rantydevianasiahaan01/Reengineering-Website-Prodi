@@ -95,6 +95,13 @@ class OidcCallbackTest extends TestCase
             'role_id' => Role::where('kode', $peran)->value('id'), 'aktif' => $aktif, 'auth_provider' => 'oidc', 'oidc_sub' => $sub]);
     }
 
+    /** Sejak Langkah D akun SDI harus tetap memenuhi syarat dosen: di sini lewat email di tabel dosen. */
+    private function dosenDiTabel(string $email = 'dosen.sdi@del.ac.id'): void
+    {
+        DB::table('dosen')->insert(['nidn' => '0099887766', 'nama' => 'Dosen SDI', 'email' => $email,
+            'status_kepegawaian' => 'tetap', 'aktif' => true, 'tampil_publik' => true]);
+    }
+
     private function ditolak($res, ?string $pesan = null): void
     {
         $res->assertRedirect(route('login'));
@@ -148,6 +155,7 @@ class OidcCallbackTest extends TestCase
     public function test_state_tidak_bisa_dipakai_dua_kali(): void
     {
         $this->buatAkunSdi();
+        $this->dosenDiTabel();
         $this->palsukanSdi();
         $this->withSession($this->sesiLogin())->panggilCallback()->assertRedirect(route('admin.dashboard'));
         $this->post(route('logout'));
@@ -217,6 +225,7 @@ class OidcCallbackTest extends TestCase
     public function test_dosen_sdi_terdaftar_berhasil_login_dengan_session_baru(): void
     {
         $dosen = $this->buatAkunSdi();
+        $this->dosenDiTabel();
         $this->palsukanSdi();
         $this->withSession($this->sesiLogin());
         $idLama = session()->getId();
