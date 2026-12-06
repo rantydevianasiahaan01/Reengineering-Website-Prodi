@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\TracerController;
 use App\Http\Controllers\Admin\TugasAkhirController;
 use App\Http\Controllers\Admin\UnggahMassalController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\OidcController;
 use App\Http\Controllers\InformasiController;
 use App\Http\Controllers\PublikController;
 use Illuminate\Support\Facades\Route;
@@ -80,6 +81,8 @@ Route::get('/formulir/{slug}', function (string $slug) {
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+    // OIDC · login DOSEN lewat SDI (login lokal admin di atas tidak berubah)
+    Route::get('/auth/openid/redirect', [OidcController::class, 'mulai'])->middleware('throttle:20,1')->name('login.oidc');
 });
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 

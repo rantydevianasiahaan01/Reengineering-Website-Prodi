@@ -34,6 +34,7 @@ class HandleInertiaRequests extends Middleware
                 'impor_hasil' => $request->session()->get('impor_hasil'),
                 'pendaftaran' => $request->session()->get('pendaftaran'),
                 'tracer_ok' => $request->session()->get('tracer_ok'),
+                'oidc_galat' => $request->session()->get('oidc_galat'),   // OIDC · pesan gagal login SDI
             ],
             // Menu dihitung di server (hak akses per peran tetap dari config/prodi.php)
             'menu' => fn () => [
@@ -46,6 +47,8 @@ class HandleInertiaRequests extends Middleware
                 'pmb' => route('public.pmb'),
                 'login' => route('login'),
                 'logout' => route('logout'),
+                // OIDC · tombol "Masuk sebagai Dosen" hanya tampil bila login SDI sudah dikonfigurasi (.env)
+                'login_oidc' => \App\Services\Oidc\OidcClient::dariConfig()->terkonfigurasi() ? route('login.oidc') : null,
                 'dashboard' => route('admin.dashboard'),
                 'kurikulum' => route('public.kurikulum'),
                 'kalender' => route('public.kalender'),
