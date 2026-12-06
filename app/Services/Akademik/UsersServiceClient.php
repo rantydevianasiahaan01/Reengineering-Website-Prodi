@@ -75,8 +75,8 @@ class UsersServiceClient
                 ->withToken((string) $this->config['access_token'])
                 ->acceptJson()
                 ->timeout(max(1, (int) ($this->config['timeout'] ?? 15)))
-                // ulangi hanya bila koneksi putus / server 5xx; 4xx langsung dilaporkan
-                ->retry(2, 500, fn ($e) => $e instanceof ConnectionException
+                // 3 percobaan total (1 + 2 ulangan), hanya bila koneksi putus / server 5xx; 4xx langsung dilaporkan
+                ->retry(3, 500, fn ($e) => $e instanceof ConnectionException
                     || ($e instanceof RequestException && $e->response->serverError()), throw: false)
                 ->get($path, $query);
         } catch (ConnectionException) {
