@@ -120,7 +120,8 @@ class OidcLoginMulaiTest extends TestCase
             ->where('url.login_oidc', route('login.oidc')));
         $res->assertDontSee('rahasia-uji');
         $res->assertDontSee('klien-uji');
-        Http::assertNothingSent();   // halaman login tidak memanggil SDI
+        // halaman login tidak memanggil SDI (permintaan HTTP lain, mis. render SSR Inertia, tidak dihitung)
+        Http::assertNotSent(fn ($r) => str_starts_with($r->url(), self::ISSUER));
     }
 
     public function test_tombol_sdi_disembunyikan_bila_belum_dikonfigurasi(): void
