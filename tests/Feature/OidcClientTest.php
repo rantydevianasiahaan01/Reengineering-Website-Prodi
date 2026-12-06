@@ -283,14 +283,21 @@ class OidcClientTest extends TestCase
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/userinfo') && $r->hasHeader('Authorization', 'Bearer akses'));
     }
 
-    public function test_userinfo_sub_berbeda_atau_gagal_diabaikan(): void
+    public function test_userinfo_dengan_sub_berbeda_diabaikan(): void
     {
-        $this->palsukanIdp();
+        $this->palsukanIdp();   // UserInfo membalas sub "dosen-1"
         $this->assertSame([], $this->klien()->userInfo('akses', 'orang-lain'));
+    }
 
-        Http::fake(['*/userinfo' => Http::response([], 500), '*' => Http::response(['issuer' => self::ISSUER,
-            'authorization_endpoint' => self::ISSUER . '/authorize', 'token_endpoint' => self::ISSUER . '/token', 'jwks_uri' => self::ISSUER . '/jwks'])]);
-        Cache::flush();
+    public function test_userinfo_gagal_diabaikan(): void
+    {
+        // satu Http::fake saja: fake kedua dalam test yang sama TIDAK menimpa yang pertama
+        Http::fake([
+            self::ISSUER . '/.well-known/openid-configuration' => Http::response(['issuer' => self::ISSUER,
+                'authorization_endpoint' => self::ISSUER . '/authorize', 'token_endpoint' => self::ISSUER . '/token', 'jwks_uri' => self::ISSUER . '/jwks']),
+            self::ISSUER . '/userinfo' => Http::response(['error' => 'server_error'], 500),
+        ]);
         $this->assertSame([], $this->klien()->userInfo('akses', 'dosen-1'));
+        $this->assertSame([], $this->klien()->userInfo('', 'dosen-1'));   // tanpa access_token: tidak memanggil IdP
     }
 }
