@@ -83,6 +83,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
     // OIDC · login DOSEN lewat SDI (login lokal admin di atas tidak berubah)
     Route::get('/auth/openid/redirect', [OidcController::class, 'mulai'])->middleware('throttle:20,1')->name('login.oidc');
+    Route::get('/auth/openid/callback', [OidcController::class, 'callback'])->middleware('throttle:20,1')->name('login.oidc.callback');
 });
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 

@@ -265,7 +265,9 @@ class DosenController extends Controller
         }
 
         $email = $baris['email'];
-        $ada = DB::table('users')->whereRaw('lower(email) = ?', [$email])->first();
+        // OIDC · akun yang dibuat di sini memakai kata sandi lokal -> cari akun LOKAL saja
+        // (akun login SDI dengan email sama adalah akun berbeda).
+        $ada = DB::table('users')->whereRaw('lower(email) = ?', [$email])->where('auth_provider', 'local')->first();
         if ($ada) {
             if (DB::table('dosen')->where('user_id', $ada->id)->exists()) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
