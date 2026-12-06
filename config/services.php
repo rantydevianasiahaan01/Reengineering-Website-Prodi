@@ -57,6 +57,11 @@ return [
         'cache_detik' => (int) env('OIDC_CACHE_DETIK', 3600),  // discovery & JWKS
         'leeway_detik' => (int) env('OIDC_LEEWAY_DETIK', 60),  // toleransi selisih jam server
         'timeout' => (int) env('OIDC_TIMEOUT', 10),
+        // Langkah D · nama grup SDI yang dianggap dosen, dipisah koma (PERLU KONFIRMASI nama aslinya).
+        // Kosong = dosen hanya dikenali dari email yang ada di tabel dosen.
+        'dosen_groups' => array_values(array_filter(array_map('trim', explode(',', (string) env('OIDC_DOSEN_GROUPS', ''))))),
+        // SEMENTARA: catat nama grup dari klaim ke log (tanpa token/email/sub) untuk mengetahui isi "groups".
+        'log_klaim' => (bool) env('OIDC_LOG_KLAIM', false),
     ],
 
 ];

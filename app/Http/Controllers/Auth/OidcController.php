@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Oidc\GalatOidc;
 use App\Models\User;
 use App\Services\Oidc\OidcClient;
+use App\Services\Oidc\PemeriksaPeran;
 use App\Support\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\Log;
  * Langkah B : mulai()   — siapkan state/nonce/verifier, simpan di session, lalu 302 ke SDI.
  * Langkah C : callback() — tolak error/state salah, tukar code + verifier, validasi id_token,
  *             hapus data OIDC sementara, regenerate session, baru login.
- *             Sementara (sebelum Langkah D) hanya akun SDI dosen yang SUDAH ADA (oidc_sub) yang diterima.
+ * Langkah D : siapa yang boleh masuk diputuskan PemeriksaPeran (dosen saja; admin hanya dari akun lokal).
  *
  * Log hanya berisi JENIS galat (mis. token_tidak_valid). code, verifier, token, dan secret tidak pernah dicatat.
  */
@@ -96,7 +97,7 @@ class OidcController extends Controller
         // UserInfo opsional (klaim groups dsb. dipakai pada Langkah D). Klaim id_token tetap yang utama.
         $klaim += $klien->userInfo((string) ($token['access_token'] ?? ''), $klaim['sub']);
 
-        $user = $this->cariAkun($klaim);
+        $user = PemeriksaPeran::dariConfig()->periksa($klaim);   // Langkah D: peran dicek ulang tiap login
         if (!$user) {
             return $this->gagal(self::PESAN_TANPA_AKSES);
         }
@@ -110,18 +111,6 @@ class OidcController extends Controller
         ActivityLog::record($user->id, 'login', 'users', $user->id, 'Login berhasil (SDI)');
 
         return redirect()->route('admin.dashboard');
-    }
-
-    /**
-     * SEMENTARA (Langkah C): hanya akun SDI yang sudah terdaftar — auth_provider 'oidc',
-     * oidc_sub sama, aktif, berperan dosen. Pencocokan memakai sub, BUKAN email, sehingga akun
-     * admin/super_admin lokal tidak pernah tersentuh. Langkah D menggantinya dengan PemeriksaPeran.
-     */
-    private function cariAkun(array $klaim): ?User
-    {
-        $user = User::where('auth_provider', 'oidc')->where('oidc_sub', $klaim['sub'])->first();
-
-        return $user && $user->aktif && $user->peran === 'dosen' ? $user : null;
     }
 
     private function gagal(string $pesan)
