@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\KontenController;
 use App\Http\Controllers\Admin\KurikulumController;
 use App\Http\Controllers\Admin\LowonganController;
 use App\Http\Controllers\Admin\MahasiswaController;
+use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Admin\PrestasiController;
 use App\Http\Controllers\Admin\ProfilController;
 use App\Http\Controllers\Admin\ProfilSayaController;
@@ -172,6 +173,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     Route::post('/unggah/batch', [UnggahMassalController::class, 'buatBatch'])->name('unggah.batch');
     Route::post('/unggah/item/{id}', [UnggahMassalController::class, 'terimaItem'])->whereNumber('id')->name('unggah.item');
     Route::post('/unggah/batch/{id}/selesai', [UnggahMassalController::class, 'selesai'])->whereNumber('id')->name('unggah.selesai');
+    // OIDC Langkah E · Pengguna & Hak Akses (khusus super_admin)
+    Route::get('/pengguna', [PenggunaController::class, 'index'])->name('pengguna');
+    Route::post('/pengguna', [PenggunaController::class, 'simpan'])->name('pengguna.simpan');
+    Route::post('/pengguna/{id}/status', [PenggunaController::class, 'ubahStatus'])->whereNumber('id')->name('pengguna.status');
     Route::get('/segera/{slug}', fn (string $slug) => Inertia::render('Admin/Segera', [
         'judul' => config('prodi.segera')[$slug]['label'],
     ]))->name('segera');

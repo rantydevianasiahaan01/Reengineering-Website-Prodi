@@ -27,6 +27,7 @@ class HandleInertiaRequests extends Middleware
                     'nama' => $request->user()->name,
                     'peran' => $request->user()->peran,
                     'peran_label' => $request->user()->peranLabel(),
+                    'auth_provider' => $request->user()->auth_provider,   // OIDC · 'local' | 'oidc' (bukan data rahasia)
                 ] : null,
             ],
             'flash' => fn () => [

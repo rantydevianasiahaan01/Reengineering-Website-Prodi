@@ -65,7 +65,7 @@ class AuthTest extends TestCase
     {
         $this->get('/admin')->assertRedirect(route('login', ['next' => '/admin']));
         $this->get('/admin/dosen')->assertRedirect(route('login', ['next' => '/admin/dosen']));
-        $this->get('/admin/segera/pengguna')->assertRedirect();
+        $this->get('/admin/pengguna')->assertRedirect();
         $this->post('/admin/dosen', [])->assertRedirect(route('login'));
         $this->delete('/admin/dosen/1')->assertRedirect(route('login'));
     }
@@ -74,10 +74,10 @@ class AuthTest extends TestCase
     {
         $cases = [
             'reviewer' => ['/admin/kegiatan' => 200, '/admin/dosen' => 403, '/admin/mahasiswa' => 403],
-            'editor' => ['/admin/kegiatan' => 200, '/admin/dosen' => 403, '/admin/profil' => 403, '/admin/segera/pengguna' => 403],
+            'editor' => ['/admin/kegiatan' => 200, '/admin/dosen' => 403, '/admin/profil' => 403, '/admin/pengguna' => 403],
             'dosen' => ['/admin/dosen' => 200, '/admin/riset' => 200, '/admin/mahasiswa' => 403, '/admin/kegiatan' => 403],
-            'admin' => ['/admin/profil' => 200, '/admin/alumni' => 200, '/admin/segera/pengguna' => 403],
-            'super_admin' => ['/admin/segera/pengguna' => 200, '/admin/mahasiswa' => 200],
+            'admin' => ['/admin/profil' => 200, '/admin/alumni' => 200, '/admin/pengguna' => 403],
+            'super_admin' => ['/admin/pengguna' => 200, '/admin/mahasiswa' => 200],
         ];
         foreach ($cases as $peran => $paths) {
             $user = $this->akun($peran);
