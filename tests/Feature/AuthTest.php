@@ -115,10 +115,12 @@ class AuthTest extends TestCase
     public function test_halaman_publik_terbuka(): void
     {
         foreach (['/', '/profil', '/dosen', '/dosen/detail', '/mahasiswa', '/kegiatan', '/riset', '/alumni', '/kurikulum',
-                  '/pmb', '/kalender', '/layanan', '/kegiatan/detail', '/formulir', '/formulir/tracer-study',
+                  '/pmb', '/kalender', '/layanan', '/formulir', '/formulir/tracer-study',
                   '/formulir/saran-pengaduan', '/login'] as $p) {
             $this->get($p)->assertOk();
         }
+        // sejak PB-20, URL prototipe lama /kegiatan/detail dialihkan ke daftar kegiatan
+        $this->get('/kegiatan/detail')->assertRedirect('/kegiatan');
         $this->get('/dosen/999')->assertNotFound();
         $this->get('/kegiatan/999')->assertNotFound();
         $this->get('/formulir/tidak-ada')->assertNotFound();
