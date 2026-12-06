@@ -84,7 +84,7 @@ class OidcCallbackTest extends TestCase
         ], $ubah)];
     }
 
-    private function callback(array $query = ['code' => 'kode-uji', 'state' => 'state-uji'])
+    private function panggilCallback(array $query = ['code' => 'kode-uji', 'state' => 'state-uji'])
     {
         return $this->get(route('login.oidc.callback', $query));
     }
@@ -127,21 +127,21 @@ class OidcCallbackTest extends TestCase
     public function test_error_dari_sdi_ditolak_tanpa_menukar_code(): void
     {
         Http::fake();
-        $this->ditolak($this->withSession($this->sesiLogin())->callback(['error' => 'access_denied', 'state' => 'state-uji']), 'dibatalkan');
+        $this->ditolak($this->withSession($this->sesiLogin())->panggilCallback(['error' => 'access_denied', 'state' => 'state-uji']), 'dibatalkan');
         Http::assertNothingSent();
     }
 
     public function test_state_salah_ditolak_tanpa_menukar_code(): void
     {
         Http::fake();
-        $this->ditolak($this->withSession($this->sesiLogin())->callback(['code' => 'kode-uji', 'state' => 'state-lain']), 'tidak valid');
+        $this->ditolak($this->withSession($this->sesiLogin())->panggilCallback(['code' => 'kode-uji', 'state' => 'state-lain']), 'tidak valid');
         Http::assertNothingSent();
     }
 
     public function test_callback_tanpa_sesi_login_ditolak(): void
     {
         Http::fake();
-        $this->ditolak($this->callback(), 'tidak valid');
+        $this->ditolak($this->panggilCallback(), 'tidak valid');
         Http::assertNothingSent();
     }
 
@@ -149,16 +149,16 @@ class OidcCallbackTest extends TestCase
     {
         $this->buatAkunSdi();
         $this->palsukanSdi();
-        $this->withSession($this->sesiLogin())->callback()->assertRedirect(route('admin.dashboard'));
+        $this->withSession($this->sesiLogin())->panggilCallback()->assertRedirect(route('admin.dashboard'));
         $this->post(route('logout'));
 
-        $this->ditolak($this->callback(), 'tidak valid');   // sesi login sudah dihapus
+        $this->ditolak($this->panggilCallback(), 'tidak valid');   // sesi login sudah dihapus
     }
 
     public function test_sesi_login_kedaluwarsa_ditolak(): void
     {
         Http::fake();
-        $this->ditolak($this->withSession($this->sesiLogin(['dibuat' => now()->getTimestamp() - 601]))->callback(), 'kedaluwarsa');
+        $this->ditolak($this->withSession($this->sesiLogin(['dibuat' => now()->getTimestamp() - 601]))->panggilCallback(), 'kedaluwarsa');
         Http::assertNothingSent();
     }
 
@@ -166,14 +166,14 @@ class OidcCallbackTest extends TestCase
     {
         $this->buatAkunSdi();
         $this->palsukanSdi($this->idToken(['nonce' => 'nonce-lain']));
-        $this->ditolak($this->withSession($this->sesiLogin())->callback(), 'tidak dapat diverifikasi');
+        $this->ditolak($this->withSession($this->sesiLogin())->panggilCallback(), 'tidak dapat diverifikasi');
     }
 
     public function test_penukaran_code_gagal_ditolak_dan_log_tanpa_code(): void
     {
         Log::spy();
         $this->palsukanSdi(null, 400);
-        $this->ditolak($this->withSession($this->sesiLogin())->callback(), 'gagal diproses');
+        $this->ditolak($this->withSession($this->sesiLogin())->panggilCallback(), 'gagal diproses');
 
         Log::shouldHaveReceived('warning')->with('Login SDI gagal', ['jenis' => 'tukar_token'])->once();
     }
@@ -183,7 +183,7 @@ class OidcCallbackTest extends TestCase
         $this->palsukanSdi(); // mis. mahasiswa / dosen yang belum ditautkan
         $jumlah = User::count();
 
-        $this->ditolak($this->withSession($this->sesiLogin())->callback(), 'Akun Anda tidak memiliki akses');
+        $this->ditolak($this->withSession($this->sesiLogin())->panggilCallback(), 'Akun Anda tidak memiliki akses');
         $this->assertSame($jumlah, User::count(), 'Langkah C tidak membuat akun otomatis');
     }
 
@@ -191,10 +191,10 @@ class OidcCallbackTest extends TestCase
     {
         $this->palsukanSdi();
         $u = $this->buatAkunSdi(aktif: false);
-        $this->ditolak($this->withSession($this->sesiLogin())->callback(), 'tidak memiliki akses');
+        $this->ditolak($this->withSession($this->sesiLogin())->panggilCallback(), 'tidak memiliki akses');
 
         $u->forceFill(['aktif' => true, 'role_id' => Role::where('kode', 'admin')->value('id')])->save();
-        $this->ditolak($this->withSession($this->sesiLogin())->callback(), 'tidak memiliki akses');
+        $this->ditolak($this->withSession($this->sesiLogin())->panggilCallback(), 'tidak memiliki akses');
     }
 
     public function test_email_sama_dengan_admin_lokal_tidak_menyentuh_akun_admin(): void
@@ -204,7 +204,7 @@ class OidcCallbackTest extends TestCase
         $hashLama = $admin->fresh()->password_hash;
         $this->palsukanSdi();   // id_token ber-email sama dengan admin lokal, tapi belum ada akun SDI
 
-        $this->ditolak($this->withSession($this->sesiLogin())->callback(), 'tidak memiliki akses');
+        $this->ditolak($this->withSession($this->sesiLogin())->panggilCallback(), 'tidak memiliki akses');
         $a = $admin->fresh();
         $this->assertSame('local', $a->auth_provider);
         $this->assertNull($a->oidc_sub);
@@ -221,7 +221,7 @@ class OidcCallbackTest extends TestCase
         $this->withSession($this->sesiLogin());
         $idLama = session()->getId();
 
-        $this->callback()->assertRedirect(route('admin.dashboard'));
+        $this->panggilCallback()->assertRedirect(route('admin.dashboard'));
 
         $this->assertAuthenticatedAs($dosen);
         $this->assertNotSame($idLama, session()->getId(), 'session ID harus diganti sebelum login');
