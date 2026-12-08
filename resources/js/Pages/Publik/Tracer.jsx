@@ -1,7 +1,9 @@
 // PB-24 · Kuesioner Tracer Study Alumni (padanan public/tracer.blade.php).
 import { Link, useForm, usePage } from '@inertiajs/react';
-import HeroArt from '../../Components/HeroArt';
+import { gayaHeroFoto } from '../../Components/PageHero';
 import Kosong from '../../Components/Kosong';
+import { useEffect, useState } from 'react';
+import DialogSukses from '../../Components/DialogSukses';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 import { tanggalPanjang } from '../../lib/format';
 
@@ -17,6 +19,9 @@ export default function Tracer({
 }) {
     const { flash, errors: pageErrors } = usePage().props;
     const tracerOk = Boolean(flash?.tracer_ok);
+    // Figma: "Overlay / Dialog · ✓ Tracer study terkirim" — muncul sekali setelah jawaban tersimpan.
+    const [dialog, setDialog] = useState(false);
+    useEffect(() => { if (tracerOk) setDialog(true); }, [tracerOk]);
     const semuaError = Object.values(pageErrors ?? {});
 
     const form = useForm({
@@ -38,8 +43,7 @@ export default function Tracer({
 
     return (
         <LayoutPublik judul="Tracer Study Alumni" deskripsi="Kuesioner tracer study alumni Program Studi S1 Informatika">
-            <section className="page-hero">
-                <HeroArt art="alumni" />
+            <section className="page-hero ph-foto" style={gayaHeroFoto('tracer')}>
                 <div className="container">
                     <div className="breadcrumb"><Link href="/">Beranda</Link> / <Link href={urlAlumni}>Alumni</Link> / Tracer Study</div>
                     <h1>Tracer Study Alumni</h1>
@@ -158,6 +162,9 @@ export default function Tracer({
                     </>
                 )}
             </div>
+            <DialogSukses buka={dialog} judul="Tracer study terkirim" onTutup={() => setDialog(false)}>
+                Terima kasih telah mengisi tracer study. Data Anda membantu prodi meningkatkan kualitas lulusan.
+            </DialogSukses>
         </LayoutPublik>
     );
 }

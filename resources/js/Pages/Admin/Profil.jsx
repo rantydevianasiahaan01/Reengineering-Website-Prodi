@@ -4,6 +4,7 @@ import Field from '../../Components/Field';
 import Kosong from '../../Components/Kosong';
 import LayoutAdmin from '../../Layouts/LayoutAdmin';
 import { tanggalJam } from '../../lib/format';
+import InputBerkas from '../../Components/InputBerkas';
 
 const PERINGKAT = [
     ['unggul', 'Unggul'], ['baik_sekali', 'Baik Sekali'], ['baik', 'Baik'], ['A', 'A'], ['B', 'B'], ['C', 'C'],
@@ -137,7 +138,7 @@ export default function ProfilAdmin({
                             </Field>
                             <Field label="Dokumen SK (PDF, maks. 5 MB)" error={errors.sk_visi}>
                                 {vmts?.sk_nama && <span className="muted" style={{ fontSize: 12 }}>Tersimpan: {vmts.sk_nama}</span>}
-                                <input className="input" type="file" accept="application/pdf" onChange={(e) => setData('sk_visi', e.target.files[0] ?? null)} />
+                                <InputBerkas jenis="dokumen" onPilih={(f) => setData('sk_visi', f)} />
                             </Field>
                         </div>
                     </section>
@@ -298,7 +299,7 @@ export default function ProfilAdmin({
                         </div>
                         <Field label="Sertifikat (PDF, maks. 5 MB)" error={errors.sertifikat}>
                             {akreditasi?.sertifikat_nama && <span className="muted" style={{ fontSize: 12 }}>Tersimpan: {akreditasi.sertifikat_nama}</span>}
-                            <input className="input" type="file" accept="application/pdf" onChange={(e) => setData('sertifikat', e.target.files[0] ?? null)} />
+                            <InputBerkas jenis="dokumen" onPilih={(f) => setData('sertifikat', f)} />
                         </Field>
                         <label className="check">
                             <input

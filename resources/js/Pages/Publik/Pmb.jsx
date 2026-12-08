@@ -1,6 +1,6 @@
 // Halaman Penerimaan Mahasiswa Baru (padanan public/pmb.blade.php).
 import { Link, usePage } from '@inertiajs/react';
-import HeroArt from '../../Components/HeroArt';
+import { gayaHeroFoto } from '../../Components/PageHero';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 
 const TAHAP = ['Pendaftaran', 'Seleksi berkas / ujian', 'Wawancara', 'Pengumuman', 'Daftar ulang'];
@@ -9,8 +9,7 @@ export default function Pmb() {
     const { site, url } = usePage().props;
     return (
         <LayoutPublik judul="Penerimaan Mahasiswa Baru" deskripsi="Jalur masuk, jadwal seleksi, syarat, dan biaya pendaftaran Program Studi S1 Informatika">
-            <section className="page-hero">
-                <HeroArt art="orang" />
+            <section className="page-hero ph-foto" style={gayaHeroFoto('pmb')}>
                 <div className="container">
                     <div className="breadcrumb"><Link href="/">Beranda</Link> / Penerimaan Mahasiswa Baru</div>
                     <h1>Penerimaan Mahasiswa Baru</h1>

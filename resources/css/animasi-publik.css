@@ -1,0 +1,91 @@
+/* =========================================================
+   ANIMASI PUBLIK — masking text, parallax gambar, transisi halaman.
+   Pasangan JS: resources/js/lib/animasi.js. Hanya transform/opacity/clip-path
+   (tidak mengubah ukuran atau posisi elemen lain, jadi tata letak aman).
+   Semua animasi mati bila "kurangi animasi" aktif di sistem operasi.
+   ========================================================= */
+@media (prefers-reduced-motion: no-preference) {
+
+  /* ---------- 1. Masking text: judul naik dari balik garis bawahnya ----------
+     Geseran (translateY) dan potongan bawah (clip-path) sama besar, sehingga
+     teks terlihat muncul dari "celah" di posisi aslinya. */
+  @keyframes mask-naik {
+    from { clip-path: inset(0 0 100% 0); transform: translateY(100%); }
+    to   { clip-path: inset(0 0 0 0);    transform: translateY(0); }
+  }
+  body.publik .mask-teks:not(.terlihat) { clip-path: inset(0 0 100% 0); transform: translateY(100%); }
+  body.publik .mask-teks.terlihat {
+    animation: mask-naik .9s cubic-bezier(.19, 1, .22, 1) backwards;
+    animation-delay: calc(var(--urut, 0) * 80ms);
+  }
+
+  /* ---------- 1b. Masking komponen: kartu, statistik, chip, tombol, panel, kolom footer ----------
+     Tirai terbuka dari atas ke bawah sambil naik sedikit. Komponen bersebelahan
+     bergantian (--urut diisi animasi.js, 0–4 × 80 ms). */
+  @keyframes mask-singkap {
+    from { clip-path: inset(0 0 100% 0); transform: translateY(28px); opacity: .4; }
+    to   { clip-path: inset(0 0 0 0);    transform: translateY(0);    opacity: 1; }
+  }
+  body.publik .mask-blok:not(.terlihat) { clip-path: inset(0 0 100% 0); transform: translateY(28px); opacity: .4; }
+  body.publik .mask-blok.terlihat {
+    animation: mask-singkap .85s cubic-bezier(.19, 1, .22, 1) backwards;
+    animation-delay: calc(var(--urut, 0) * 80ms);
+  }
+
+  /* Carousel beranda: judul & label slide ikut "naik" setiap kali slide berganti */
+  body.publik .bd-slide:not([hidden]) .bd-eyebrow { animation: mask-naik .7s cubic-bezier(.19, 1, .22, 1) backwards; }
+  body.publik .bd-slide:not([hidden]) :is(h1, .bd-hero-title) { animation: mask-naik .9s cubic-bezier(.19, 1, .22, 1) .08s backwards; }
+  body.publik .bd-slide:not([hidden]) .bd-lead { animation: mask-naik .9s cubic-bezier(.19, 1, .22, 1) .18s backwards; }
+  body.publik .bd-slide:not([hidden]) .bd-hero-text .row { animation: mask-singkap .8s cubic-bezier(.19, 1, .22, 1) .28s backwards; }
+  body.publik .bd-slide:not([hidden]) .bd-foto-bingkai { animation: mask-singkap 1s cubic-bezier(.19, 1, .22, 1) .1s backwards; }
+
+  /* ---------- 2. Parallax gambar (nilai --plx-y diisi animasi.js, -1 s.d. 1) ---------- */
+  /* Hero halaman berfoto: persen pada background-position tidak pernah membuat celah kosong */
+  body.publik .page-hero.ph-foto.plx-gambar { background-position: center calc(50% - var(--plx-y, 0) * 30%); }
+  /* Foto di dalam kartu yang sudah overflow:hidden → diperbesar sedikit lalu digeser */
+  body.publik .card-media img.plx-gambar,
+  body.publik .glr-kartu img.plx-gambar {
+    transform: translate3d(0, calc(var(--plx-y, 0) * 5%), 0) scale(1.12);
+    will-change: transform;
+  }
+  /* Foto berita: tanpa wadah overflow, jadi yang digeser titik fokus fotonya */
+  body.publik .brt-detail-foto.plx-gambar { object-position: 50% calc(50% - var(--plx-y, 0) * 30%); }
+
+  /* ---------- 3. Transisi pindah halaman ----------
+     Hanya opacity (bukan transform) pada <main>, karena notifikasi toast di dalamnya
+     memakai position: fixed. Isinya ikut naik sedikit agar terasa "slide". */
+  @keyframes halaman-masuk { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes isi-naik { from { transform: translateY(14px); } to { transform: none; } }
+  body.publik main#konten { animation: halaman-masuk .45s ease-out backwards; transition: opacity .2s ease; }
+  body.publik main#konten > :not(.ntf-wadah) { animation: isi-naik .5s cubic-bezier(.2, .7, .2, 1) backwards; }
+  html.pindah-halaman body.publik main#konten { opacity: 0; }
+}
+
+/* ---------- 4. Tombol squishy ----------
+   Ditekan: tombol "gepeng" (melebar & memendek). Dilepas: memantul kembali seperti jeli
+   (kurva cubic-bezier dengan overshoot). Hanya transform → ukuran & tata letak tidak berubah
+   (termasuk tombol "Daftar PMB"). Berlaku untuk tombol, chip filter, dan panah carousel. */
+@media (prefers-reduced-motion: no-preference) {
+  body.publik :is(.btn, .bd-btn, .chip, .bd-panah) {
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform .55s cubic-bezier(.34, 1.8, .5, 1),
+      background-color .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease, opacity .2s ease;
+  }
+  body.publik :is(.btn, .bd-btn, .chip):not(:disabled, [aria-disabled="true"]):hover {
+    transform: translateY(-2px) scale(1.03);
+  }
+  body.publik :is(.btn, .bd-btn, .chip):not(:disabled, [aria-disabled="true"]):active {
+    transform: translateY(1px) scale(1.05, .86);
+    transition-duration: .12s, .2s, .2s, .2s, .2s, .2s;
+    transition-timing-function: ease-out;
+  }
+
+  /* Panah carousel sudah memakai translateY(-50%) untuk posisinya, jadi digabung */
+  body.publik .bd-foto-bingkai:is(:hover, :focus-within) .bd-panah:hover { transform: translateY(-50%) scale(1.08); }
+  body.publik .bd-foto-bingkai .bd-panah:active {
+    transform: translateY(-50%) scale(1.12, .84);
+    transition-duration: .12s, .2s, .2s, .2s, .2s, .2s;
+    transition-timing-function: ease-out;
+  }
+}

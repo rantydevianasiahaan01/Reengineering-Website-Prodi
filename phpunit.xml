@@ -30,6 +30,10 @@
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <!-- kunci/rahasia layanan luar dari .env TIDAK dipakai saat test (semua HTTP dipalsukan) -->
+        <env name="RUANGAPI_KEY" value=""/>
+        <env name="USERS_SERVICE_ACCESS_TOKEN" value=""/>
+        <env name="OIDC_CLIENT_SECRET" value=""/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

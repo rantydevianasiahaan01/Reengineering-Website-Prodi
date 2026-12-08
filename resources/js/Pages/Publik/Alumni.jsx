@@ -1,6 +1,6 @@
 // PB-24 & PB-25 · Halaman Alumni publik (padanan public/alumni.blade.php).
 import { Link } from '@inertiajs/react';
-import HeroArt from '../../Components/HeroArt';
+import { gayaHeroFoto } from '../../Components/PageHero';
 import Kosong from '../../Components/Kosong';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 import { gabung, inisial, potong, tanggalPanjang } from '../../lib/format';
@@ -19,8 +19,7 @@ export default function Alumni({
 
     return (
         <LayoutPublik judul="Alumni" deskripsi="Tracer study, kegiatan alumni, dan lowongan kerja">
-            <section className="page-hero">
-                <HeroArt art="alumni" />
+            <section className="page-hero ph-foto" style={gayaHeroFoto('alumni')}>
                 <div className="container">
                     <div className="breadcrumb"><Link href="/">Beranda</Link> / Alumni</div>
                     <h1>Alumni Informatika</h1>

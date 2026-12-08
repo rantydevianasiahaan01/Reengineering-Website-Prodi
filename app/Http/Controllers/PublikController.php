@@ -585,6 +585,9 @@ class PublikController extends Controller
                   FROM pkm WHERE dosen_id = ? AND status = 'disetujui'
                  ORDER BY tahun DESC, id DESC", [$id])->all(),
 
+            // PB-33 · buku dosen
+            'buku' => $this->q('SELECT judul, penerbit, tahun, isbn, tautan FROM buku WHERE dosen_id = ? ORDER BY tahun DESC, id DESC', [$id])->all(),
+
             'hki' => $this->q("
                 SELECT judul, jenis, COALESCE(nomor_sertifikat, nomor_pendaftaran) AS nomor
                   FROM hki WHERE dosen_id = ? AND status = 'disetujui'
@@ -629,9 +632,24 @@ class PublikController extends Controller
                 'publikasi' => collect($dosen->publikasi)->values(),
                 'pkm' => collect($dosen->pkm)->values(),
                 'hki' => collect($dosen->hki)->values(),
+                'buku' => collect($dosen->buku)->values(),
             ],
             'info' => $info,
             'tautan' => $tautan,
+            // PB-31 · metrik terbaru hasil pembaruan SINTA & Scopus (beserta tanggal pembaruan)
+            'metrik' => [
+                'sinta' => $r->sinta_diperbarui_pada ? [
+                    'skor' => $r->skor_sinta_keseluruhan !== null ? (float) $r->skor_sinta_keseluruhan : null,
+                    'skor_3_tahun' => $r->skor_sinta_3_tahun !== null ? (float) $r->skor_sinta_3_tahun : null,
+                    'diperbarui_pada' => $r->sinta_diperbarui_pada,
+                ] : null,
+                'scopus' => $r->scopus_diperbarui_pada ? [
+                    'h_index' => $r->scopus_h_index,
+                    'dokumen' => $r->scopus_jumlah_dokumen,
+                    'sitasi' => $r->scopus_jumlah_sitasi,
+                    'diperbarui_pada' => $r->scopus_diperbarui_pada,
+                ] : null,
+            ],
             'urlDaftar' => route('public.dosen'),
         ]);
     }

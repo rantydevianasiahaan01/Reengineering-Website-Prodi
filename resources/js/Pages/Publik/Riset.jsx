@@ -1,7 +1,7 @@
 // PB-19 · Halaman Riset publik (padanan public/riset.blade.php).
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import HeroArt from '../../Components/HeroArt';
+import { gayaHeroFoto } from '../../Components/PageHero';
 import Kosong from '../../Components/Kosong';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 import { gabung } from '../../lib/format';
@@ -26,8 +26,7 @@ export default function Riset({ filter = {}, penelitian = [], publikasi = [], pk
 
     return (
         <LayoutPublik judul="Riset Dosen" deskripsi="Roadmap, penelitian, publikasi, PkM, dan HKI dosen Informatika">
-            <section className="page-hero">
-                <HeroArt art="riset" />
+            <section className="page-hero ph-foto" style={gayaHeroFoto('riset')}>
                 <div className="container">
                     <div className="breadcrumb"><Link href="/">Beranda</Link> / Riset</div>
                     <h1>Penelitian &amp; Publikasi Dosen</h1>

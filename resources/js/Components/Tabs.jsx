@@ -13,10 +13,11 @@ export default function Tabs({ id, label, tabs, awal }) {
     }, [awal]);
 
     function geser(e, i) {
-        const arah = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-        if (!arah) return;
+        // PB-29 · panah kiri/kanan berpindah tab, Home/End ke tab pertama/terakhir
+        const tujuan = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (tujuan === undefined) return;
         e.preventDefault();
-        const berikut = tabs[(i + arah + tabs.length) % tabs.length].kunci;
+        const berikut = tabs[(tujuan + tabs.length) % tabs.length].kunci;
         setAktif(berikut);
         tombol.current[berikut]?.focus();
     }

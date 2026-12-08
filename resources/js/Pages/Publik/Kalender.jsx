@@ -1,49 +1,62 @@
 // Halaman Kalender Akademik (padanan public/kalender.blade.php).
+// Data dari PublikInformasiController::kalender() — view v_kalender_publik (status 'terbit'),
+// tahun akademik terbaru, dikelompokkan per periode (ganjil / genap / pendek).
+// Props: tahunAkademik ('2026/2027' | null), acara[{id, periode, judul, kategori, tanggal_mulai, tanggal_selesai, keterangan}]
 import { Link } from '@inertiajs/react';
-import HeroArt from '../../Components/HeroArt';
+import Kosong from '../../Components/Kosong';
+import { gayaHeroFoto } from '../../Components/PageHero';
 import LayoutPublik from '../../Layouts/LayoutPublik';
+import { tanggalPanjang } from '../../lib/format';
 
-const KEGIATAN = [
-    'Pengisian KRS',
-    'Perkuliahan dimulai',
-    'Batas perubahan KRS',
-    'Ujian Tengah Semester (UTS)',
-    'Ujian Akhir Semester (UAS)',
-    'Batas pengumpulan nilai',
-    'Libur semester',
-    'Wisuda',
-];
+const PERIODE = [['ganjil', 'Ganjil'], ['genap', 'Genap'], ['pendek', 'Pendek']];
+const KATEGORI = { akademik: 'Akademik', ujian: 'Ujian', registrasi: 'Registrasi', libur: 'Libur', wisuda: 'Wisuda', lainnya: 'Lainnya' };
 
-export default function Kalender() {
+export default function Kalender({ tahunAkademik = null, acara = [] }) {
+    const kelompok = PERIODE
+        .map(([id, label]) => [id, label, acara.filter((a) => a.periode === id)])
+        .filter(([, , isi]) => isi.length > 0);
+
     return (
-        <LayoutPublik judul="Kalender Akademik" deskripsi="Jadwal kegiatan akademik semester Ganjil dan Genap Program Studi S1 Informatika">
-            <section className="page-hero">
-                <HeroArt art="kalender" />
+        <LayoutPublik judul="Kalender Akademik" deskripsi="Jadwal kegiatan akademik Program Studi S1 Informatika">
+            <section className="page-hero ph-foto" style={gayaHeroFoto('kalender')}>
                 <div className="container">
                     <div className="breadcrumb"><Link href="/">Beranda</Link> / Kalender Akademik</div>
                     <h1>Kalender Akademik</h1>
-                    <p className="lead">Jadwal kegiatan akademik semester Ganjil dan Genap tahun akademik [20xx/20xx].</p>
-                    <div className="row" style={{ marginTop: 20 }}>
-                        <a className="btn btn-gold" href="#">Unduh kalender (PDF)</a>
-                        <a className="btn btn-ghost-light" href="#genap">Semester Genap</a>
-                    </div>
+                    <p className="lead">
+                        {tahunAkademik ? `Jadwal kegiatan akademik tahun akademik ${tahunAkademik}.` : 'Jadwal kegiatan akademik Program Studi S1 Informatika.'}
+                    </p>
+                    {kelompok.length > 1 && (
+                        <div className="row" style={{ marginTop: 20 }}>
+                            {kelompok.map(([id, label]) => <a key={id} className="btn btn-ghost-light" href={`#${id}`}>Semester {label}</a>)}
+                        </div>
+                    )}
                 </div>
             </section>
             <div className="container stack" style={{ gap: 48, paddingTop: 40, paddingBottom: 56 }}>
-                {[['ganjil', 'Ganjil'], ['genap', 'Genap']].map(([id, smt]) => (
+                {kelompok.length === 0 && (
+                    <Kosong ikon="dokumen" judul="Kalender akademik belum tersedia" pesan="Jadwal yang sudah diterbitkan admin akan tampil di sini." />
+                )}
+                {kelompok.map(([id, label, isi]) => (
                     <section key={id} id={id}>
-                        <h2 style={{ fontSize: 26, marginBottom: 18 }}>Semester {smt} [20xx/20xx]</h2>
+                        <h2 style={{ fontSize: 26, marginBottom: 18 }}>Semester {label} {tahunAkademik}</h2>
                         <div className="table-wrap">
                             <table className="data" style={{ minWidth: 620 }}>
                                 <thead><tr><th scope="col">Kegiatan</th><th scope="col">Tanggal mulai</th><th scope="col">Tanggal selesai</th><th scope="col">Keterangan</th></tr></thead>
                                 <tbody>
-                                    {KEGIATAN.map((k) => <tr key={k}><td>{k}</td><td>[tanggal]</td><td>[tanggal]</td><td>[keterangan]</td></tr>)}
+                                    {isi.map((a) => (
+                                        <tr key={a.id}>
+                                            <td>{a.judul}{a.kategori && <> <span className="badge badge-muted">{KATEGORI[a.kategori] ?? a.kategori}</span></>}</td>
+                                            <td>{tanggalPanjang(a.tanggal_mulai)}</td>
+                                            <td>{a.tanggal_selesai ? tanggalPanjang(a.tanggal_selesai) : '–'}</td>
+                                            <td>{a.keterangan || '–'}</td>
+                                        </tr>
+                                    ))}
                                 </tbody>
                             </table>
                         </div>
                     </section>
                 ))}
-                <p className="note">Perubahan jadwal diumumkan melalui halaman Beranda dan SIAKAD.</p>
+                {kelompok.length > 0 && <p className="note">Perubahan jadwal diumumkan melalui halaman Beranda dan SIAKAD.</p>}
             </div>
         </LayoutPublik>
     );

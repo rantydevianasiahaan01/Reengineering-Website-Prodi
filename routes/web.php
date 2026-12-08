@@ -1,25 +1,33 @@
 <?php
 
 use App\Http\Controllers\Admin\BerkasController;
+use App\Http\Controllers\Admin\BukuController;
 use App\Http\Controllers\Admin\DosenController;
 use App\Http\Controllers\Admin\GaleriController;
 use App\Http\Controllers\Admin\HalamanController;
 use App\Http\Controllers\Admin\KegiatanController;
+use App\Http\Controllers\Admin\KontenController;
+use App\Http\Controllers\Admin\KurikulumController;
 use App\Http\Controllers\Admin\LowonganController;
 use App\Http\Controllers\Admin\MahasiswaController;
+use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Admin\PrestasiController;
 use App\Http\Controllers\Admin\ProfilController;
 use App\Http\Controllers\Admin\ProfilSayaController;
 use App\Http\Controllers\Admin\RisetController;
+use App\Http\Controllers\Admin\SinkronisasiController;
 use App\Http\Controllers\Admin\TracerController;
 use App\Http\Controllers\Admin\TugasAkhirController;
+use App\Http\Controllers\Admin\UnggahMassalController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\OidcController;
+use App\Http\Controllers\InformasiController;
 use App\Http\Controllers\PublikController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 /* ---------- Publik ---------- */
-Route::get('/', fn () => Inertia::render('Publik/Index'))->name('public.index');
+Route::get('/', [InformasiController::class, 'beranda'])->name('public.index');   // PB-30: berita & pengumuman terbaru
 Route::get('/profil', [PublikController::class, 'profil'])->name('public.profil');   // PB-10
 Route::get('/dosen', [PublikController::class, 'dosen'])->name('public.dosen');
 // Halaman profil dosen. Tanpa data, tampil "Profil dosen belum tersedia".
@@ -34,7 +42,12 @@ Route::get('/riset', [PublikController::class, 'riset'])->name('public.riset'); 
 Route::get('/alumni', [PublikController::class, 'alumni'])->name('public.alumni');             // PB-24 rekap, PB-25 lowongan
 Route::get('/alumni/tracer', [PublikController::class, 'tracer'])->name('public.tracer');       // PB-24 formulir alumni
 Route::post('/alumni/tracer', [PublikController::class, 'kirimTracer'])->middleware('throttle:10,1')->name('public.tracer.kirim');
-Route::get('/kurikulum', fn () => Inertia::render('Publik/Kurikulum'))->name('public.kurikulum');
+// PB-30 · berita, pengumuman, kurikulum (publik, tanpa login; data dari panel admin)
+Route::get('/kurikulum', [InformasiController::class, 'kurikulum'])->name('public.kurikulum');
+Route::get('/berita', [InformasiController::class, 'berita'])->name('public.berita');
+Route::get('/berita/{slug}', [InformasiController::class, 'beritaLihat'])->where('slug', '[a-z0-9-]+')->name('public.berita_lihat');
+Route::get('/pengumuman', [InformasiController::class, 'pengumuman'])->name('public.pengumuman');
+Route::get('/pengumuman/{slug}', [InformasiController::class, 'pengumumanLihat'])->where('slug', '[a-z0-9-]+')->name('public.pengumuman_lihat');
 Route::get('/pmb', fn () => Inertia::render('Publik/Pmb'))->name('public.pmb');
 Route::get('/kalender', fn () => Inertia::render('Publik/Kalender'))->name('public.kalender');
 Route::get('/layanan', fn () => Inertia::render('Publik/Layanan'))->name('public.layanan');
@@ -69,6 +82,9 @@ Route::get('/formulir/{slug}', function (string $slug) {
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+    // OIDC · login DOSEN lewat SDI (login lokal admin di atas tidak berubah)
+    Route::get('/auth/openid/redirect', [OidcController::class, 'mulai'])->middleware('throttle:20,1')->name('login.oidc');
+    Route::get('/auth/openid/callback', [OidcController::class, 'callback'])->middleware('throttle:20,1')->name('login.oidc.callback');
 });
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 
@@ -82,6 +98,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     // PB-08 · dosen mengedit profilnya sendiri
     Route::get('/profil-saya', [ProfilSayaController::class, 'tampil'])->name('profil_saya');
     Route::post('/profil-saya', [ProfilSayaController::class, 'simpan'])->name('profil_saya.simpan');
+    // PB-33 · buku dosen (hanya milik sendiri)
+    Route::post('/buku', [BukuController::class, 'simpan'])->name('buku.simpan');
+    Route::delete('/buku/{id}', [BukuController::class, 'hapus'])->whereNumber('id')->name('buku.hapus');
     Route::get('/dosen', [HalamanController::class, 'dosen'])->name('dosen');
     Route::post('/dosen', [DosenController::class, 'simpan'])->name('dosen.simpan');
     Route::delete('/dosen/{id}', [DosenController::class, 'hapus'])->whereNumber('id')->name('dosen.hapus');
@@ -134,6 +153,30 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     // PB-25 · lowongan
     Route::post('/lowongan', [LowonganController::class, 'simpan'])->name('lowongan.simpan');
     Route::delete('/lowongan/{id}', [LowonganController::class, 'hapus'])->whereNumber('id')->name('lowongan.hapus');
+    // PB-30 · berita & pengumuman (admin, editor)
+    Route::get('/berita', [KontenController::class, 'index'])->name('berita');
+    Route::post('/berita', [KontenController::class, 'simpanBerita'])->name('berita.simpan');
+    Route::delete('/berita/{id}', [KontenController::class, 'hapusBerita'])->whereNumber('id')->name('berita.hapus');
+    Route::post('/pengumuman', [KontenController::class, 'simpanPengumuman'])->name('pengumuman.simpan');
+    Route::delete('/pengumuman/{id}', [KontenController::class, 'hapusPengumuman'])->whereNumber('id')->name('pengumuman.hapus');
+    // PB-30 · kurikulum & mata kuliah (admin)
+    Route::get('/kurikulum', [KurikulumController::class, 'index'])->name('kurikulum');
+    Route::post('/kurikulum', [KurikulumController::class, 'simpan'])->name('kurikulum.simpan');
+    Route::delete('/kurikulum/{id}', [KurikulumController::class, 'hapus'])->whereNumber('id')->name('kurikulum.hapus');
+    Route::post('/kurikulum/mk', [KurikulumController::class, 'simpanMk'])->name('kurikulum.mk.simpan');
+    Route::delete('/kurikulum/{kurikulum}/mk/{mk}', [KurikulumController::class, 'hapusMk'])->whereNumber(['kurikulum', 'mk'])->name('kurikulum.mk.hapus');
+    // PB-31 · pembaruan data SINTA & Scopus
+    Route::get('/sinkronisasi', [SinkronisasiController::class, 'index'])->name('sinkronisasi');
+    Route::post('/sinkronisasi', [SinkronisasiController::class, 'jalankan'])->middleware('throttle:10,1')->name('sinkronisasi.jalankan');
+    // PB-32 · unggah banyak file sekaligus (file dikirim satu per satu agar progres per file terlihat)
+    Route::get('/unggah', [UnggahMassalController::class, 'index'])->name('unggah');
+    Route::post('/unggah/batch', [UnggahMassalController::class, 'buatBatch'])->name('unggah.batch');
+    Route::post('/unggah/item/{id}', [UnggahMassalController::class, 'terimaItem'])->whereNumber('id')->name('unggah.item');
+    Route::post('/unggah/batch/{id}/selesai', [UnggahMassalController::class, 'selesai'])->whereNumber('id')->name('unggah.selesai');
+    // OIDC Langkah E · Pengguna & Hak Akses (khusus super_admin)
+    Route::get('/pengguna', [PenggunaController::class, 'index'])->name('pengguna');
+    Route::post('/pengguna', [PenggunaController::class, 'simpan'])->name('pengguna.simpan');
+    Route::post('/pengguna/{id}/status', [PenggunaController::class, 'ubahStatus'])->whereNumber('id')->name('pengguna.status');
     Route::get('/segera/{slug}', fn (string $slug) => Inertia::render('Admin/Segera', [
         'judul' => config('prodi.segera')[$slug]['label'],
     ]))->name('segera');

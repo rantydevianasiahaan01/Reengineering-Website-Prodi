@@ -1,7 +1,7 @@
 // PB-20 & PB-22 · Halaman Kegiatan publik (padanan public/kegiatan.blade.php).
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
-import HeroArt from '../../../Components/HeroArt';
+import { gayaHeroFoto } from '../../../Components/PageHero';
 import Kosong from '../../../Components/Kosong';
 import LayoutPublik from '../../../Layouts/LayoutPublik';
 import { gabung, hariTanggal, jam, slugify, tanggalPanjang } from '../../../lib/format';
@@ -17,8 +17,7 @@ export default function KegiatanIndex({ agenda = [], kegiatan = [], foto = [] })
 
     return (
         <LayoutPublik judul="Kegiatan & Agenda" deskripsi="Agenda dan dokumentasi kegiatan Program Studi S1 Informatika">
-            <section className="page-hero">
-                <HeroArt art="orang" />
+            <section className="page-hero ph-foto" style={gayaHeroFoto('kegiatan')}>
                 <div className="container">
                     <div className="breadcrumb"><Link href="/">Beranda</Link> / Kegiatan</div>
                     <h1>Kegiatan &amp; Agenda Prodi</h1>

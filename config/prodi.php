@@ -14,10 +14,7 @@ $REVIEWER = 'reviewer';   // PB-20: menelaah & menerbitkan kegiatan
 
 // Modul "Lainnya" yang layarnya belum dibuat -> halaman "segera hadir"
 $segera = [
-    'berita'       => ['label' => 'Berita & Pengumuman', 'roles' => [$SUPER, $ADMIN, $EDITOR]],
-    'kurikulum'    => ['label' => 'Kurikulum & RPS',     'roles' => [$SUPER, $ADMIN]],
     'dokumen-mutu' => ['label' => 'Dokumen Mutu',        'roles' => [$SUPER, $ADMIN]],
-    'pengguna'     => ['label' => 'Pengguna & Hak Akses', 'roles' => [$SUPER]],
     'pengaturan'   => ['label' => 'Pengaturan Situs',    'roles' => [$SUPER]],
 ];
 
@@ -39,6 +36,8 @@ return [
         'admin.profil.pulihkan' => [$SUPER, $ADMIN],   // PB-11
         'admin.profil_saya'        => [$DOSEN],   // PB-08: hanya dosen, hanya profilnya sendiri
         'admin.profil_saya.simpan' => [$DOSEN],
+        'admin.buku.simpan'        => [$DOSEN],   // PB-33: buku milik sendiri (dicek di controller)
+        'admin.buku.hapus'         => [$DOSEN],
         'admin.dosen'     => [$SUPER, $ADMIN, $DOSEN],
         'admin.dosen.simpan' => [$SUPER, $ADMIN],   // tambah/ubah dosen: hanya admin
         'admin.dosen.hapus'  => [$SUPER, $ADMIN],   // hapus dosen: hanya admin
@@ -78,6 +77,25 @@ return [
         'admin.tracer.ekspor' => [$SUPER, $ADMIN],
         'admin.lowongan.simpan' => [$SUPER, $ADMIN],   // PB-25
         'admin.lowongan.hapus'  => [$SUPER, $ADMIN],
+        'admin.berita'            => [$SUPER, $ADMIN, $EDITOR],   // PB-30
+        'admin.berita.simpan'     => [$SUPER, $ADMIN, $EDITOR],
+        'admin.berita.hapus'      => [$SUPER, $ADMIN, $EDITOR],
+        'admin.pengumuman.simpan' => [$SUPER, $ADMIN, $EDITOR],
+        'admin.pengumuman.hapus'  => [$SUPER, $ADMIN, $EDITOR],
+        'admin.kurikulum'         => [$SUPER, $ADMIN],
+        'admin.kurikulum.simpan'  => [$SUPER, $ADMIN],
+        'admin.kurikulum.hapus'   => [$SUPER, $ADMIN],
+        'admin.kurikulum.mk.simpan' => [$SUPER, $ADMIN],
+        'admin.kurikulum.mk.hapus'  => [$SUPER, $ADMIN],
+        'admin.sinkronisasi'          => [$SUPER, $ADMIN],   // PB-31
+        'admin.sinkronisasi.jalankan' => [$SUPER, $ADMIN],
+        'admin.unggah'         => [$SUPER, $ADMIN],   // PB-32
+        'admin.unggah.batch'   => [$SUPER, $ADMIN],
+        'admin.unggah.item'    => [$SUPER, $ADMIN],
+        'admin.unggah.selesai' => [$SUPER, $ADMIN],
+        'admin.pengguna'        => [$SUPER],   // OIDC Langkah E · hanya super_admin menambah/mencabut admin
+        'admin.pengguna.simpan' => [$SUPER],
+        'admin.pengguna.status' => [$SUPER],
         // 'admin.segera' dicek per-slug lewat 'segera' di bawah
     ],
 
@@ -93,7 +111,12 @@ return [
             ['Riset & Publikasi', 'admin.riset', []],
             ['Kegiatan', 'admin.kegiatan', []],
             ['Alumni & Tracer', 'admin.alumni', []],
+            ['Berita & Pengumuman', 'admin.berita', []],   // PB-30
+            ['Kurikulum & RPS', 'admin.kurikulum', []],    // PB-30
+            ['SINTA & Scopus', 'admin.sinkronisasi', []],  // PB-31
+            ['Unggah Banyak File', 'admin.unggah', []],     // PB-32
         ],
+        'Pengaturan' => [['Pengguna & Hak Akses', 'admin.pengguna', []]],   // OIDC Langkah E
         'Lainnya (dikembangkan)' => array_map(
             fn ($slug, $m) => [$m['label'], 'admin.segera', ['slug' => $slug]],
             array_keys($segera), $segera
@@ -107,6 +130,7 @@ return [
         ['Dosen', 'public.dosen', ['public.dosen_detail', 'public.dosen_profil']],
         ['Mahasiswa', 'public.mahasiswa', []],
         ['Kegiatan', 'public.kegiatan', ['public.kegiatan_detail', 'public.kegiatan_lihat']],
+        ['Berita', 'public.berita', ['public.berita_lihat', 'public.pengumuman', 'public.pengumuman_lihat']],   // PB-30
         ['Riset', 'public.riset', []],
         ['Alumni', 'public.alumni', ['public.tracer']],
     ],
@@ -119,12 +143,14 @@ return [
     // Identitas situs (nanti dipindah ke tabel pengaturan_situs)
     'site' => [
         'universitas' => 'Institut Teknologi Del',
-        'fakultas'    => '[Nama Fakultas]',
+        'fakultas'    => 'Informatika dan Teknik Elektro',
         'prodi'       => 'S1 Informatika',
         'alamat'      => '[Alamat gedung prodi]',
         'kota'        => '[Kota, Kode Pos]',
         'kontak'      => '[Telepon] · [Email prodi]',
         'jam_layanan' => '[08.00–16.00]',
         'tahun'       => '[Tahun]',
+        // PB-34 · Himpunan Mahasiswa Informatika (HIMASTI) IT Del — ganti lewat HIMASTI_URL di .env bila alamatnya berubah
+        'himasti_url' => env('HIMASTI_URL', 'https://www.instagram.com/himasti_itdel/'),
     ],
 ];

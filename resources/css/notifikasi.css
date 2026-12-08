@@ -1,0 +1,13 @@
+/* Notifikasi sukses (Figma: "Overlay / Notifikasi · ..."): kartu kecil di kanan atas, ikon ✓ hijau. */
+.ntf-wadah { position: fixed; top: 96px; right: 32px; z-index: 60; width: min(400px, calc(100% - 32px)); }
+.ntf { display: flex; align-items: center; gap: 12px; padding: 14px 18px 14px 16px; border: 1px solid var(--line, #e4e9f2); border-radius: 14px; background: #fff; box-shadow: 0 12px 32px rgba(13, 26, 51, .18); animation: ntf-masuk .2s ease-out; }
+.ntf-ikon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 18px; background: var(--ok-bg, #e3f3ea); color: var(--ok, #135c33); font-size: 16px; font-weight: 700; }
+.ntf-isi { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; line-height: 1.55; }
+.ntf-judul { color: var(--ink, #0f1b2a); font-size: 14px; font-weight: 600; }
+.ntf-teks { color: var(--muted, #5f6b7e); font-size: 13px; }
+.ntf-tutup { flex: none; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--muted, #5f6b7e); font-size: 18px; line-height: 1; cursor: pointer; }
+.ntf-tutup:hover { background: var(--bg, #f7f9fc); }
+.ntf-tutup:focus-visible { outline: 3px solid #2284c3; outline-offset: 2px; }
+@keyframes ntf-masuk { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ntf { animation: none; } }
+@media (max-width: 768px) { .ntf-wadah { top: 16px; right: 16px; left: 16px; width: auto; } }

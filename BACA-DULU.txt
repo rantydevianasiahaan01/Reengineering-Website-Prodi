@@ -1,0 +1,8 @@
+10 · TOMBOL SQUISHY
+===================
+Pasang SETELAH zip 09. Hanya 2 file (timpa):
+  resources/css/animasi-publik.css  -> + bagian "4. Tombol squishy" di paling bawah
+  resources/js/lib/animasi.js       -> + 1 baris agar efek tekan juga jalan di iPhone/Safari
+
+Berlaku untuk: .btn, .bd-btn, chip filter, panah carousel (termasuk "Daftar PMB";
+ukurannya tetap 127 x 44 px karena efeknya hanya transform).

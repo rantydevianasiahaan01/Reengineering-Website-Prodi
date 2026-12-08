@@ -34,6 +34,10 @@ class ProfilSayaController extends Controller
         return \Inertia\Inertia::render('Admin/ProfilSaya', [
             'dosen' => $dosen,
             'urlSimpan' => route('admin.profil_saya.simpan'),
+            // PB-33 · buku milik dosen ini
+            'buku' => $dosen ? DB::table('buku')->where('dosen_id', $dosen->id)
+                ->orderByDesc('tahun')->orderByDesc('id')->get(['id', 'judul', 'penerbit', 'tahun', 'isbn', 'tautan']) : [],
+            'urlBuku' => route('admin.buku.simpan'),
         ]);
     }
 
