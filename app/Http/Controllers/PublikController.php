@@ -160,6 +160,7 @@ class PublikController extends Controller
         $KAT = \App\Http\Controllers\Admin\KegiatanController::KATEGORI;
         $semua = $this->q('SELECT v.*, k.jumlah_hadir FROM v_kegiatan_publik v JOIN kegiatan k ON k.id = v.id ORDER BY v.mulai')
             ->map(function ($k) use ($KAT) {
+                $k->kategori_kode = $k->kategori;
                 $k->kategori = $KAT[$k->kategori] ?? $k->kategori;
                 $k->poster = $this->foto($k->poster_path);
                 $k->buka_pendaftaran = (bool) $k->pendaftaran_dibuka && ($k->sisa_kuota === null || $k->sisa_kuota > 0);
@@ -178,6 +179,81 @@ class PublikController extends Controller
             'agenda' => $agenda->values(),
             'kegiatan' => $kegiatan->values(),
             'foto' => $foto->values(),
+            'kategoriPilihan' => array_values($KAT),
+            'urlEkspor' => route('public.kegiatan_ekspor'),
+        ]);
+    }
+
+    /** Ekspor daftar kegiatan publik terbit (CSV atau ICS) sesuai filter kategori opsional. */
+    public function kegiatanEkspor(\Illuminate\Http\Request $request)
+    {
+        $KAT = \App\Http\Controllers\Admin\KegiatanController::KATEGORI;
+        $filter = trim((string) $request->query('kategori', ''));
+        $format = strtolower((string) $request->query('format', 'csv')) === 'ics' ? 'ics' : 'csv';
+
+        $semua = $this->q('SELECT v.* FROM v_kegiatan_publik v ORDER BY v.mulai')
+            ->filter(function ($k) use ($KAT, $filter) {
+                if ($filter === '' || $filter === 'semua') {
+                    return true;
+                }
+                $label = $KAT[$k->kategori] ?? $k->kategori;
+                return $k->kategori === $filter || \Illuminate\Support\Str::slug($label) === \Illuminate\Support\Str::slug($filter);
+            })
+            ->values();
+
+        $akhiran = ($filter !== '' && $filter !== 'semua') ? '-' . \Illuminate\Support\Str::slug($filter) : '';
+
+        if ($format === 'ics') {
+            $esc = fn (?string $s) => str_replace(["\\", "\r\n", "\n", "\r", ',', ';'], ["\\\\", '\n', '\n', '\n', '\,', '\;'], (string) $s);
+            $baris = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Prodi S1 Informatika IT Del//Kegiatan//ID', 'CALSCALE:GREGORIAN'];
+            $nowUtc = now('UTC')->format('Ymd\THis\Z');
+            foreach ($semua as $k) {
+                $mulai = \Illuminate\Support\Carbon::parse($k->mulai)->utc()->format('Ymd\THis\Z');
+                $selesai = \Illuminate\Support\Carbon::parse($k->selesai ?? $k->mulai)->utc()->format('Ymd\THis\Z');
+                $katLabel = $KAT[$k->kategori] ?? $k->kategori;
+                $baris[] = 'BEGIN:VEVENT';
+                $baris[] = "UID:kegiatan-{$k->id}@if.del.ac.id";
+                $baris[] = "DTSTAMP:{$nowUtc}";
+                $baris[] = "DTSTART:{$mulai}";
+                $baris[] = "DTEND:{$selesai}";
+                $baris[] = 'SUMMARY:' . $esc($k->judul);
+                $baris[] = 'CATEGORIES:' . $esc($katLabel);
+                if (!empty($k->lokasi_tautan)) {
+                    $baris[] = 'LOCATION:' . $esc($k->lokasi_tautan);
+                }
+                if (!empty($k->deskripsi)) {
+                    $baris[] = 'DESCRIPTION:' . $esc(\Illuminate\Support\Str::limit($k->deskripsi, 300));
+                }
+                $baris[] = 'END:VEVENT';
+            }
+            $baris[] = 'END:VCALENDAR';
+
+            return response(implode("\r\n", $baris) . "\r\n", 200, [
+                'Content-Type' => 'text/calendar; charset=UTF-8',
+                'Content-Disposition' => 'attachment; filename="kegiatan-prodi' . $akhiran . '.ics"',
+            ]);
+        }
+
+        $f = fopen('php://temp', 'r+');
+        fwrite($f, "\xEF\xBB\xBF");
+        fputcsv($f, ['Judul', 'Kategori', 'Mulai', 'Selesai', 'Mode', 'Lokasi / Tautan', 'Pembicara', 'Penyelenggara'], ';', '"', '');
+        foreach ($semua as $k) {
+            fputcsv($f, [
+                $k->judul,
+                $KAT[$k->kategori] ?? $k->kategori,
+                $k->mulai,
+                $k->selesai ?? '',
+                $k->mode ?? '',
+                $k->lokasi_tautan ?? '',
+                $k->pembicara ?? '',
+                $k->penyelenggara ?? '',
+            ], ';', '"', '');
+        }
+        rewind($f);
+
+        return response(stream_get_contents($f), 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="kegiatan-prodi' . $akhiran . '.csv"',
         ]);
     }
 

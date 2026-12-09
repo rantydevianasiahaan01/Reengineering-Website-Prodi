@@ -44,6 +44,7 @@ Route::get('/dosen/detail', fn () => Inertia::render('Publik/Dosen/Detail', [
 Route::get('/dosen/{id}', [PublikController::class, 'dosenProfil'])->whereNumber('id')->name('public.dosen_profil');
 Route::get('/mahasiswa', [PublikController::class, 'mahasiswa'])->name('public.mahasiswa');   // PB-14, PB-16
 Route::get('/kegiatan', [PublikController::class, 'kegiatan'])->name('public.kegiatan');   // PB-20, PB-22
+Route::get('/kegiatan/ekspor', [PublikController::class, 'kegiatanEkspor'])->name('public.kegiatan_ekspor');
 Route::get('/riset', [PublikController::class, 'riset'])->name('public.riset');   // PB-19
 Route::get('/alumni', [PublikController::class, 'alumni'])->name('public.alumni');             // PB-24 rekap, PB-25 lowongan
 Route::get('/alumni/tracer', [PublikController::class, 'tracer'])->name('public.tracer');       // PB-24 formulir alumni
