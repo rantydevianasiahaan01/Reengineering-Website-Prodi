@@ -110,6 +110,15 @@ class OidcCallbackTest extends TestCase
         $this->assertNull(session(OidcController::SESSION), 'data login sementara harus dihapus');
     }
 
+    private function ditolakAkses($res): void
+    {
+        $res->assertForbidden();
+        $res->assertSee('Akses Ditolak');
+        $res->assertSee(OidcController::PESAN_TANPA_AKSES);
+        $this->assertGuest();
+        $this->assertNull(session(OidcController::SESSION), 'data login sementara harus dihapus');
+    }
+
     // ---------- migrasi ----------
 
     public function test_akun_lama_otomatis_local(): void
@@ -191,7 +200,7 @@ class OidcCallbackTest extends TestCase
         $this->palsukanSdi(); // mis. mahasiswa / dosen yang belum ditautkan
         $jumlah = User::count();
 
-        $this->ditolak($this->withSession($this->sesiLogin())->panggilCallback(), 'Akun Anda tidak memiliki akses');
+        $this->ditolakAkses($this->withSession($this->sesiLogin())->panggilCallback());
         $this->assertSame($jumlah, User::count(), 'Langkah C tidak membuat akun otomatis');
     }
 
@@ -199,10 +208,10 @@ class OidcCallbackTest extends TestCase
     {
         $this->palsukanSdi();
         $u = $this->buatAkunSdi(aktif: false);
-        $this->ditolak($this->withSession($this->sesiLogin())->panggilCallback(), 'tidak memiliki akses');
+        $this->ditolakAkses($this->withSession($this->sesiLogin())->panggilCallback());
 
         $u->forceFill(['aktif' => true, 'role_id' => Role::where('kode', 'admin')->value('id')])->save();
-        $this->ditolak($this->withSession($this->sesiLogin())->panggilCallback(), 'tidak memiliki akses');
+        $this->ditolakAkses($this->withSession($this->sesiLogin())->panggilCallback());
     }
 
     public function test_email_sama_dengan_admin_lokal_tidak_menyentuh_akun_admin(): void
@@ -212,12 +221,25 @@ class OidcCallbackTest extends TestCase
         $hashLama = $admin->fresh()->password_hash;
         $this->palsukanSdi();   // id_token ber-email sama dengan admin lokal, tapi belum ada akun SDI
 
-        $this->ditolak($this->withSession($this->sesiLogin())->panggilCallback(), 'tidak memiliki akses');
+        $this->ditolakAkses($this->withSession($this->sesiLogin())->panggilCallback());
         $a = $admin->fresh();
         $this->assertSame('local', $a->auth_provider);
         $this->assertNull($a->oidc_sub);
         $this->assertSame($hashLama, $a->password_hash);
         $this->assertSame('admin', $a->peran);
+    }
+
+    public function test_reverse_proxy_https_headers_dipercaya_saat_trusted_proxies_diatur(): void
+    {
+        config(['trustedproxy.proxies' => '*']);
+        $res = $this->withHeaders([
+            'X-Forwarded-Proto' => 'https',
+            'X-Forwarded-Host' => 'informatika.del.ac.id',
+            'X-Forwarded-Port' => '443',
+        ])->get('/login');
+
+        $res->assertOk();
+        $this->assertSame('https://informatika.del.ac.id/auth/openid/callback', route('login.oidc.callback'));
     }
 
     // ---------- berhasil ----------
