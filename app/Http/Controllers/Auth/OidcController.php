@@ -31,7 +31,7 @@ class OidcController extends Controller
     /** Batas umur data login sementara (detik) antara klik tombol dan callback. */
     public const UMUR_MAKS = 600;
 
-    public const PESAN_TANPA_AKSES = 'Akun Anda tidak memiliki akses';
+    public const PESAN_TANPA_AKSES = 'Halaman ini hanya untuk Dosen dan Admin.';
 
     public function mulai(Request $request)
     {
@@ -99,7 +99,8 @@ class OidcController extends Controller
 
         $user = PemeriksaPeran::dariConfig()->periksa($klaim);   // Langkah D: peran dicek ulang tiap login
         if (!$user) {
-            return $this->gagal(self::PESAN_TANPA_AKSES);
+            Log::warning('Login SDI ditolak', ['jenis' => 'tidak_berhak']);
+            abort(403, self::PESAN_TANPA_AKSES);
         }
 
         // Cegah session fixation: ID session baru + token CSRF baru, BARU login.

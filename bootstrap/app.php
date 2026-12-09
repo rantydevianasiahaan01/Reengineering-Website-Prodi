@@ -14,6 +14,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Percayai header X-Forwarded-* dari reverse proxy (Caddy/Nginx) berdasarkan TRUSTED_PROXIES
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR |
+            Request::HEADER_X_FORWARDED_HOST |
+            Request::HEADER_X_FORWARDED_PORT |
+            Request::HEADER_X_FORWARDED_PROTO);
         $middleware->alias(['access' => EnforceAccess::class]);
         // React (Inertia): bagikan data bersama (menu, user, pesan) ke semua halaman React
         $middleware->web(append: [HandleInertiaRequests::class]);
