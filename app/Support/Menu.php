@@ -6,6 +6,40 @@ use App\Models\User;
 
 class Menu
 {
+    private const LABEL_EN = [
+        'Utama' => 'Main',
+        'Konten prodi' => 'Program Content',
+        'Pengaturan' => 'Settings',
+        'Lainnya (dikembangkan)' => 'More (in development)',
+        'Dashboard' => 'Dashboard',
+        'Profil Saya' => 'My Profile',
+        'Profil & Visi Misi' => 'Profile & Vision Mission',
+        'Data Dosen' => 'Lecturers',
+        'Data Mahasiswa' => 'Students',
+        'Riset & Publikasi' => 'Research & Publications',
+        'Kegiatan' => 'Events',
+        'Alumni & Tracer' => 'Alumni & Tracer',
+        'Berita & Pengumuman' => 'News & Announcements',
+        'Kurikulum & RPS' => 'Curriculum & Syllabus',
+        'SINTA & Scopus' => 'SINTA & Scopus',
+        'Unggah Banyak File' => 'Bulk Upload',
+        'Pengguna & Hak Akses' => 'Users & Access',
+        'Dokumen Mutu' => 'Quality Documents',
+        'Pengaturan Situs' => 'Site Settings',
+        'Beranda' => 'Home',
+        'Profil' => 'Profile',
+        'Dosen' => 'Lecturers',
+        'Mahasiswa' => 'Students',
+        'Berita' => 'News',
+        'Riset' => 'Research',
+        'Alumni' => 'Alumni',
+    ];
+
+    private static function label(string $teks): string
+    {
+        return app()->getLocale() === 'en' ? (self::LABEL_EN[$teks] ?? $teks) : $teks;
+    }
+
     /** Menu admin yang sudah difilter sesuai peran: ['Bagian' => [['label','href','current'], ...]] */
     public static function admin(User $user): array
     {
@@ -18,10 +52,10 @@ class Menu
                 }
                 $current = request()->routeIs($route)
                     && (!isset($params['slug']) || request()->route('slug') === $params['slug']);
-                $shown[] = ['label' => $label, 'href' => route($route, $params), 'current' => $current];
+                $shown[] = ['label' => self::label($label), 'href' => route($route, $params), 'current' => $current];
             }
             if ($shown) {
-                $out[$section] = $shown;
+                $out[self::label($section)] = $shown;
             }
         }
         return $out;
@@ -30,7 +64,7 @@ class Menu
     public static function public(): array
     {
         return array_map(fn ($m) => [
-            'label' => $m[0],
+            'label' => self::label($m[0]),
             'href' => route($m[1]),
             'current' => request()->routeIs($m[1], ...$m[2]),
         ], config('prodi.public_menu'));

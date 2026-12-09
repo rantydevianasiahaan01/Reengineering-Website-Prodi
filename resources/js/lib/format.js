@@ -13,28 +13,36 @@ export function inisial(nama) {
     return ((kata[0]?.[0] ?? '') + (kata[1]?.[0] ?? '')).toUpperCase() || '–';
 }
 
-const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-const BULAN_PANJANG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const BULAN_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const BULAN_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const BULAN_PANJANG_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const BULAN_PANJANG_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+function isEn() {
+    return typeof document !== 'undefined' && document.documentElement.lang === 'en';
+}
 
 function parseTanggal(t) {
     if (!t) return null;
-    const s = String(t).trim();
+    const s = String(t).trim().replace(/([+-]\d{2})$/, '$1:00');
     const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T00:00:00` : s.replace(' ', 'T'));
     return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** "2026-12-03" -> "3 Des 2026" */
+/** "2026-12-03" -> "3 Des 2026" (id) / "3 Dec 2026" (en) */
 export function tanggal(t) {
     if (!t) return '–';
     const d = parseTanggal(t);
-    return d ? `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}` : String(t);
+    const bln = isEn() ? BULAN_EN : BULAN_ID;
+    return d ? `${d.getDate()} ${bln[d.getMonth()]} ${d.getFullYear()}` : String(t);
 }
 
-/** "2026-12-03" -> "3 Desember 2026" */
+/** "2026-12-03" -> "3 Desember 2026" (id) / "3 December 2026" (en) */
 export function tanggalPanjang(t) {
     if (!t) return '–';
     const d = parseTanggal(t);
-    return d ? `${d.getDate()} ${BULAN_PANJANG[d.getMonth()]} ${d.getFullYear()}` : String(t);
+    const bln = isEn() ? BULAN_PANJANG_EN : BULAN_PANJANG_ID;
+    return d ? `${d.getDate()} ${bln[d.getMonth()]} ${d.getFullYear()}` : String(t);
 }
 
 /** "2026-12-03 14:30:00" -> "3 Des 2026, 14.30" */
@@ -42,9 +50,10 @@ export function tanggalJam(t) {
     if (!t) return '–';
     const d = parseTanggal(t);
     if (!d) return String(t);
+    const bln = isEn() ? BULAN_EN : BULAN_ID;
     const hh = String(d.getHours()).padStart(2, '0');
     const mm = String(d.getMinutes()).padStart(2, '0');
-    return `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}, ${hh}.${mm}`;
+    return `${d.getDate()} ${bln[d.getMonth()]} ${d.getFullYear()}, ${hh}.${mm}`;
 }
 
 /** "2026-12-03 14:30:00" -> "14.30" */
@@ -58,7 +67,8 @@ export function jam(t) {
 export function hariTanggal(t) {
     const d = parseTanggal(t);
     if (!d) return { hari: '–', bulan: '' };
-    return { hari: String(d.getDate()).padStart(2, '0'), bulan: BULAN[d.getMonth()] };
+    const bln = isEn() ? BULAN_EN : BULAN_ID;
+    return { hari: String(d.getDate()).padStart(2, '0'), bulan: bln[d.getMonth()] };
 }
 
 /** "2026-12-03 14:30:00" -> "2026-12-03T14:30" (untuk input datetime-local) */
@@ -88,9 +98,9 @@ export function rupiahAngka(n) {
     return Number(n).toLocaleString('id-ID', { maximumFractionDigits: 0 });
 }
 
-/** 3.5 -> "3,50" (padanan Label::angka) */
+/** 3.5 -> "3,50" (id) / "3.50" (en) */
 export function angka(n, desimal = 0) {
-    return Number(n ?? 0).toLocaleString('id-ID', {
+    return Number(n ?? 0).toLocaleString(isEn() ? 'en-US' : 'id-ID', {
         minimumFractionDigits: desimal,
         maximumFractionDigits: desimal,
     });

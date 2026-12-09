@@ -1,11 +1,17 @@
 // Kerangka semua halaman admin React: Sidebar + judul halaman + Pesan + konten.
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import Pesan from '../Components/Pesan';
 import Sidebar from '../Components/Sidebar';
+import { useI18n } from '../lib/i18n';
 
 export default function LayoutAdmin({ judul, subjudul, aksi, children }) {
+    const { locale = 'id' } = usePage().props;
+    const { t } = useI18n();
     const [menuBuka, setMenuBuka] = useState(false);
+    useEffect(() => {
+        document.documentElement.lang = locale;
+    }, [locale]);
     useEffect(() => {
         const esc = (e) => e.key === 'Escape' && setMenuBuka(false);
         document.addEventListener('keydown', esc);
@@ -14,7 +20,7 @@ export default function LayoutAdmin({ judul, subjudul, aksi, children }) {
     return (
         <>
             <Head title={`Admin · ${judul}`}><meta name="robots" content="noindex, nofollow" /></Head>
-            <a className="skip-link" href="#konten">Lewati ke konten</a>
+            <a className="skip-link" href="#konten">{t('Lewati ke konten', 'Skip to content')}</a>
             <div className="admin">
                 <Sidebar buka={menuBuka} tutup={() => setMenuBuka(false)} />
                 <main className="admin-main" id="konten">

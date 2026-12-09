@@ -21,6 +21,7 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         return array_merge(parent::share($request), [
+            'locale' => fn () => app()->getLocale(),
             'site' => fn () => config('prodi.site'),
             'auth' => fn () => [
                 'user' => $request->user() ? [
@@ -59,6 +60,8 @@ class HandleInertiaRequests extends Middleware
                 'saran' => route('public.formulir_isi', 'saran-pengaduan'),
                 'logo' => asset('assets/img/logo-del.png'),
                 'pmb_aktif' => $request->routeIs('public.pmb'),
+                'bahasa_id' => route('public.bahasa', 'id'),
+                'bahasa_en' => route('public.bahasa', 'en'),
             ],
             'badge' => fn () => Label::BADGE,
         ]);

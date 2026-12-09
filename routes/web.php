@@ -27,6 +27,12 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 /* ---------- Publik ---------- */
+Route::post('/bahasa/{locale}', function (string $locale) {
+    abort_unless(in_array($locale, ['id', 'en'], true), 404);
+    session(['locale' => $locale]);
+    return back()->withCookie(cookie('locale', $locale, 60 * 24 * 30));
+})->where('locale', 'id|en')->name('public.bahasa');
+
 Route::get('/', [InformasiController::class, 'beranda'])->name('public.index');   // PB-30: berita & pengumuman terbaru
 Route::get('/profil', [PublikController::class, 'profil'])->name('public.profil');   // PB-10
 Route::get('/dosen', [PublikController::class, 'dosen'])->name('public.dosen');

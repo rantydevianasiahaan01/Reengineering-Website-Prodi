@@ -145,12 +145,14 @@ return [
         'universitas' => 'Institut Teknologi Del',
         'fakultas'    => 'Informatika dan Teknik Elektro',
         'prodi'       => 'S1 Informatika',
-        'alamat'      => '[Alamat gedung prodi]',
-        'kota'        => '[Kota, Kode Pos]',
+        'alamat'      => 'Jl. Sisingamangaraja, Desa Sitoluama, Kecamatan Laguboti',
+        'kota'        => 'Kabupaten Toba, 22381',
         'kontak'      => '[Telepon] · [Email prodi]',
-        'jam_layanan' => '[08.00–16.00]',
-        'tahun'       => '[Tahun]',
+        'jam_layanan' => '08.00–16.00',
+        'tahun'       => '2014',
         // PB-34 · Himpunan Mahasiswa Informatika (HIMASTI) IT Del — ganti lewat HIMASTI_URL di .env bila alamatnya berubah
         'himasti_url' => env('HIMASTI_URL', 'https://www.instagram.com/himasti_itdel/'),
+        // Portal Seleksi Penerimaan Mahasiswa Baru (SPMB) IT Del — ganti lewat SPMB_URL di .env bila alamatnya berubah
+        'spmb_url'    => env('SPMB_URL', 'https://spmbdel.del.ac.id/'),
     ],
 ];
