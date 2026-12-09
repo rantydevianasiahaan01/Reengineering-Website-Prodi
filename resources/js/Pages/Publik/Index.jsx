@@ -4,71 +4,75 @@ import { useEffect, useRef, useState } from 'react';
 import Kosong from '../../Components/Kosong';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 import { angka, inisial, namaDosen, tahun, tanggalPanjang } from '../../lib/format';
+import { useI18n } from '../../lib/i18n';
 
 // Carousel beranda (Figma "Publik / Beranda · Slide 1–8").
 // Foto: public/assets/img/beranda/slide-<nama>.jpg (1200px) + slide-<nama>-640.jpg (ponsel), rasio 4:3.
 // Untuk mengganti foto cukup timpa file dengan nama yang sama.
-function buatSlides(statistik, urls) {
+function buatSlides(statistik, urls, t) {
     const tracer = statistik.tracer !== undefined && statistik.tracer !== null
-        ? `${statistik.tracer}% lulusan bekerja ≤ 6 bulan setelah lulus. `
+        ? t(`${statistik.tracer}% lulusan bekerja ≤ 6 bulan setelah lulus. `, `${statistik.tracer}% of graduates are employed within ≤ 6 months. `)
         : '';
     return [
         {
-            eyebrow: 'Program Sarjana Informatika',
+            eyebrow: t('Program Sarjana Informatika', 'Bachelor of Informatics Program'),
             utama: true,
-            lead: 'Menghasilkan sarjana komputer yang menguasai rekayasa perangkat lunak, kecerdasan buatan, dan keamanan sistem — siap berkarier di industri maupun melanjutkan riset.',
-            tombol: [['Lihat Kurikulum', urls.kurikulum ?? '/kurikulum'], ['Info Pendaftaran', urls.pmb ?? '/pmb', true]],
+            lead: t(
+                'Menghasilkan sarjana komputer yang menguasai rekayasa perangkat lunak, kecerdasan buatan, dan keamanan sistem — siap berkarier di industri maupun melanjutkan riset.',
+                'Producing computer science graduates who master software engineering, artificial intelligence, and system security — ready for industry careers and advanced research.'
+            ),
+            tombol: [[t('Lihat Kurikulum', 'View Curriculum'), urls.kurikulum ?? '/kurikulum'], [t('Info Pendaftaran', 'Admissions Info'), urls.pmb ?? '/pmb', true]],
             // Foto papan nama kampus berukuran kecil (691 px) → satu ukuran saja, bingkai 16:9 agar tulisan tidak terpotong
             foto: 'gerbang', tunggal: true, rasio: '16 / 9',
             alt: 'Papan nama Institut Teknologi Del dengan logo Del di gerbang kampus',
         },
         {
-            eyebrow: 'Kampus Institut Teknologi Del',
-            judul: 'Belajar di Kampus Tepi Danau Toba',
-            lead: 'Lingkungan kampus yang asri dan tenang untuk fokus belajar, berkarya, dan berinovasi.',
-            tombol: [['Profil Prodi', urls.profil ?? '/profil']],
+            eyebrow: t('Kampus Institut Teknologi Del', 'Institut Teknologi Del Campus'),
+            judul: t('Belajar di Kampus Tepi Danau Toba', 'Study on the Shores of Lake Toba'),
+            lead: t('Lingkungan kampus yang asri dan tenang untuk fokus belajar, berkarya, dan berinovasi.', 'A serene and green campus environment to focus on learning, creating, and innovating.'),
+            tombol: [[t('Profil Prodi', 'Program Profile'), urls.profil ?? '/profil']],
             foto: 'kampus', alt: 'Monumen dan kolam air mancur di taman kampus Institut Teknologi Del',
         },
         {
-            eyebrow: 'Fasilitas Kampus',
-            judul: 'Gedung Kuliah Berpanel Surya',
-            lead: 'Ruang kuliah dan laboratorium dengan pemandangan Danau Toba, mendukung kampus yang ramah lingkungan.',
-            tombol: [['Lihat Profil', urls.profil ?? '/profil']],
+            eyebrow: t('Fasilitas Kampus', 'Campus Facilities'),
+            judul: t('Gedung Kuliah Berpanel Surya', 'Solar-Powered Lecture Buildings'),
+            lead: t('Ruang kuliah dan laboratorium dengan pemandangan Danau Toba, mendukung kampus yang ramah lingkungan.', 'Lecture halls and laboratories overlooking Lake Toba, supporting an eco-friendly campus.'),
+            tombol: [[t('Lihat Profil', 'View Profile'), urls.profil ?? '/profil']],
             foto: 'gedung', alt: 'Gedung kuliah beratap panel surya di depan lapangan rumput kampus',
         },
         {
-            eyebrow: 'Ruang Terbuka',
-            judul: 'Teater Terbuka untuk Berekspresi',
-            lead: 'Tempat diskusi, pentas seni, dan kegiatan mahasiswa di ruang terbuka kampus.',
-            tombol: [['Lihat Kegiatan', urls.kegiatan ?? '/kegiatan']],
+            eyebrow: t('Ruang Terbuka', 'Open Spaces'),
+            judul: t('Teater Terbuka untuk Berekspresi', 'Open Theater for Expression'),
+            lead: t('Tempat diskusi, pentas seni, dan kegiatan mahasiswa di ruang terbuka kampus.', 'A space for discussions, art performances, and student activities in the open campus area.'),
+            tombol: [[t('Lihat Kegiatan', 'View Events'), urls.kegiatan ?? '/kegiatan']],
             foto: 'teater', alt: 'Tribun melingkar teater terbuka kampus dengan pergola bata',
         },
         {
-            eyebrow: 'Mahasiswa Informatika',
-            judul: 'Satu Angkatan, Satu Semangat',
-            lead: 'Solid di kelas, di lab, dan di setiap proyek — itulah keluarga besar Informatika.',
-            tombol: [['Kenali Mahasiswa', urls.mahasiswa ?? '/mahasiswa']],
+            eyebrow: t('Mahasiswa Informatika', 'Informatics Students'),
+            judul: t('Satu Angkatan, Satu Semangat', 'One Cohort, One Spirit'),
+            lead: t('Solid di kelas, di lab, dan di setiap proyek — itulah keluarga besar Informatika.', 'Solid in class, in the lab, and in every project — that is the Informatics family.'),
+            tombol: [[t('Kenali Mahasiswa', 'Meet Our Students'), urls.mahasiswa ?? '/mahasiswa']],
             foto: 'angkatan', alt: 'Mahasiswa Informatika berjaket angkatan berdiri membelakangi kamera di tribun teater terbuka',
         },
         {
-            eyebrow: 'Penerimaan Mahasiswa Baru',
-            judul: 'Bergabung Bersama Keluarga Besar IT Del',
-            lead: 'Kenali jalur pendaftaran, kurikulum, beasiswa, dan prospek karier lulusan.',
-            tombol: [['Info PMB', urls.pmb ?? '/pmb']],
+            eyebrow: t('Penerimaan Mahasiswa Baru', 'New Student Admissions'),
+            judul: t('Bergabung Bersama Keluarga Besar IT Del', 'Join the IT Del Community'),
+            lead: t('Kenali jalur pendaftaran, kurikulum, beasiswa, dan prospek karier lulusan.', 'Explore admission tracks, curriculum, scholarships, and graduate career prospects.'),
+            tombol: [[t('Info PMB', 'Admissions Info'), urls.pmb ?? '/pmb']],
             foto: 'pmb', alt: 'Foto bersama sivitas akademika IT Del pada perayaan Dies Natalis di tepi Danau Toba',
         },
         {
-            eyebrow: 'Kehidupan Kampus',
-            judul: 'Tumbuh Bersama, Berkarya Bersama',
-            lead: 'Kegiatan himpunan, kompetisi, dan pengabdian yang membentuk karakter dan jejaring.',
-            tombol: [['Lihat Kegiatan', urls.kegiatan ?? '/kegiatan']],
+            eyebrow: t('Kehidupan Kampus', 'Campus Life'),
+            judul: t('Tumbuh Bersama, Berkarya Bersama', 'Grow Together, Create Together'),
+            lead: t('Kegiatan himpunan, kompetisi, dan pengabdian yang membentuk karakter dan jejaring.', 'Student association activities, competitions, and community service that build character and networks.'),
+            tombol: [[t('Lihat Kegiatan', 'View Events'), urls.kegiatan ?? '/kegiatan']],
             foto: 'kehidupan', alt: 'Mahasiswa berfoto bersama di bawah pohon dengan latar Danau Toba',
         },
         {
-            eyebrow: 'Wisuda Informatika',
-            judul: 'Siap Berkarier dan Berdampak',
-            lead: `${tracer}Selamat kepada para wisudawan Informatika!`,
-            tombol: [['Jejak Alumni', urls.alumni ?? '/alumni']],
+            eyebrow: t('Wisuda Informatika', 'Informatics Graduation'),
+            judul: t('Siap Berkarier dan Berdampak', 'Ready to Build Careers and Impact'),
+            lead: `${tracer}${t('Selamat kepada para wisudawan Informatika!', 'Congratulations to all Informatics graduates!')}`,
+            tombol: [[t('Jejak Alumni', 'Alumni Stories'), urls.alumni ?? '/alumni']],
             foto: 'wisuda', alt: 'Wisudawan Informatika bertoga berfoto bersama di depan spanduk Informatics',
         },
     ];
@@ -103,7 +107,8 @@ export default function Beranda({
     ringkasan = { mahasiswa_aktif: 0, alumni: 0 },
     urls = {},
 }) {
-    const SLIDES = buatSlides(statistik, urls);
+    const { t } = useI18n();
+    const SLIDES = buatSlides(statistik, urls, t);
     const [aktif, setAktif] = useState(0);
     // Putar otomatis berhenti saat kursor/fokus ada di carousel, dan mati total bila pengguna memilih "kurangi animasi".
     const [kurangiGerak] = useState(() => (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) || false);
@@ -152,7 +157,7 @@ export default function Beranda({
     const pengumumanTampil = pengumuman.slice(0, 5);
 
     return (
-        <LayoutPublik judul="Beranda" deskripsi="Website resmi Program Studi S1 Informatika">
+        <LayoutPublik judul={t('Beranda', 'Home')} deskripsi={t('Website resmi Program Studi S1 Informatika', 'Official website of the Bachelor of Informatics Study Program')}>
             {/* HERO + CAROUSEL */}
             <section
                 ref={heroRef}
@@ -216,11 +221,11 @@ export default function Beranda({
                         </div>
                     </div>
 
-                    <nav className="bd-quick" aria-label="Akses cepat">
-                        <Link href={urls.kalender ?? '/kalender'}><IkonCepat nama="kalender" />Kalender Akademik</Link>
-                        <Link href={urls.pmb ?? '/pmb'}><IkonCepat nama="toga" />Info Penerimaan Mahasiswa Baru</Link>
-                        <Link href={urls.kurikulum ?? '/kurikulum'}><IkonCepat nama="buku" />Kurikulum &amp; RPS</Link>
-                        <Link href={urls.profil ?? '/profil'}><IkonCepat nama="kompas" />Profil &amp; Visi Misi</Link>
+                    <nav className="bd-quick" aria-label={t('Akses cepat', 'Quick access')}>
+                        <Link href={urls.kalender ?? '/kalender'}><IkonCepat nama="kalender" />{t('Kalender Akademik', 'Academic Calendar')}</Link>
+                        <Link href={urls.pmb ?? '/pmb'}><IkonCepat nama="toga" />{t('Info Penerimaan Mahasiswa Baru', 'New Student Admissions')}</Link>
+                        <Link href={urls.kurikulum ?? '/kurikulum'}><IkonCepat nama="buku" />{t('Kurikulum & RPS', 'Curriculum & Syllabus')}</Link>
+                        <Link href={urls.profil ?? '/profil'}><IkonCepat nama="kompas" />{t('Profil & Visi Misi', 'Profile & Vision Mission')}</Link>
                     </nav>
                 </div>
             </section>
@@ -377,7 +382,7 @@ export default function Beranda({
             <section className="bd-section bd-ruled">
                 <div className="container bd-split">
                     <div>
-                        <div className="bd-head bd-head-tight"><h2>Berita Prodi</h2><Link className="bd-link" href={urls.berita ?? '/berita'}>Semua berita →</Link></div>
+                        <div className="bd-head bd-head-tight"><h2>{t('Berita Prodi', 'Program News')}</h2><Link className="bd-link" href={urls.berita ?? '/berita'}>{t('Semua berita →', 'All news →')}</Link></div>
                         <div className="bd-news">
                             {beritaTampil.length > 0 ? beritaTampil.map((b, i) => (
                                 <Link key={b.id ?? i} className="bd-card bd-news-card" href={b.url}>
@@ -385,27 +390,27 @@ export default function Beranda({
                                     <span className="body">
                                         <span className="meta"><span>{b.kategori}</span><span>{tanggalPanjang(b.terbit_pada)}</span></span>
                                         <strong>{b.judul}</strong>
-                                        <span className="more">Baca selengkapnya →</span>
+                                        <span className="more">{t('Baca selengkapnya →', 'Read more →')}</span>
                                     </span>
                                 </Link>
-                            )) : <Kosong judul="Belum ada berita" ikon="dokumen" kecil />}
+                            )) : <Kosong judul={t('Belum ada berita', 'No news yet')} ikon="dokumen" kecil />}
                         </div>
                     </div>
                     <div>
-                        <div className="bd-head bd-head-tight"><h2>Pengumuman</h2><Link className="bd-link" href={urls.pengumuman ?? '/pengumuman'}>Semua pengumuman →</Link></div>
+                        <div className="bd-head bd-head-tight"><h2>{t('Pengumuman', 'Announcements')}</h2><Link className="bd-link" href={urls.pengumuman ?? '/pengumuman'}>{t('Semua pengumuman →', 'All announcements →')}</Link></div>
                         {pengumumanTampil.length > 0 ? (
                             <ul className="bd-card bd-announce">
                                 {pengumumanTampil.map((p, i) => (
                                     <li key={p.id ?? i}>
                                         <Link href={p.url}>
-                                            <span className="bd-badge">{p.penting ? 'PENTING' : 'INFO'}</span>
+                                            <span className="bd-badge">{p.penting ? t('PENTING', 'IMPORTANT') : 'INFO'}</span>
                                             <span className="txt"><strong>{p.judul}</strong><span>{tanggalPanjang(p.terbit_pada)}</span></span>
                                             <span className="arr" aria-hidden="true">→</span>
                                         </Link>
                                     </li>
                                 ))}
                             </ul>
-                        ) : <Kosong judul="Belum ada pengumuman" ikon="kalender" kecil />}
+                        ) : <Kosong judul={t('Belum ada pengumuman', 'No announcements yet')} ikon="kalender" kecil />}
                     </div>
                 </div>
             </section>
