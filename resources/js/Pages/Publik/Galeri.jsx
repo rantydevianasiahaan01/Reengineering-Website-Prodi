@@ -8,6 +8,7 @@ import PageHero from '../../Components/PageHero';
 import Pager from '../../Components/Pager';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 import { gabung, tanggal } from '../../lib/format';
+import { useI18n } from '../../lib/i18n';
 
 function FotoAtauPlaceholder({ src, alt }) {
     const [gagal, setGagal] = useState(false);
@@ -16,28 +17,29 @@ function FotoAtauPlaceholder({ src, alt }) {
 }
 
 export default function Galeri({ foto = [], albumPilihan = [], filter = {}, paginasi, urlDasar = '/galeri' }) {
+    const { t } = useI18n();
     const muat = (data) => router.get(urlDasar, data, { preserveState: true, preserveScroll: true });
-    const chips = [{ nilai: null, label: 'Semua' }, ...albumPilihan];
+    const chips = [{ nilai: null, label: t('Semua', 'All') }, ...albumPilihan];
 
     return (
-        <LayoutPublik judul="Galeri" deskripsi="Dokumentasi foto kegiatan, kampus, dan kehidupan mahasiswa Program Studi S1 Informatika">
+        <LayoutPublik judul={t('Galeri', 'Gallery')} deskripsi={t('Dokumentasi foto kegiatan, kampus, dan kehidupan mahasiswa Program Studi S1 Informatika', 'Photo documentation of events, campus, and student life')}>
             {/* Foto latar: public/assets/img/hero/galeri.jpg (ekspor dari Figma). Tanpa file ini hero tampil gradasi biru. */}
             <PageHero
-                judul="Galeri"
-                lead="Dokumentasi foto kegiatan, kampus, dan kehidupan mahasiswa Program Studi S1 Informatika."
+                judul={t('Galeri', 'Gallery')}
+                lead={t('Dokumentasi foto kegiatan, kampus, dan kehidupan mahasiswa Program Studi S1 Informatika.', 'Photo documentation of events, campus, and student life at the Informatics Study Program.')}
                 foto="/assets/img/hero/galeri.jpg"
             />
 
             <div className="container section stack brt-wadah">
                 <div>
-                    <h2 className="brt-h2">Album Foto</h2>
+                    <h2 className="brt-h2">{t('Album Foto', 'Photo Albums')}</h2>
                     <span className="muted" style={{ fontSize: 14 }}>
-                        Hanya foto berstatus <b>Terbit</b> yang ditampilkan · klik album untuk menyaring
+                        {t('Hanya foto berstatus', 'Only')} <b>{t('Terbit', 'Published')}</b> {t('yang ditampilkan · klik album untuk menyaring', 'photos are displayed · click an album to filter')}
                     </span>
                 </div>
 
                 {albumPilihan.length > 0 && (
-                    <div className="chips" role="group" aria-label="Saring album foto">
+                    <div className="chips" role="group" aria-label={t('Saring album foto', 'Filter photo albums')}>
                         {chips.map((a) => (
                             <button key={a.nilai ?? 'semua'} className="chip" type="button"
                                 aria-pressed={(filter.album ?? null) === a.nilai}
@@ -55,17 +57,17 @@ export default function Galeri({ foto = [], albumPilihan = [], filter = {}, pagi
                                 <FotoAtauPlaceholder src={`/storage/${f.file}`} alt={f.alt_text} />
                                 <figcaption>
                                     <strong>{f.keterangan || f.alt_text}</strong>
-                                    {f.kredit && <span className="muted">Foto: {f.kredit}</span>}
+                                    {f.kredit && <span className="muted">{t('Foto', 'Photo')}: {f.kredit}</span>}
                                     <small className="muted">{gabung([`Album: ${f.album}`, f.tanggal ? tanggal(f.tanggal) : null])}</small>
                                 </figcaption>
                             </figure>
                         ))}
                     </div>
                 ) : (
-                    <Kosong ikon="inbox" judul="Belum ada foto" pesan="Foto dari album berstatus Terbit akan tampil di sini." />
+                    <Kosong ikon="inbox" judul={t('Belum ada foto', 'No photos yet')} pesan={t('Foto dari album berstatus Terbit akan tampil di sini.', 'Photos from published albums will appear here.')} />
                 )}
 
-                <Pager paginasi={paginasi} satuan="foto" keHalaman={(n) => muat({ ...(filter.album ? { album: filter.album } : {}), ...(n > 1 ? { halaman: n } : {}) })} />
+                <Pager paginasi={paginasi} satuan={t('foto', 'photos')} keHalaman={(n) => muat({ ...(filter.album ? { album: filter.album } : {}), ...(n > 1 ? { halaman: n } : {}) })} />
             </div>
         </LayoutPublik>
     );

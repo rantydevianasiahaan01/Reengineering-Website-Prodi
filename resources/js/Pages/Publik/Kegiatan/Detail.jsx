@@ -6,9 +6,11 @@ import { useEffect, useState } from 'react';
 import DialogSukses from '../../../Components/DialogSukses';
 import LayoutPublik from '../../../Layouts/LayoutPublik';
 import { gabung, jam, potong, tanggalPanjang, teksStatus } from '../../../lib/format';
+import { useI18n } from '../../../lib/i18n';
 
 export default function KegiatanDetail({ kegiatan, fotoKegiatan = [], urlDaftar, urlSemua = '/kegiatan', urlSertifikat = '/kegiatan/sertifikat' }) {
     const { flash, errors: pageErrors } = usePage().props;
+    const { t } = useI18n();
     const daftar = flash?.pendaftaran;
     // Figma: "Overlay / Dialog · ✓ Pendaftaran berhasil". Kode pendaftaran juga tetap ditampilkan di kartu Pendaftaran.
     const [dialog, setDialog] = useState(false);
@@ -30,17 +32,17 @@ export default function KegiatanDetail({ kegiatan, fotoKegiatan = [], urlDaftar,
     const deskripsiBersih = String(kegiatan.deskripsi ?? '').replace(/<[^>]*>/g, '');
 
     return (
-        <LayoutPublik judul={kegiatan.judul} deskripsi={potong(deskripsiBersih || 'Detail kegiatan Program Studi S1 Informatika', 155)}>
+        <LayoutPublik judul={kegiatan.judul} deskripsi={potong(deskripsiBersih || t('Detail kegiatan Program Studi S1 Informatika', 'Event details of the Informatics Study Program'), 155)}>
             <section className="page-hero ph-foto" style={gayaHeroFoto('kegiatan')}>
                 <div className="container">
-                    <div className="breadcrumb"><Link href="/">Beranda</Link> / <Link href={urlSemua}>Kegiatan</Link> / Detail</div>
+                    <div className="breadcrumb"><Link href="/">{t('Beranda', 'Home')}</Link> / <Link href={urlSemua}>{t('Kegiatan', 'Events')}</Link> / {t('Detail', 'Detail')}</div>
                     <span className="eyebrow">{kegiatan.kategori_label}</span>
                     <h1>{kegiatan.judul}</h1>
-                    <p className="lead">{gabung([tanggalPanjang(kegiatan.mulai), kegiatan.lokasi_tautan, kegiatan.kuota ? `${kegiatan.kuota} peserta` : null])}</p>
+                    <p className="lead">{gabung([tanggalPanjang(kegiatan.mulai), kegiatan.lokasi_tautan, kegiatan.kuota ? `${kegiatan.kuota} ${t('peserta', 'participants')}` : null])}</p>
                     <div className="row" style={{ marginTop: 20 }}>
-                        {kegiatan.bisa_daftar && !daftar && <a className="btn btn-gold" href="#daftar">Daftar kegiatan</a>}
-                        {kegiatan.e_sertifikat && <Link className="btn btn-ghost-light" href={urlSertifikat}>Unduh E-Sertifikat</Link>}
-                        <Link className="btn btn-ghost-light" href={urlSemua}>Semua kegiatan</Link>
+                        {kegiatan.bisa_daftar && !daftar && <a className="btn btn-gold" href="#daftar">{t('Daftar kegiatan', 'Register')}</a>}
+                        {kegiatan.e_sertifikat && <Link className="btn btn-ghost-light" href={urlSertifikat}>{t('Unduh E-Sertifikat', 'Download E-Certificate')}</Link>}
+                        <Link className="btn btn-ghost-light" href={urlSemua}>{t('Semua kegiatan', 'All events')}</Link>
                     </div>
                 </div>
             </section>

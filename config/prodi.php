@@ -157,5 +157,7 @@ return [
         'himasti_url' => env('HIMASTI_URL', 'https://www.instagram.com/himasti_itdel/'),
         // Portal Seleksi Penerimaan Mahasiswa Baru (SPMB) IT Del — ganti lewat SPMB_URL di .env bila alamatnya berubah
         'spmb_url'    => env('SPMB_URL', 'https://spmbdel.del.ac.id/'),
+        // Campus Information System (CIS) IT Del — ganti lewat CIS_URL di .env bila alamatnya berubah
+        'cis_url'     => env('CIS_URL', 'https://cis.del.ac.id/user/login'),
     ],
 ];

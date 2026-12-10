@@ -107,7 +107,7 @@ export default function Beranda({
     ringkasan = { mahasiswa_aktif: 0, alumni: 0 },
     urls = {},
 }) {
-    const { t } = useI18n();
+    const { isEn, t, namaKk } = useI18n();
     const SLIDES = buatSlides(statistik, urls, t);
     const [aktif, setAktif] = useState(0);
     // Putar otomatis berhenti saat kursor/fokus ada di carousel, dan mati total bila pengguna memilih "kurangi animasi".
@@ -176,7 +176,11 @@ export default function Beranda({
                                 <div className="bd-hero-text">
                                     <span className="bd-eyebrow">{s.eyebrow}</span>
                                     {s.utama ? (
-                                        <h1>Program Studi <span className="bd-c-blue">S1</span><br /><span className="bd-grad-text">Informatika</span></h1>
+                                        isEn ? (
+                                            <h1><span className="bd-c-blue">Bachelor</span> of<br /><span className="bd-grad-text">Informatics</span></h1>
+                                        ) : (
+                                            <h1>Program Studi <span className="bd-c-blue">S1</span><br /><span className="bd-grad-text">Informatika</span></h1>
+                                        )
                                     ) : (
                                         <h2 className="bd-hero-title">{s.judul}</h2>
                                     )}
@@ -252,11 +256,11 @@ export default function Beranda({
                             {kepakaran.per_kk.length > 0 && kepakaran.total_dosen > 0 ? (
                                 <ul className="bd-bar-list">
                                     {kepakaran.per_kk.map((k) => {
-                                        const namaKk = k.nama === 'Belum ditetapkan' ? t('Belum ditetapkan', 'Unassigned') : k.nama;
+                                        const labelKk = namaKk(k.kode, k.nama);
                                         return (
                                             <li key={k.nama}>
-                                                <span className="bd-bar-label"><span>{k.kode && <span className="bd-code">{k.kode}</span>} {namaKk}</span><strong>{k.jumlah} {t('dosen', k.jumlah === 1 ? 'lecturer' : 'lecturers')}</strong></span>
-                                                <span className="bd-bar" role="img" aria-label={`${namaKk}: ${k.jumlah} ${t('dari', 'of')} ${kepakaran.total_dosen} ${t('dosen', 'lecturers')} (${k.persen}%)`}>
+                                                <span className="bd-bar-label"><span>{k.kode && <span className="bd-code">{k.kode}</span>} {labelKk}</span><strong>{k.jumlah} {t('dosen', k.jumlah === 1 ? 'lecturer' : 'lecturers')}</strong></span>
+                                                <span className="bd-bar" role="img" aria-label={`${labelKk}: ${k.jumlah} ${t('dari', 'of')} ${kepakaran.total_dosen} ${t('dosen', 'lecturers')} (${k.persen}%)`}>
                                                     <span style={{ width: `${Math.max(k.persen, k.jumlah ? 3 : 0)}%` }} />
                                                 </span>
                                             </li>
@@ -306,7 +310,7 @@ export default function Beranda({
                                 <img src={`/assets/img/beranda/peminatan-${(i % 4) + 1}.png`} width="274" height="136" alt="" loading="lazy" />
                                 <div className="body">
                                     <span className="bd-code">{kk.kode}</span>
-                                    <h3>{kk.nama}</h3>
+                                    <h3>{namaKk(kk.kode, kk.nama)}</h3>
                                     {kk.deskripsi && <p>{kk.deskripsi}</p>}
                                     {kk.lab && <span className="bd-lab">Lab: {kk.lab}</span>}
                                 </div>

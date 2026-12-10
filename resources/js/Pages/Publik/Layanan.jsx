@@ -2,6 +2,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { gayaHeroFoto } from '../../Components/PageHero';
 import LayoutPublik from '../../Layouts/LayoutPublik';
+import { useI18n } from '../../lib/i18n';
 
 const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
 const SURAT = [
@@ -19,22 +20,23 @@ const FAQ = [
 
 export default function Layanan() {
     const { url } = usePage().props;
+    const { t } = useI18n();
     return (
-        <LayoutPublik judul="Layanan Akademik" deskripsi="KRS, jadwal kuliah, tugas akhir, kerja praktik, surat, dosen wali, beasiswa, dan unduhan formulir">
+        <LayoutPublik judul={t('Layanan Akademik', 'Academic Services')} deskripsi={t('KRS, jadwal kuliah, tugas akhir, kerja praktik, surat, dosen wali, beasiswa, dan unduhan formulir', 'Course registration, class schedules, thesis, internships, letters, advisors, scholarships, and form downloads')}>
             <section className="page-hero ph-foto" style={gayaHeroFoto('layanan')}>
                 <div className="container">
-                    <div className="breadcrumb"><Link href="/">Beranda</Link> / Layanan Akademik</div>
-                    <h1>Layanan Akademik</h1>
-                    <p className="lead">Semua layanan untuk mahasiswa aktif: KRS, jadwal kuliah, tugas akhir, kerja praktik, surat, beasiswa, dan unduhan formulir.</p>
+                    <div className="breadcrumb"><Link href="/">{t('Beranda', 'Home')}</Link> / {t('Layanan Akademik', 'Academic Services')}</div>
+                    <h1>{t('Layanan Akademik', 'Academic Services')}</h1>
+                    <p className="lead">{t('Semua layanan untuk mahasiswa aktif: KRS, jadwal kuliah, tugas akhir, kerja praktik, surat, beasiswa, dan unduhan formulir.', 'All services for active students: course registration, class schedules, thesis, internships, letters, scholarships, and form downloads.')}</p>
                     <div className="row" style={{ marginTop: 20 }}>
                         <a className="btn btn-gold" href="#faq">FAQ</a>
-                        <Link className="btn btn-ghost-light" href={url.helpdesk}>Helpdesk akademik</Link>
+                        <Link className="btn btn-ghost-light" href={url.helpdesk}>{t('Helpdesk akademik', 'Academic helpdesk')}</Link>
                     </div>
                 </div>
             </section>
             <div className="container stack" style={{ gap: 44, paddingTop: 28, paddingBottom: 56 }}>
-                <nav className="pill-nav pill-nav-sm" aria-label="Bagian halaman">
-                    <a href="#krs">KRS</a><a href="#jadwal">Jadwal Kuliah</a><a href="#ta">Tugas Akhir</a><a href="#kp">KP &amp; MBKM</a><a href="#surat">Layanan Surat</a><a href="#wali">Dosen Wali</a><a href="#beasiswa">Beasiswa</a><a href="#unduhan">Unduhan</a><a href="#faq">FAQ</a>
+                <nav className="pill-nav pill-nav-sm" aria-label={t('Bagian halaman', 'Page sections')}>
+                    <a href="#krs">KRS</a><a href="#jadwal">{t('Jadwal Kuliah', 'Class Schedule')}</a><a href="#ta">{t('Tugas Akhir', 'Thesis')}</a><a href="#kp">{t('KP & MBKM', 'Internship & MBKM')}</a><a href="#surat">{t('Layanan Surat', 'Letter Services')}</a><a href="#wali">{t('Dosen Wali', 'Advisor')}</a><a href="#beasiswa">{t('Beasiswa', 'Scholarships')}</a><a href="#unduhan">{t('Unduhan', 'Downloads')}</a><a href="#faq">FAQ</a>
                 </nav>
 
                 <section id="krs">

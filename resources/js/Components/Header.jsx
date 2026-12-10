@@ -18,7 +18,7 @@ export default function Header() {
             <div className="topbar"><div className="container">
                 <span>{t(`Fakultas ${site.fakultas}`, 'Faculty of Informatics and Electrical Engineering')} · {site.universitas}</span>
                 <nav aria-label={t('Tautan sistem kampus', 'Campus system links')}>
-                    <a href="#">SIAKAD</a><a href="#">E-Learning</a><a href="#">{t('Repositori TA', 'Thesis Repository')}</a>{site.himasti_url && <a href={site.himasti_url} target="_blank" rel="noopener noreferrer">HIMASTI ↗<span className="sr-only"> {t('(membuka tab baru)', '(opens in new tab)')}</span></a>}
+                    <a href={site.cis_url ?? 'https://cis.del.ac.id/user/login'} target="_blank" rel="noopener noreferrer">CIS ↗<span className="sr-only"> {t('(membuka tab baru)', '(opens in new tab)')}</span></a><a href="#">E-Learning</a><a href="#">{t('Repositori TA', 'Thesis Repository')}</a>{site.himasti_url && <a href={site.himasti_url} target="_blank" rel="noopener noreferrer">HIMASTI ↗<span className="sr-only"> {t('(membuka tab baru)', '(opens in new tab)')}</span></a>}
                     <span className="lang-switch" role="group" aria-label={t('Pengaturan bahasa', 'Language settings')}>
                         <button type="button" className="lang-btn" aria-pressed={locale === 'id'} onClick={() => gantiBahasa('id')}>ID</button>
                         <span aria-hidden="true"> | </span>
