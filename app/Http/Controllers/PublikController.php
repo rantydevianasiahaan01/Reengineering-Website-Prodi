@@ -107,7 +107,10 @@ class PublikController extends Controller
      */
     public function riset(\Illuminate\Http\Request $request)
     {
-        $filter = ['tahun' => $request->integer('tahun') ?: null, 'kk' => $request->integer('kk') ?: null];
+        $jenis = in_array($request->query('jenis'), ['jurnal', 'prosiding', 'majalah', 'lainnya'], true)
+            ? $request->query('jenis')
+            : null;
+        $filter = ['tahun' => $request->integer('tahun') ?: null, 'kk' => $request->integer('kk') ?: null, 'jenis' => $jenis];
         $syarat = ' WHERE TRUE';
         $ikat = [];
         if ($filter['tahun']) {
@@ -122,7 +125,8 @@ class PublikController extends Controller
             JOIN dosen d ON d.id = x.dosen_id{$syarat} ORDER BY {$urut}", $ikat);
 
         $penelitian = $ambil('v_penelitian_publik', 'x.tahun DESC, x.judul');
-        $publikasi = $ambil('v_publikasi_publik', 'x.tahun DESC, x.judul');
+        $publikasi = $ambil('v_publikasi_publik', 'x.tahun DESC, x.judul')
+            ->when($jenis, fn ($c) => $c->where('jenis', $jenis)->values());
         $pkm = $ambil('v_pkm_publik', 'x.tahun DESC, x.judul');
         $hki = $this->q("SELECT h.id, h.judul, h.jenis, h.tahun, d.nama AS nama_dosen FROM hki h JOIN dosen d ON d.id = h.dosen_id
             WHERE h.status = 'disetujui'" . str_replace(['WHERE TRUE', 'x.'], ['', 'h.'], $syarat) . ' ORDER BY h.tahun DESC', $ikat);
@@ -181,6 +185,7 @@ class PublikController extends Controller
             'foto' => $foto->values(),
             'kategoriPilihan' => array_values($KAT),
             'urlEkspor' => route('public.kegiatan_ekspor'),
+            'urlSertifikat' => route('public.kegiatan_sertifikat'),
         ]);
     }
 
@@ -276,6 +281,69 @@ class PublikController extends Controller
             'fotoKegiatan' => $fotoKegiatan->values(),
             'urlDaftar' => route('public.kegiatan_daftar', $k->id),
             'urlSemua' => route('public.kegiatan'),
+            'urlSertifikat' => route('public.kegiatan_sertifikat'),
+        ]);
+    }
+
+    /** Halaman cek & unduh e-sertifikat kegiatan berdasarkan kode pendaftaran. */
+    public function sertifikat(\Illuminate\Http\Request $request)
+    {
+        return \Inertia\Inertia::render('Publik/Kegiatan/Sertifikat', [
+            'kodeAwal' => (string) $request->query('kode', ''),
+            'urlUnduh' => route('public.kegiatan_sertifikat_unduh'),
+            'urlKegiatan' => route('public.kegiatan'),
+        ]);
+    }
+
+    /** Unduh e-sertifikat PDF berdasarkan kode pendaftaran (hanya jika peserta hadir & e-sertifikat aktif). */
+    public function unduhSertifikat(\Illuminate\Http\Request $request)
+    {
+        $v = $request->validate([
+            'kode' => ['required', 'string', 'max:40'],
+        ], ['kode.required' => 'Masukkan kode pendaftaran terlebih dahulu.']);
+
+        $kode = strtoupper(trim($v['kode']));
+        $p = DB::selectOne(
+            'SELECT pk.id, pk.kode_pendaftaran, pk.nama, pk.status, pk.hadir, pk.nomor_sertifikat,
+                    pk.sertifikat_berkas_id, k.judul AS judul_kegiatan, k.mulai, k.e_sertifikat,
+                    b.path_penyimpanan AS sertifikat_path, b.jenis AS berkas_jenis
+               FROM peserta_kegiatan pk
+               JOIN kegiatan k ON k.id = pk.kegiatan_id
+               LEFT JOIN berkas b ON b.id = pk.sertifikat_berkas_id
+              WHERE upper(pk.kode_pendaftaran) = ?',
+            [$kode]
+        );
+
+        if (!$p) {
+            return redirect()->route('public.kegiatan_sertifikat')
+                ->withInput()
+                ->withErrors(['kode' => 'Kode pendaftaran tidak ditemukan.']);
+        }
+
+        if (!$p->e_sertifikat) {
+            return redirect()->route('public.kegiatan_sertifikat')
+                ->withInput()
+                ->withErrors(['kode' => 'Kegiatan ini tidak menerbitkan e-sertifikat.']);
+        }
+
+        if (!$p->hadir || $p->status === 'batal' || !$p->nomor_sertifikat) {
+            return redirect()->route('public.kegiatan_sertifikat')
+                ->withInput()
+                ->withErrors(['kode' => 'Peserta belum terverifikasi hadir; e-sertifikat tidak tersedia.']);
+        }
+
+        $pdf = null;
+        if ($p->sertifikat_path) {
+            $disk = \App\Support\Berkas::disk($p->berkas_jenis ?? 'dokumen', $p->sertifikat_path);
+            if (\Illuminate\Support\Facades\Storage::disk($disk)->exists($p->sertifikat_path)) {
+                $pdf = \Illuminate\Support\Facades\Storage::disk($disk)->get($p->sertifikat_path);
+            }
+        }
+        $pdf ??= \App\Support\SertifikatPdf::buat($p->nama, $p->nomor_sertifikat, $p->judul_kegiatan, $p->mulai);
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="e-sertifikat-' . \Illuminate\Support\Str::slug($p->kode_pendaftaran) . '.pdf"',
         ]);
     }
 

@@ -4,6 +4,7 @@ import { gayaHeroFoto } from '../../Components/PageHero';
 import Kosong from '../../Components/Kosong';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 import { gabung, inisial, potong, tanggalPanjang } from '../../lib/format';
+import { useI18n } from '../../lib/i18n';
 
 export default function Alumni({
     tracer = null,
@@ -14,19 +15,20 @@ export default function Alumni({
     urlTracer = '/alumni/tracer',
     urlJaringanAlumni = '/formulir/jaringan-alumni',
 }) {
+    const { t } = useI18n();
     const kegiatanUrut = [...kegiatanAlumni].sort((a, b) => String(b.tanggal ?? '').localeCompare(String(a.tanggal ?? '')));
     const lowonganUrut = [...lowongan].sort((a, b) => String(a.tutup ?? '').localeCompare(String(b.tutup ?? '')));
 
     return (
-        <LayoutPublik judul="Alumni" deskripsi="Tracer study, kegiatan alumni, dan lowongan kerja">
+        <LayoutPublik judul={t('Alumni', 'Alumni')} deskripsi={t('Tracer study, kegiatan alumni, dan lowongan kerja', 'Tracer study, alumni events, and job opportunities')}>
             <section className="page-hero ph-foto" style={gayaHeroFoto('alumni')}>
                 <div className="container">
-                    <div className="breadcrumb"><Link href="/">Beranda</Link> / Alumni</div>
-                    <h1>Alumni Informatika</h1>
-                    <p className="lead">Jejak lulusan, kegiatan ikatan alumni, peluang karier, dan hasil tracer study.</p>
+                    <div className="breadcrumb"><Link href="/">{t('Beranda', 'Home')}</Link> / Alumni</div>
+                    <h1>{t('Alumni Informatika', 'Informatics Alumni')}</h1>
+                    <p className="lead">{t('Jejak lulusan, kegiatan ikatan alumni, peluang karier, dan hasil tracer study.', 'Graduate tracks, alumni association events, career opportunities, and tracer study results.')}</p>
                     <div className="row" style={{ marginTop: 20 }}>
-                        {tracerAktif && <Link className="btn btn-gold" href={urlTracer}>Isi Tracer Study</Link>}
-                        <Link className="btn btn-ghost-light" href={urlJaringanAlumni}>Gabung Jaringan Alumni</Link>
+                        {tracerAktif && <Link className="btn btn-gold" href={urlTracer}>{t('Isi Tracer Study', 'Fill Tracer Study')}</Link>}
+                        <Link className="btn btn-ghost-light" href={urlJaringanAlumni}>{t('Gabung Jaringan Alumni', 'Join Alumni Network')}</Link>
                     </div>
                 </div>
             </section>
@@ -34,23 +36,23 @@ export default function Alumni({
                 <section className="stack">
                     {!tracer ? (
                         <>
-                            <h2 style={{ fontSize: 26 }}>Hasil Tracer Study</h2>
-                            <Kosong judul="Hasil tracer study belum tersedia" pesan="Rekap tracer study akan tampil di sini setelah periode survei ditutup." ikon="dokumen" />
+                            <h2 style={{ fontSize: 26 }}>{t('Hasil Tracer Study', 'Tracer Study Results')}</h2>
+                            <Kosong judul={t('Hasil tracer study belum tersedia', 'Tracer study results not yet available')} pesan={t('Rekap tracer study akan tampil di sini setelah periode survei ditutup.', 'Tracer study summary will appear here after the survey period closes.')} ikon="dokumen" />
                         </>
                     ) : (
                         <>
                             <div>
-                                <h2 style={{ fontSize: 26 }}>Hasil Tracer Study {tracer.periode ?? ''}</h2>
-                                <p className="muted">Responden: {tracer.responden ?? '–'} lulusan{tracer.angkatan ? ` angkatan ${tracer.angkatan}` : ''}.</p>
+                                <h2 style={{ fontSize: 26 }}>{t('Hasil Tracer Study', 'Tracer Study Results')} {tracer.periode ?? ''}</h2>
+                                <p className="muted">{t('Responden', 'Respondents')}: {tracer.responden ?? '–'} {t('lulusan', 'graduates')}{tracer.angkatan ? ` ${t('angkatan', 'cohort')} ${tracer.angkatan}` : ''}.</p>
                             </div>
                             <div className="grid-auto-sm">
-                                <div className="stat" style={{ background: 'var(--surface)' }}><div className="n">{tracer.masa_tunggu !== null && tracer.masa_tunggu !== undefined ? `${tracer.masa_tunggu} bln` : '–'}</div><div className="l">Rata-rata masa tunggu kerja pertama</div></div>
-                                <div className="stat" style={{ background: 'var(--surface)' }}><div className="n">{tracer.sesuai !== undefined ? `${tracer.sesuai}%` : '–'}</div><div className="l">Bekerja sesuai bidang informatika</div></div>
-                                <div className="stat" style={{ background: 'var(--surface)' }}><div className="n">{tracer.bekerja !== undefined ? `${tracer.bekerja}%` : '–'}</div><div className="l">Bekerja / wirausaha / studi lanjut</div></div>
-                                <div className="stat" style={{ background: 'var(--surface)' }}><div className="n">{tracer.kepuasan !== undefined ? `${tracer.kepuasan}/4` : '–'}</div><div className="l">Kepuasan pengguna lulusan</div></div>
+                                <div className="stat" style={{ background: 'var(--surface)' }}><div className="n">{tracer.masa_tunggu !== null && tracer.masa_tunggu !== undefined ? `${tracer.masa_tunggu} ${t('bln', 'mos')}` : '–'}</div><div className="l">{t('Rata-rata masa tunggu kerja pertama', 'Average time to first job')}</div></div>
+                                <div className="stat" style={{ background: 'var(--surface)' }}><div className="n">{tracer.sesuai !== undefined ? `${tracer.sesuai}%` : '–'}</div><div className="l">{t('Bekerja sesuai bidang informatika', 'Employed in informatics field')}</div></div>
+                                <div className="stat" style={{ background: 'var(--surface)' }}><div className="n">{tracer.bekerja !== undefined ? `${tracer.bekerja}%` : '–'}</div><div className="l">{t('Bekerja / wirausaha / studi lanjut', 'Employed / entrepreneur / further study')}</div></div>
+                                <div className="stat" style={{ background: 'var(--surface)' }}><div className="n">{tracer.kepuasan !== undefined ? `${tracer.kepuasan}/4` : '–'}</div><div className="l">{t('Kepuasan pengguna lulusan', 'Employer satisfaction')}</div></div>
                             </div>
                             <div className="grid-2">
-                                {[['bidang', 'Status lulusan saat ini'], ['instansi', 'Jenis instansi tempat bekerja']].map(([kunci, judul]) => {
+                                {[['bidang', t('Status lulusan saat ini', 'Current graduate status')], ['instansi', t('Jenis instansi tempat bekerja', 'Employer organization types')]].map(([kunci, judul]) => {
                                     const entri = Object.entries(tracer[kunci] ?? {});
                                     return (
                                         <div key={kunci} className="card">
@@ -63,24 +65,24 @@ export default function Alumni({
                                                         </li>
                                                     ))}
                                                 </ul>
-                                            ) : <Kosong judul="Belum ada data" ikon="dokumen" kecil />}
+                                            ) : <Kosong judul={t('Belum ada data', 'No data yet')} ikon="dokumen" kecil />}
                                         </div>
                                     );
                                 })}
                             </div>
-                            {tracer.laporan && <a href={`/storage/${tracer.laporan}`} style={{ fontWeight: 700 }}>Unduh laporan tracer study lengkap (PDF)</a>}
+                            {tracer.laporan && <a href={`/storage/${tracer.laporan}`} style={{ fontWeight: 700 }}>{t('Unduh laporan tracer study lengkap (PDF)', 'Download full tracer study report (PDF)')}</a>}
                         </>
                     )}
                 </section>
 
                 <section>
-                    <h2 style={{ fontSize: 26, marginBottom: 18 }}>Kegiatan Alumni</h2>
+                    <h2 style={{ fontSize: 26, marginBottom: 18 }}>{t('Kegiatan Alumni', 'Alumni Events')}</h2>
                     <div className="grid-4">
                         {kegiatanUrut.length > 0 ? kegiatanUrut.map((k, i) => (
                             <div key={i} className="card card-media">
                                 {k.foto ? (
                                     <img src={`/storage/${k.foto}`} alt="" loading="lazy" style={{ width: '100%', height: 140, objectFit: 'cover' }} />
-                                ) : <span className="ph" style={{ minHeight: 140 }}>[Foto kegiatan]</span>}
+                                ) : <span className="ph" style={{ minHeight: 140 }}>[{t('Foto kegiatan', 'Event photo')}]</span>}
                                 <div className="body">
                                     <span className="eyebrow" style={{ fontSize: 12 }}>{k.jenis}</span>
                                     <strong style={{ color: 'var(--ink)' }}>{k.judul}</strong>
@@ -88,12 +90,12 @@ export default function Alumni({
                                     <span className="muted" style={{ fontSize: 13 }}>{gabung([tanggalPanjang(k.tanggal), k.lokasi])}</span>
                                 </div>
                             </div>
-                        )) : <Kosong judul="Belum ada kegiatan alumni" ikon="kalender" />}
+                        )) : <Kosong judul={t('Belum ada kegiatan alumni', 'No alumni events yet')} ikon="kalender" />}
                     </div>
                 </section>
 
                 <section>
-                    <h2 style={{ fontSize: 26, marginBottom: 18 }}>Cerita Alumni</h2>
+                    <h2 style={{ fontSize: 26, marginBottom: 18 }}>{t('Cerita Alumni', 'Alumni Stories')}</h2>
                     <div className="grid-3">
                         {cerita.length > 0 ? cerita.map((c, i) => (
                             <figure key={i} className="card" style={{ margin: 0 }}>
@@ -102,18 +104,18 @@ export default function Alumni({
                                     <span className="avatar">{inisial(c.mahasiswa?.nama)}</span>
                                     <span className="stack" style={{ gap: 0 }}>
                                         <strong style={{ color: 'var(--ink)' }}>
-                                            {c.mahasiswa?.nama}{c.mahasiswa?.angkatan ? `, angkatan ${c.mahasiswa.angkatan}` : ''}
+                                            {c.mahasiswa?.nama}{c.mahasiswa?.angkatan ? `, ${t('angkatan', 'cohort')} ${c.mahasiswa.angkatan}` : ''}
                                         </strong>
-                                        <span className="muted" style={{ fontSize: 14 }}>{gabung([c.jabatan, c.instansi], ' di ')}</span>
+                                        <span className="muted" style={{ fontSize: 14 }}>{gabung([c.jabatan, c.instansi], t(' di ', ' at '))}</span>
                                     </span>
                                 </figcaption>
                             </figure>
-                        )) : <Kosong judul="Belum ada cerita alumni" ikon="orang" />}
+                        )) : <Kosong judul={t('Belum ada cerita alumni', 'No alumni stories yet')} ikon="orang" />}
                     </div>
                 </section>
 
                 <section>
-                    <h2 style={{ fontSize: 26, marginBottom: 18 }}>Lowongan Kerja &amp; Magang</h2>
+                    <h2 style={{ fontSize: 26, marginBottom: 18 }}>{t('Lowongan Kerja & Magang', 'Jobs & Internships')}</h2>
                     {lowonganUrut.length > 0 ? (
                         <div className="card" style={{ paddingTop: 4, paddingBottom: 4 }}>
                             <ul className="list-plain">
@@ -122,20 +124,20 @@ export default function Alumni({
                                         <span className="stack" style={{ gap: 2 }}>
                                             <strong style={{ color: 'var(--ink)' }}>{l.posisi}</strong>
                                             <span className="muted" style={{ fontSize: 14 }}>
-                                                {gabung([l.perusahaan, l.lokasi, `Tutup ${tanggalPanjang(l.tutup)}`])}
+                                                {gabung([l.perusahaan, l.lokasi, `${t('Tutup', 'Closes')} ${tanggalPanjang(l.tutup)}`])}
                                             </span>
                                         </span>
                                         <span className="row">
                                             <span className="badge badge-outline">{l.jenis}</span>
                                             <a href={l.tautan} target="_blank" rel="noopener" style={{ fontWeight: 700, fontSize: 14 }}>
-                                                Lamar<span className="sr-only"> {l.posisi} (tab baru)</span>
+                                                {t('Lamar', 'Apply')}<span className="sr-only"> {l.posisi} {t('(tab baru)', '(new tab)')}</span>
                                             </a>
                                         </span>
                                     </li>
                                 ))}
                             </ul>
                         </div>
-                    ) : <Kosong judul="Belum ada lowongan" ikon="inbox" />}
+                    ) : <Kosong judul={t('Belum ada lowongan', 'No job openings yet')} ikon="inbox" />}
                 </section>
             </div>
         </LayoutPublik>

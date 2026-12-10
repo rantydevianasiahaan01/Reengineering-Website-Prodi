@@ -146,7 +146,7 @@ function KalenderKegiatan({ acara, kategoriFilter, isEn, t }) {
     );
 }
 
-export default function KegiatanIndex({ agenda = [], kegiatan = [], foto = [], kategoriPilihan = [], urlEkspor = '/kegiatan/ekspor' }) {
+export default function KegiatanIndex({ agenda = [], kegiatan = [], foto = [], kategoriPilihan = [], urlEkspor = '/kegiatan/ekspor', urlSertifikat = '/kegiatan/sertifikat' }) {
     const { isEn, t } = useI18n();
     const [kategoriFilter, setKategoriFilter] = useState('semua');
     const [tampilan, setTampilan] = useState('daftar');
@@ -175,6 +175,9 @@ export default function KegiatanIndex({ agenda = [], kegiatan = [], foto = [], k
                     <div className="breadcrumb"><Link href="/">{t('Beranda', 'Home')}</Link> / {t('Kegiatan', 'Events')}</div>
                     <h1>{t('Kegiatan & Agenda Prodi', 'Program Events & Agenda')}</h1>
                     <p className="lead">{t('Seminar, kuliah tamu, workshop, kompetisi, pengabdian, dan kegiatan akademik lainnya.', 'Seminars, guest lectures, workshops, competitions, community service, and other academic events.')}</p>
+                    <div className="row" style={{ marginTop: 20 }}>
+                        <Link className="btn btn-ghost-light" href={urlSertifikat}>{t('Unduh E-Sertifikat', 'Download E-Certificate')}</Link>
+                    </div>
                 </div>
             </section>
             <div className="container stack" style={{ gap: 36, paddingTop: 32, paddingBottom: 56 }}>

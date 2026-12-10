@@ -7,7 +7,7 @@ import DialogSukses from '../../../Components/DialogSukses';
 import LayoutPublik from '../../../Layouts/LayoutPublik';
 import { gabung, jam, potong, tanggalPanjang, teksStatus } from '../../../lib/format';
 
-export default function KegiatanDetail({ kegiatan, fotoKegiatan = [], urlDaftar, urlSemua = '/kegiatan' }) {
+export default function KegiatanDetail({ kegiatan, fotoKegiatan = [], urlDaftar, urlSemua = '/kegiatan', urlSertifikat = '/kegiatan/sertifikat' }) {
     const { flash, errors: pageErrors } = usePage().props;
     const daftar = flash?.pendaftaran;
     // Figma: "Overlay / Dialog · ✓ Pendaftaran berhasil". Kode pendaftaran juga tetap ditampilkan di kartu Pendaftaran.
@@ -39,6 +39,7 @@ export default function KegiatanDetail({ kegiatan, fotoKegiatan = [], urlDaftar,
                     <p className="lead">{gabung([tanggalPanjang(kegiatan.mulai), kegiatan.lokasi_tautan, kegiatan.kuota ? `${kegiatan.kuota} peserta` : null])}</p>
                     <div className="row" style={{ marginTop: 20 }}>
                         {kegiatan.bisa_daftar && !daftar && <a className="btn btn-gold" href="#daftar">Daftar kegiatan</a>}
+                        {kegiatan.e_sertifikat && <Link className="btn btn-ghost-light" href={urlSertifikat}>Unduh E-Sertifikat</Link>}
                         <Link className="btn btn-ghost-light" href={urlSemua}>Semua kegiatan</Link>
                     </div>
                 </div>

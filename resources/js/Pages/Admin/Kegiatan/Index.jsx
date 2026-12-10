@@ -393,9 +393,9 @@ export default function KegiatanAdmin({
                                                     className="link"
                                                     type="button"
                                                     style={{ background: 'none', border: 0, color: 'var(--link,#1d4ed8)', fontWeight: 700, cursor: 'pointer' }}
-                                                    onClick={() => router.post(p.url_ubah, { aksi: p.hadir ? 'batal_hadir' : 'hadir' }, { preserveScroll: true })}
+                                                    onClick={() => router.post(p.url_ubah, { aksi: p.hadir ? 'tidak_hadir' : 'hadir' }, { preserveScroll: true })}
                                                 >
-                                                    {p.hadir ? 'Batal hadir' : 'Tandai hadir'}
+                                                    {p.hadir ? 'Tandai tidak hadir' : 'Tandai hadir'}
                                                 </button>
                                             )}
                                         </td>
