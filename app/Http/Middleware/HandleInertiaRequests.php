@@ -53,6 +53,7 @@ class HandleInertiaRequests extends Middleware
                 'login_oidc' => \App\Services\Oidc\OidcClient::dariConfig()->terkonfigurasi() ? route('login.oidc') : null,
                 'dashboard' => route('admin.dashboard'),
                 'kurikulum' => route('public.kurikulum'),
+                'dokumen_mutu' => route('public.dokumen_mutu'),
                 'kalender' => route('public.kalender'),
                 'layanan' => route('public.layanan'),
                 'berita' => route('public.berita'),

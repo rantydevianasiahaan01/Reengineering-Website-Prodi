@@ -14,7 +14,6 @@ $REVIEWER = 'reviewer';   // PB-20: menelaah & menerbitkan kegiatan
 
 // Modul "Lainnya" yang layarnya belum dibuat -> halaman "segera hadir"
 $segera = [
-    'dokumen-mutu' => ['label' => 'Dokumen Mutu',        'roles' => [$SUPER, $ADMIN]],
     'pengaturan'   => ['label' => 'Pengaturan Situs',    'roles' => [$SUPER]],
 ];
 
@@ -87,6 +86,9 @@ return [
         'admin.kurikulum.hapus'   => [$SUPER, $ADMIN],
         'admin.kurikulum.mk.simpan' => [$SUPER, $ADMIN],
         'admin.kurikulum.mk.hapus'  => [$SUPER, $ADMIN],
+        'admin.dokumen_mutu'        => [$SUPER, $ADMIN],
+        'admin.dokumen_mutu.simpan' => [$SUPER, $ADMIN],
+        'admin.dokumen_mutu.hapus'  => [$SUPER, $ADMIN],
         'admin.sinkronisasi'          => [$SUPER, $ADMIN],   // PB-31
         'admin.sinkronisasi.jalankan' => [$SUPER, $ADMIN],
         'admin.unggah'         => [$SUPER, $ADMIN],   // PB-32
@@ -113,6 +115,7 @@ return [
             ['Alumni & Tracer', 'admin.alumni', []],
             ['Berita & Pengumuman', 'admin.berita', []],   // PB-30
             ['Kurikulum & RPS', 'admin.kurikulum', []],    // PB-30
+            ['Dokumen Mutu', 'admin.dokumen_mutu', []],    // UC-01
             ['SINTA & Scopus', 'admin.sinkronisasi', []],  // PB-31
             ['Unggah Banyak File', 'admin.unggah', []],     // PB-32
         ],

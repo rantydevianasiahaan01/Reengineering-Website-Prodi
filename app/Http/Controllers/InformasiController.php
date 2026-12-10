@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Admin\DokumenMutuController;
 use App\Http\Controllers\Admin\KontenController;
+use App\Support\Berkas;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 /**
@@ -66,7 +69,7 @@ class InformasiController extends Controller
         return [
             'berita' => $berita->values(),
             'pengumuman' => $pengumuman->values(),
-            'urls' => ['berita' => route('public.berita'), 'pengumuman' => route('public.pengumuman')],
+            'urls' => ['berita' => route('public.berita'), 'pengumuman' => route('public.pengumuman'), 'dokumenMutu' => route('public.dokumen_mutu')],
         ] + $this->statistikProdi();
     }
 
@@ -193,6 +196,57 @@ class InformasiController extends Controller
                 'sk_url' => $this->urlPublik($sk?->path_penyimpanan),
             ] : null,
             'semester' => $semester,
+        ]);
+    }
+
+    /** UC-01 · Halaman publik Dokumen Mutu / SPMI (hanya status 'terbit' dan is_publik = true). */
+    public function dokumenMutu(\Illuminate\Http\Request $request)
+    {
+        $kategori = array_key_exists($request->query('kategori'), DokumenMutuController::KATEGORI)
+            ? $request->query('kategori')
+            : null;
+        $q = trim((string) $request->query('q', ''));
+
+        $dokumen = DB::table('v_dokumen_mutu_publik')
+            ->when($kategori, fn ($query) => $query->where('kategori', $kategori))
+            ->when($q !== '', fn ($query) => $query->where(function ($sub) use ($q) {
+                $like = '%' . mb_strtolower($q) . '%';
+                $sub->whereRaw('lower(judul) LIKE ?', [$like])
+                    ->orWhereRaw('lower(nomor_dokumen) LIKE ?', [$like]);
+            }))
+            ->orderByDesc('tanggal_berlaku')
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn ($d) => [
+                'id' => $d->id,
+                'nomor_dokumen' => $d->nomor_dokumen,
+                'judul' => $d->judul,
+                'kategori' => $d->kategori,
+                'kategori_label' => DokumenMutuController::KATEGORI[$d->kategori] ?? $d->kategori,
+                'versi' => $d->versi,
+                'tanggal_berlaku' => $d->tanggal_berlaku,
+                'ukuran_byte' => (int) $d->ukuran_byte,
+                'url_unduh' => route('public.dokumen_mutu_unduh', $d->id),
+            ]);
+
+        return Inertia::render('Publik/DokumenMutu', [
+            'dokumen' => $dokumen->values(),
+            'kategori' => DokumenMutuController::KATEGORI,
+            'filter' => ['kategori' => $kategori, 'q' => $q],
+            'urlDasar' => route('public.dokumen_mutu'),
+        ]);
+    }
+
+    /** Unduh berkas PDF dokumen mutu publik (404 bila draf/arsip/internal). */
+    public function dokumenMutuUnduh(int $id)
+    {
+        $d = DB::table('v_dokumen_mutu_publik')->where('id', $id)->first() ?? abort(404);
+        $disk = Berkas::disk('dokumen', $d->file_path);
+        abort_unless(Storage::disk($disk)->exists($d->file_path), 404);
+
+        $namaUnduh = Str::slug($d->nomor_dokumen . '-' . $d->judul) ?: 'dokumen-mutu';
+        return Storage::disk($disk)->download($d->file_path, Str::limit($namaUnduh, 80, '') . '.pdf', [
+            'Content-Type' => 'application/pdf',
         ]);
     }
 }

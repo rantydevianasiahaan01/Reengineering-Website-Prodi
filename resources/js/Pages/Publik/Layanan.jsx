@@ -111,7 +111,10 @@ export default function Layanan() {
                 </section>
 
                 <section id="unduhan">
-                    <h2 style={{ fontSize: 26, marginBottom: 18 }}>Unduhan Formulir</h2>
+                    <div className="row-between section-head">
+                        <h2 style={{ fontSize: 26, margin: 0 }}>Unduhan Formulir</h2>
+                        <Link href={url.dokumen_mutu ?? '/dokumen-mutu'} style={{ fontWeight: 700 }}>Dokumen Mutu (SPMI) →</Link>
+                    </div>
                     <div className="table-wrap">
                         <table className="data" style={{ minWidth: 560 }}>
                             <thead><tr><th scope="col">Dokumen</th><th scope="col">Format</th><th scope="col">Diperbarui</th><th scope="col">Unduh</th></tr></thead>

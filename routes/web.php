@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\BerkasController;
 use App\Http\Controllers\Admin\BukuController;
+use App\Http\Controllers\Admin\DokumenMutuController;
 use App\Http\Controllers\Admin\DosenController;
 use App\Http\Controllers\Admin\GaleriController;
 use App\Http\Controllers\Admin\HalamanController;
@@ -53,6 +54,8 @@ Route::get('/alumni/tracer', [PublikController::class, 'tracer'])->name('public.
 Route::post('/alumni/tracer', [PublikController::class, 'kirimTracer'])->middleware('throttle:10,1')->name('public.tracer.kirim');
 // PB-30 · berita, pengumuman, kurikulum (publik, tanpa login; data dari panel admin)
 Route::get('/kurikulum', [InformasiController::class, 'kurikulum'])->name('public.kurikulum');
+Route::get('/dokumen-mutu', [InformasiController::class, 'dokumenMutu'])->name('public.dokumen_mutu');
+Route::get('/dokumen-mutu/{id}/unduh', [InformasiController::class, 'dokumenMutuUnduh'])->whereNumber('id')->name('public.dokumen_mutu_unduh');
 Route::get('/berita', [InformasiController::class, 'berita'])->name('public.berita');
 Route::get('/berita/{slug}', [InformasiController::class, 'beritaLihat'])->where('slug', '[a-z0-9-]+')->name('public.berita_lihat');
 Route::get('/pengumuman', [InformasiController::class, 'pengumuman'])->name('public.pengumuman');
@@ -174,6 +177,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     Route::delete('/kurikulum/{id}', [KurikulumController::class, 'hapus'])->whereNumber('id')->name('kurikulum.hapus');
     Route::post('/kurikulum/mk', [KurikulumController::class, 'simpanMk'])->name('kurikulum.mk.simpan');
     Route::delete('/kurikulum/{kurikulum}/mk/{mk}', [KurikulumController::class, 'hapusMk'])->whereNumber(['kurikulum', 'mk'])->name('kurikulum.mk.hapus');
+    // UC-01 · dokumen mutu / SPMI (super_admin, admin)
+    Route::get('/dokumen-mutu', [DokumenMutuController::class, 'index'])->name('dokumen_mutu');
+    Route::post('/dokumen-mutu', [DokumenMutuController::class, 'simpan'])->name('dokumen_mutu.simpan');
+    Route::delete('/dokumen-mutu/{id}', [DokumenMutuController::class, 'hapus'])->whereNumber('id')->name('dokumen_mutu.hapus');
     // PB-31 · pembaruan data SINTA & Scopus
     Route::get('/sinkronisasi', [SinkronisasiController::class, 'index'])->name('sinkronisasi');
     Route::post('/sinkronisasi', [SinkronisasiController::class, 'jalankan'])->middleware('throttle:10,1')->name('sinkronisasi.jalankan');

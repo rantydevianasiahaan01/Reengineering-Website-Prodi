@@ -429,7 +429,7 @@ export default function Beranda({
                         <div className="bd-mutu-actions">
                             <Link className="bd-btn bd-btn-outline" href={`${urls.profil ?? '/profil'}#akreditasi`}>{t('Sertifikat Akreditasi', 'Accreditation Certificate')}</Link>
                             <Link className="bd-btn bd-btn-outline" href={urls.alumni ?? '/alumni'}>{t('Tracer Study', 'Tracer Study')}</Link>
-                            <a className="bd-btn bd-btn-outline" href="#">{t('Dokumen SPMI', 'QA Documents')}</a>
+                            <Link className="bd-btn bd-btn-outline" href={urls.dokumenMutu ?? '/dokumen-mutu'}>{t('Dokumen SPMI', 'QA Documents')}</Link>
                         </div>
                     </div>
                 </div>
