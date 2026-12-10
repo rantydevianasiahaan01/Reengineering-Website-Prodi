@@ -212,17 +212,16 @@ export default function Beranda({
                                             </>
                                         )}
                                     </div>
+                                    <div className="bd-carousel-bar bd-carousel-under-foto">
+                                        <div className="bd-dots">
+                                            {SLIDES.map((_, idx) => (
+                                                <button key={idx} type="button" aria-label={`Ke slide ${idx + 1}`} aria-current={idx === aktif ? 'true' : undefined} onClick={() => geser(idx)} />
+                                            ))}
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         ))}
-                    </div>
-
-                    <div className="bd-carousel-bar">
-                        <div className="bd-dots">
-                            {SLIDES.map((_, n) => (
-                                <button key={n} type="button" aria-label={`Ke slide ${n + 1}`} aria-current={n === aktif ? 'true' : undefined} onClick={() => geser(n)} />
-                            ))}
-                        </div>
                     </div>
 
                     <nav className="bd-quick" aria-label={t('Akses cepat', 'Quick access')}>
