@@ -6,7 +6,9 @@ import Sidebar from '../Components/Sidebar';
 import { useI18n } from '../lib/i18n';
 
 export default function LayoutAdmin({ judul, subjudul, aksi, children }) {
-    const { locale = 'id' } = usePage().props;
+    const { url, props } = usePage();
+    const { locale = 'id' } = props;
+    const jalur = (url ?? '').split(/[?#]/)[0];
     const { t } = useI18n();
     const [menuBuka, setMenuBuka] = useState(false);
     useEffect(() => {
@@ -23,7 +25,7 @@ export default function LayoutAdmin({ judul, subjudul, aksi, children }) {
             <a className="skip-link" href="#konten">{t('Lewati ke konten', 'Skip to content')}</a>
             <div className="admin">
                 <Sidebar buka={menuBuka} tutup={() => setMenuBuka(false)} />
-                <main className="admin-main" id="konten">
+                <main key={jalur} className="admin-main" id="konten">
                     <Pesan />
                     <div className="admin-top">
                         <div className="title">
