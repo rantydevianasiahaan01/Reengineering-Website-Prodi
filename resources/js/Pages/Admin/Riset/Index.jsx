@@ -1,5 +1,5 @@
 // PB-17/18/19 · Riset, Publikasi & Pengabdian (padanan admin/riset.blade.php).
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import Badge from '../../../Components/Badge';
 import Field from '../../../Components/Field';
@@ -187,7 +187,17 @@ export default function RisetAdmin({
     kelompokKeahlian = [], daftarDosen = [], modeDosen = false, dosenSaya = null,
     jenisConfig = {}, tabAwal = 'penelitian', tahunSekarang = new Date().getFullYear(), url = {},
 }) {
+    const { errors } = usePage().props;
     const [cariPerJenis, setCariPerJenis] = useState({ penelitian: '', publikasi: '', pkm: '', hki: '' });
+    const [sinkronProses, setSinkronProses] = useState(false);
+
+    function sinkronPublikasi() {
+        setSinkronProses(true);
+        router.post(url.sinkronisasi, { sumber: 'semua', kembali: 'riset' }, {
+            preserveScroll: true,
+            onFinish: () => setSinkronProses(false),
+        });
+    }
 
     const daftarJenis = useMemo(() => Object.entries(jenisConfig), [jenisConfig]);
 
@@ -239,6 +249,11 @@ export default function RisetAdmin({
                                 <span className="sr-only">Cari</span>
                                 <input className="input" type="search" placeholder="Cari judul atau dosen" value={cariPerJenis[jenis] ?? ''} onChange={(e) => setCariPerJenis({ ...cariPerJenis, [jenis]: e.target.value })} />
                             </label>
+                            {jenis === 'publikasi' && !modeDosen && url.sinkronisasi && (
+                                <button className="btn btn-outline btn-sm" type="button" disabled={sinkronProses} onClick={sinkronPublikasi}>
+                                    {sinkronProses ? 'Menyinkronkan…' : 'Sinkronkan'}
+                                </button>
+                            )}
                         </div>
                         <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
                             <table className="data" id={`rst-${jenis}`} style={{ minWidth: 980 }}>
@@ -358,7 +373,13 @@ export default function RisetAdmin({
         <LayoutAdmin
             judul={modeDosen ? 'Pengajuan Riset Saya' : 'Riset, Publikasi & Pengabdian'}
             subjudul={modeDosen ? 'Ajukan penelitian, publikasi, PkM, dan HKI. Data tampil publik setelah diverifikasi Admin Prodi.' : 'Dosen mengajukan data sendiri; admin memverifikasi sebelum tampil'}
+            aksi={!modeDosen && url.ekspor_akreditasi ? (
+                <a className="btn btn-outline" href={url.ekspor_akreditasi}>Ekspor rekap akreditasi</a>
+            ) : null}
         >
+            {(errors.sinkron || errors.sinkron_0) && (
+                <p className="alert alert-error" role="alert">{errors.sinkron ?? errors.sinkron_0}</p>
+            )}
             {modeDosen && !dosenSaya && (
                 <p className="alert alert-error">Akun Anda belum ditautkan ke data dosen, sehingga belum bisa mengajukan. Hubungi Admin Prodi.</p>
             )}

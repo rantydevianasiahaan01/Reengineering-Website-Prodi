@@ -88,4 +88,66 @@ class SinkronAkademik
 
         return ['cocok' => $cocok, 'tidak_ditemukan' => $tidak];
     }
+
+    /**
+     * Sinkronisasi data dosen dari API CIS (Users Service) ke tabel dosen.
+     *
+     * @return array{ditambah:int, diperbarui:int, dilewati:int}
+     */
+    public function sinkronDosenDariCis(int $userId): array
+    {
+        $klien = UsersServiceClient::dariConfig();
+        $barisCis = $klien->getDosen((int) config('services.users_service.limit_dosen', 1000));
+
+        return DB::transaction(function () use ($barisCis, $userId) {
+            $hasil = ['ditambah' => 0, 'diperbarui' => 0, 'dilewati' => 0];
+
+            foreach ($barisCis as $u) {
+                if (!is_array($u) || (($u['alias'] ?? 'Dosen') !== 'Dosen')) {
+                    continue;
+                }
+                $email = strtolower(trim((string) ($u['email'] ?? '')));
+                $nama = trim((string) ($u['name'] ?? ''));
+                $nidn = preg_replace('/\D+/', '', (string) ($u['nidn'] ?? ''));
+                if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $nama === '') {
+                    $hasil['dilewati']++;
+                    continue;
+                }
+
+                $ada = DB::table('dosen')
+                    ->whereRaw('lower(email) = ?', [$email])
+                    ->when($nidn !== '' && strlen($nidn) === 10, fn ($q) => $q->orWhere('nidn', $nidn))
+                    ->first();
+
+                if ($ada) {
+                    DB::table('dosen')->where('id', $ada->id)->update([
+                        'nama' => mb_substr($nama, 0, 150),
+                        'email' => $email,
+                        'updated_at' => now(),
+                    ]);
+                    $hasil['diperbarui']++;
+                } elseif (strlen($nidn) === 10) {
+                    DB::table('dosen')->insert([
+                        'nidn' => $nidn,
+                        'nama' => mb_substr($nama, 0, 150),
+                        'email' => $email,
+                        'status_kepegawaian' => 'tetap',
+                        'aktif' => true,
+                        'tampil_publik' => true,
+                        'dibuat_oleh' => $userId,
+                    ]);
+                    $hasil['ditambah']++;
+                } else {
+                    $hasil['dilewati']++;
+                }
+            }
+
+            ActivityLog::record($userId, 'sinkron_cis', 'dosen', null, sprintf(
+                'Sinkron dosen CIS: %d ditambah, %d diperbarui, %d dilewati.',
+                $hasil['ditambah'], $hasil['diperbarui'], $hasil['dilewati']
+            ));
+
+            return $hasil;
+        });
+    }
 }

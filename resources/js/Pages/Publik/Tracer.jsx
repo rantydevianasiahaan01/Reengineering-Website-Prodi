@@ -1,5 +1,5 @@
 // PB-24 · Kuesioner Tracer Study Alumni (padanan public/tracer.blade.php).
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { gayaHeroFoto } from '../../Components/PageHero';
 import Kosong from '../../Components/Kosong';
 import { useEffect, useState } from 'react';
@@ -14,12 +14,12 @@ export default function Tracer({
     kesesuaian = {},
     gaji = {},
     tahunSekarang = new Date().getFullYear(),
+    urlCek = '/alumni/tracer/cek',
     urlKirim = '/alumni/tracer',
     urlAlumni = '/alumni',
 }) {
     const { flash, errors: pageErrors } = usePage().props;
     const tracerOk = Boolean(flash?.tracer_ok);
-    // Figma: "Overlay / Dialog · ✓ Tracer study terkirim" — muncul sekali setelah jawaban tersimpan.
     const [dialog, setDialog] = useState(false);
     useEffect(() => { if (tracerOk) setDialog(true); }, [tracerOk]);
     const semuaError = Object.values(pageErrors ?? {});
@@ -34,7 +34,33 @@ export default function Tracer({
         rentang_gaji: '',
         jawaban: {},
         setuju: false,
+        perbarui: false,
     });
+
+    useEffect(() => {
+        const s = flash?.tracer_sudah_isi;
+        if (!s) return;
+        form.setData((prev) => ({
+            ...prev,
+            nim: s.nim ?? prev.nim,
+            tahun_lulus: s.tahun_lulus ?? prev.tahun_lulus,
+            status_kerja: s.status_kerja ?? '',
+            masa_tunggu_bulan: s.masa_tunggu_bulan ?? '',
+            kesesuaian_bidang: s.kesesuaian_bidang ?? '',
+            rentang_gaji: s.rentang_gaji ?? '',
+            jawaban: s.jawaban ?? {},
+            setuju: true,
+            perbarui: true,
+        }));
+    }, [flash?.tracer_sudah_isi]);
+
+    function cekIdentitas() {
+        router.post(urlCek, {
+            periode_id: form.data.periode_id,
+            nim: form.data.nim,
+            tahun_lulus: form.data.tahun_lulus,
+        }, { preserveScroll: true });
+    }
 
     function kirim(e) {
         e.preventDefault();
@@ -75,6 +101,12 @@ export default function Tracer({
                 ) : (
                     <>
                         {periode.pesan_undangan && <p style={{ fontSize: 17 }}>{periode.pesan_undangan}</p>}
+                        {flash?.ok && <div className="alert alert-ok" role="status" style={{ marginBottom: 16 }}>{flash.ok}</div>}
+                        {form.data.perbarui && (
+                            <div className="alert alert-info" role="status" style={{ marginBottom: 16 }}>
+                                Anda sudah mengisi tracer study untuk periode ini. Anda dapat memperbarui jawaban di bawah ini.
+                            </div>
+                        )}
                         {semuaError.length > 0 && (
                             <div className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>
                                 {semuaError.map((err, i) => <div key={i}>{err}</div>)}
@@ -90,6 +122,9 @@ export default function Tracer({
                                     <label className="field">Tahun lulus *
                                         <input className="input" type="number" name="tahun_lulus" value={form.data.tahun_lulus} onChange={(e) => form.setData('tahun_lulus', e.target.value)} min={2000} max={tahunSekarang} required />
                                     </label>
+                                </div>
+                                <div style={{ marginTop: 12 }}>
+                                    <button className="btn btn-outline" type="button" onClick={cekIdentitas}>Cek Identitas / Muat Jawaban</button>
                                 </div>
                             </fieldset>
                             <fieldset className="group">
@@ -157,7 +192,7 @@ export default function Tracer({
                                 <input type="checkbox" name="setuju" checked={form.data.setuju} onChange={(e) => form.setData('setuju', e.target.checked)} required />
                                 {' '}Saya setuju jawaban ini dipakai prodi untuk evaluasi &amp; akreditasi (data pribadi tidak dipublikasikan). *
                             </label>
-                            <div><button className="btn btn-solid" type="submit" disabled={form.processing}>{form.processing ? 'Mengirim…' : 'Kirim jawaban'}</button></div>
+                            <div><button className="btn btn-solid" type="submit" disabled={form.processing}>{form.processing ? 'Mengirim…' : (form.data.perbarui ? 'Perbarui jawaban' : 'Kirim jawaban')}</button></div>
                         </form>
                     </>
                 )}

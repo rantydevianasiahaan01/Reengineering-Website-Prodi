@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { gayaHeroFoto } from '../../Components/PageHero';
 import Kosong from '../../Components/Kosong';
 import LayoutPublik from '../../Layouts/LayoutPublik';
-import { gabung } from '../../lib/format';
+import { gabung, rupiah } from '../../lib/format';
 import { useI18n } from '../../lib/i18n';
 
 const INDEKS = {
@@ -51,6 +51,7 @@ export default function Riset({ filter = {}, penelitian = [], publikasi = [], pk
                         <div className="stat stat-dark"><div className="n">{stat.scopus || '–'}</div><div className="l">{t('Terindeks Scopus', 'Scopus Indexed')}</div></div>
                         <div className="stat stat-dark"><div className="n">{stat.pkm || '–'}</div><div className="l">{t('Pengabdian (PkM)', 'Community Service')}</div></div>
                         <div className="stat stat-dark"><div className="n">{stat.hki || '–'}</div><div className="l">{t('HKI', 'IP Rights')}</div></div>
+                        <div className="stat stat-dark"><div className="n" style={{ fontSize: 22 }}>{stat.dana_hibah ? rupiah(stat.dana_hibah) : 'Rp 0'}</div><div className="l">{t('Dana Hibah', 'Research Grants')}</div></div>
                     </div>
                 </div>
             </section>
@@ -101,6 +102,7 @@ export default function Riset({ filter = {}, penelitian = [], publikasi = [], pk
                                         <td>
                                             <strong style={{ color: 'var(--ink)' }}>{p.judul}</strong>
                                             {p.tautan && <> · <a href={p.tautan} target="_blank" rel="noopener">{t('Tautan', 'Link')}<span className="sr-only"> {t('(tab baru)', '(new tab)')}</span></a></>}
+                                            {p.abstrak && <p className="muted" style={{ fontSize: 13, margin: '4px 0 0' }}>{p.abstrak}</p>}
                                         </td>
                                         <td><Link href={`/dosen/${p.dosen_id}`}>{p.nama_dosen}</Link></td>
                                         <td>{SKEMA[p.skema] ?? p.skema}</td>

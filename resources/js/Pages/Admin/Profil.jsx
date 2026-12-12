@@ -1,5 +1,6 @@
 // PB-09 & PB-11 · Editor Profil & Visi Misi prodi (padanan admin/profil.blade.php).
 import { router, useForm } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
 import Field from '../../Components/Field';
 import Kosong from '../../Components/Kosong';
 import LayoutAdmin from '../../Layouts/LayoutAdmin';
@@ -53,7 +54,30 @@ export default function ProfilAdmin({
         sertifikat: null,
     });
 
+    const [resetKey, setResetKey] = useState(0);
     const { data, setData, errors, processing } = form;
+
+    function batal() {
+        form.reset();
+        form.clearErrors();
+        setResetKey((k) => k + 1);
+    }
+
+    const tanggalPengingat = useMemo(() => {
+        if (data.akreditasi.pengingat_aktif !== '1') return null;
+        const src = data.akreditasi.berlaku_sampai || akreditasi?.berlaku_sampai;
+        if (!src || !/^\d{4}-\d{2}-\d{2}$/.test(String(src))) {
+            return akreditasi?.tanggal_pengingat ?? null;
+        }
+        const [y, m, d] = String(src).split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        const targetMonth = dt.getUTCMonth() - 6;
+        const t = new Date(Date.UTC(dt.getUTCFullYear(), targetMonth, 1));
+        const maxDay = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+        t.setUTCDate(Math.min(dt.getUTCDate(), maxDay));
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${pad(t.getUTCDate())}-${pad(t.getUTCMonth() + 1)}-${t.getUTCFullYear()}`;
+    }, [data.akreditasi.pengingat_aktif, data.akreditasi.berlaku_sampai, akreditasi]);
 
     function kirim(aksi) {
         form.transform((d) => {
@@ -113,6 +137,7 @@ export default function ProfilAdmin({
             subjudul={subjudul}
             aksi={
                 <>
+                    <button className="btn btn-outline" type="button" disabled={processing} onClick={batal}>Batal</button>
                     <button className="btn btn-outline" type="button" disabled={processing} onClick={() => kirim('draf')}>Simpan draf</button>
                     <button className="btn" type="button" disabled={processing} onClick={() => kirim('terbit')}>Terbitkan</button>
                 </>
@@ -137,8 +162,15 @@ export default function ProfilAdmin({
                                 <input className="input" type="text" placeholder="Nomor SK" value={data.sk_visi_nomor} onChange={(e) => setData('sk_visi_nomor', e.target.value)} />
                             </Field>
                             <Field label="Dokumen SK (PDF, maks. 5 MB)" error={errors.sk_visi}>
-                                {vmts?.sk_nama && <span className="muted" style={{ fontSize: 12 }}>Tersimpan: {vmts.sk_nama}</span>}
-                                <InputBerkas jenis="dokumen" onPilih={(f) => setData('sk_visi', f)} />
+                                {vmts?.sk_nama && (
+                                    <span className="muted" style={{ fontSize: 12 }}>
+                                        Tersimpan: {vmts.sk_nama}
+                                        {vmts?.sk_visi_url && (
+                                            <> · <a href={vmts.sk_visi_url} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700 }}>Unduh SK VMTS (PDF)</a></>
+                                        )}
+                                    </span>
+                                )}
+                                <InputBerkas key={`sk-${resetKey}`} jenis="dokumen" onPilih={(f) => setData('sk_visi', f)} />
                             </Field>
                         </div>
                     </section>
@@ -299,7 +331,7 @@ export default function ProfilAdmin({
                         </div>
                         <Field label="Sertifikat (PDF, maks. 5 MB)" error={errors.sertifikat}>
                             {akreditasi?.sertifikat_nama && <span className="muted" style={{ fontSize: 12 }}>Tersimpan: {akreditasi.sertifikat_nama}</span>}
-                            <InputBerkas jenis="dokumen" onPilih={(f) => setData('sertifikat', f)} />
+                            <InputBerkas key={`sert-${resetKey}`} jenis="dokumen" onPilih={(f) => setData('sertifikat', f)} />
                         </Field>
                         <label className="check">
                             <input
@@ -309,6 +341,11 @@ export default function ProfilAdmin({
                             />
                             {' '}Ingatkan admin 6 bulan sebelum kedaluwarsa
                         </label>
+                        {tanggalPengingat && (
+                            <p className="alert alert-ok" role="status" style={{ fontSize: 13, margin: 0 }}>
+                                Pengingat akreditasi terjadwal pada <strong>{tanggalPengingat}</strong> (6 bulan sebelum masa berlaku berakhir).
+                            </p>
+                        )}
                         <p className="muted" style={{ fontSize: 12, margin: 0 }}>Nomor SK berbeda = periode akreditasi baru; periode lama tetap tersimpan sebagai riwayat.</p>
                     </section>
 

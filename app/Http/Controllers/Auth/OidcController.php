@@ -106,6 +106,7 @@ class OidcController extends Controller
         // Cegah session fixation: ID session baru + token CSRF baru, BARU login.
         $request->session()->regenerate();
         $request->session()->regenerateToken();
+        $request->session()->put('last_activity', time());
         Auth::login($user);   // tanpa "ingat saya"
 
         $user->forceFill(['terakhir_login' => now()])->save();

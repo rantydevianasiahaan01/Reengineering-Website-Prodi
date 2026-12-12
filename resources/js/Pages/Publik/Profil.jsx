@@ -70,6 +70,13 @@ export default function Profil({ profil = null, misi = [], sasaran = [], struktu
                             <>
                                 <p className="vision">“{profil.visi}”</p>
                                 {profil.sk_visi && <span className="muted" style={{ fontSize: 13 }}>{t('Ditetapkan melalui SK', 'Established by Decree')} {profil.sk_visi}</span>}
+                                {profil.sk_visi_url && (
+                                    <div style={{ marginTop: 8 }}>
+                                        <a href={`/storage/${profil.sk_visi_url}`} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700 }}>
+                                            {t('Unduh SK VMTS (PDF)', 'Download VMTS Decree (PDF)')}
+                                        </a>
+                                    </div>
+                                )}
                             </>
                         ) : <Kosong judul={t('Visi belum diisi', 'Vision not yet set')} ikon="dokumen" kecil />}
                     </div>

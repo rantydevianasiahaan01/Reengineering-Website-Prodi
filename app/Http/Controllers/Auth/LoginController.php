@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Support\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
 
 class LoginController extends Controller
 {
@@ -43,6 +46,13 @@ class LoginController extends Controller
         $kredensial = ['email' => Str::lower($data['email']), 'password' => $data['password'], 'aktif' => true, 'auth_provider' => 'local'];
         if (!Auth::attempt($kredensial, $request->boolean('ingat'))) {
             RateLimiter::hit($key, config('prodi.login_lock_minutes') * 60);
+            $userNonaktif = User::whereRaw('lower(email) = ?', [Str::lower($data['email'])])
+                ->where('auth_provider', 'local')
+                ->where('aktif', false)
+                ->first();
+            if ($userNonaktif && Hash::check($data['password'], (string) $userNonaktif->password_hash)) {
+                return $this->gagal($request, 'Akun Anda tidak aktif. Hubungi administrator program studi.');
+            }
             return $this->gagal($request, 'Email atau kata sandi salah.');
         }
 
@@ -58,6 +68,7 @@ class LoginController extends Controller
         }
 
         $request->session()->regenerate();            // cegah session fixation
+        $request->session()->put('last_activity', time());
         $user->forceFill(['terakhir_login' => now()])->save();
         ActivityLog::record($user->id, 'login', 'users', $user->id, 'Login berhasil');
 
@@ -71,8 +82,12 @@ class LoginController extends Controller
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        $request->session()->flash('ok', 'Anda telah keluar.');
 
-        return redirect()->route('login')->with('ok', 'Anda telah keluar.');
+        if ($request->header('X-Inertia')) {
+            return Inertia::location(route('login'));
+        }
+        return redirect()->route('login');
     }
 
     private function gagal(Request $request, string $pesan)

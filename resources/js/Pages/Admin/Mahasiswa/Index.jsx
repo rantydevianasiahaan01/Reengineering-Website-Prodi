@@ -294,7 +294,16 @@ export default function MahasiswaAdmin({
         return q ? prestasi.filter((p) => `${p.nama_mahasiswa ?? ''} ${p.nama_kegiatan ?? ''}`.toLowerCase().includes(q)) : prestasi;
     }, [cariPrestasi, prestasi]);
 
+    const [siakadProses, setSiakadProses] = useState(false);
     const formImpor = useForm({ berkas: null });
+
+    function sinkronSiakad() {
+        setSiakadProses(true);
+        router.post(url.sinkron_siakad, {}, {
+            preserveScroll: true,
+            onFinish: () => setSiakadProses(false),
+        });
+    }
 
     function filterMhsSubmit(e) {
         e.preventDefault();
@@ -542,12 +551,13 @@ export default function MahasiswaAdmin({
             subjudul="Data mahasiswa, prestasi, dan tugas akhir"
             aksi={
                 <>
-                    <a className="btn btn-outline" href="#">Sinkron SIAKAD</a>
+                    <button className="btn btn-outline" type="button" disabled={siakadProses} onClick={sinkronSiakad}>{siakadProses ? 'Menyinkronkan…' : 'Sinkron SIAKAD'}</button>
                     <a className="btn btn-outline" href="#impor">Impor CSV / Excel</a>
-                    <a className="btn btn-outline" href="#">Ekspor</a>
+                    <a className="btn btn-outline" href={url.templat}>Templat CSV</a>
                 </>
             }
         >
+            {errors.siakad && <p className="alert alert-error" role="alert">{errors.siakad}</p>}
             <div className="grid-auto-sm">
                 <div className="kpi"><span className="l">Aktif</span><span className="n">{kpi.aktif}</span></div>
                 <div className="kpi"><span className="l">Cuti</span><span className="n">{kpi.cuti}</span></div>

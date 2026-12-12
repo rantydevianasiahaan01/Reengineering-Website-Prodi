@@ -62,7 +62,13 @@ class SinkronisasiController extends Controller
         $data = $request->validate([
             'dosen_id' => ['nullable', 'integer', 'exists:dosen,id'],
             'sumber' => ['required', Rule::in(['sinta', 'scopus', 'semua'])],
+            'kembali' => ['nullable', Rule::in(['riset', 'dosen', 'sinkronisasi'])],
         ]);
+        $ruteKembali = match ($data['kembali'] ?? 'sinkronisasi') {
+            'riset' => fn () => redirect()->route('admin.riset', ['tab' => 'publikasi']),
+            'dosen' => fn () => redirect()->route('admin.dosen'),
+            default => fn () => redirect()->route('admin.sinkronisasi'),
+        };
         @set_time_limit(300);
         $sumber = $data['sumber'] === 'semua' ? SinkronEksternal::SUMBER : [$data['sumber']];
         $ruang = RuangApiSinta::dariConfig()->siap();
@@ -73,7 +79,7 @@ class SinkronisasiController extends Controller
         // Hemat kuota RuangAPI (berbayar per request): "semua dosen" dibatasi jedanya.
         $massal = !($data['dosen_id'] ?? null) && $ruang && in_array('sinta', $sumber, true);
         if ($massal && ($berikut = $this->massalBerikutnya()) && $berikut->isFuture()) {
-            return redirect()->route('admin.sinkronisasi')->withErrors(['sinkron' =>
+            return $ruteKembali()->withErrors(['sinkron' =>
                 'Pembaruan semua dosen lewat RuangAPI sudah dijalankan. Bisa dijalankan lagi pada '
                 . $berikut->timezone(config('app.timezone'))->translatedFormat('d M Y H:i')
                 . '. Pembaruan per dosen tetap bisa dipakai.']);
@@ -102,7 +108,7 @@ class SinkronisasiController extends Controller
         ActivityLog::record($request->user()->id, 'sinkron', 'metrik_penulis', $data['dosen_id'] ?? null,
             "Pembaruan " . strtoupper($data['sumber']) . ": {$berhasil} berhasil, " . count($gagal) . ' gagal');
 
-        $kembali = redirect()->route('admin.sinkronisasi');
+        $kembali = $ruteKembali();
         if ($berhasil === 0 && !$gagal) {
             return $kembali->withErrors(['sinkron' => 'Tidak ada dosen dengan SINTA ID / Scopus ID yang bisa diperbarui. Isi ID di menu Data Dosen.']);
         }

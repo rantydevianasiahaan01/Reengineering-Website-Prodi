@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Akademik\GalatUsersService;
+use App\Services\Akademik\SinkronAkademik;
 use App\Support\ActivityLog;
+use App\Support\BacaTabel;
 use App\Support\Berkas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -33,7 +37,20 @@ class DosenController extends Controller
             'gelar_depan' => ['nullable', 'string', 'max:30'],
             'gelar_belakang' => ['nullable', 'string', 'max:50'],
             'jenis_kelamin' => ['nullable', Rule::in(['L', 'P'])],
-            'email' => ['required', 'email', 'max:255'],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                function (string $attr, mixed $value, \Closure $fail) use ($id): void {
+                    $sudahAda = DB::table('dosen')
+                        ->whereRaw('lower(email) = ?', [strtolower(trim((string) $value))])
+                        ->when($id, fn ($q) => $q->where('id', '<>', $id))
+                        ->exists();
+                    if ($sudahAda) {
+                        $fail('Email sudah terdaftar pada dosen lain.');
+                    }
+                },
+            ],
             'no_telepon' => ['nullable', 'regex:/^[+]?[0-9 -]{8,19}$/'],
             'nidn' => ['required', 'digits:10', Rule::unique('dosen', 'nidn')->ignore($id)],
             'nip' => ['nullable', 'digits:18'],
@@ -64,7 +81,7 @@ class DosenController extends Controller
             'nidn.digits' => 'NIDN harus 10 digit angka.',
             'nidn.unique' => 'NIDN ini sudah terdaftar untuk dosen lain.',
             'nip.digits' => 'NIP harus 18 digit angka.',
-            'email' => 'Format :attribute tidak valid.',
+            'email.email' => 'Format :attribute tidak valid.',
             'regex' => 'Format :attribute tidak valid.',
             'url' => ':attribute harus berupa tautan yang diawali http:// atau https://.',
             'foto.mimes' => 'Foto harus berformat JPG atau PNG.',
@@ -289,5 +306,184 @@ class DosenController extends Controller
         DB::table('dosen')->where('id', $dosenId)->update(['user_id' => $userId]);
 
         return " Akun login dibuat: {$email} · kata sandi sementara: {$sandi} (catat sekarang, tidak ditampilkan lagi).";
+    }
+
+    /** Unduh templat CSV impor dosen (TC-M03-07..09). */
+    public function templat()
+    {
+        $kolom = ['nidn', 'nama', 'email', 'gelar_depan', 'gelar_belakang', 'status_kepegawaian', 'jabatan_fungsional', 'kelompok_keahlian', 'bidang_keahlian', 'sinta_id', 'scopus_id'];
+        $contoh = ['0123456789', 'Contoh Nama Dosen', 'contoh.dosen@del.ac.id', 'Dr.', 'M.T.', 'tetap', 'Lektor', 'RPL', 'Rekayasa Perangkat Lunak', '6891719', ''];
+        $isi = "\xEF\xBB\xBF" . implode(';', $kolom) . "\r\n" . implode(';', $contoh) . "\r\n";
+
+        return response($isi, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="templat-impor-dosen.csv"',
+        ]);
+    }
+
+    /** Impor data dosen dari file Excel (.xlsx) atau CSV (TC-M03-07..09). */
+    public function impor(Request $request)
+    {
+        $request->validate(['berkas' => ['required', 'file', 'extensions:csv,txt,xlsx', 'max:5120']], [
+            'berkas.required' => 'Pilih file Excel (.xlsx) atau CSV terlebih dahulu.',
+            'berkas.extensions' => 'Format file harus Excel (.xlsx) atau CSV.',
+            'berkas.max' => 'Ukuran file maksimal 5 MB.',
+        ]);
+
+        $file = $request->file('berkas');
+        $ekstensi = strtolower($file->getClientOriginalExtension());
+
+        try {
+            $baris = BacaTabel::baca($file->getRealPath(), $ekstensi);
+        } catch (\RuntimeException $e) {
+            return redirect()->route('admin.dosen')->withErrors(['impor' => $e->getMessage()]);
+        }
+
+        $kurang = array_diff(['nidn', 'nama'], array_keys($baris[0] ?? []));
+        if ($kurang) {
+            return redirect()->route('admin.dosen')->withErrors([
+                'impor' => 'Format file tidak sesuai templat. Kolom wajib tidak ditemukan: ' . implode(', ', $kurang) . '.',
+            ]);
+        }
+
+        $kkMap = DB::table('kelompok_keahlian')->get(['id', 'kode'])->mapWithKeys(fn ($r) => [strtolower((string) $r->kode) => $r->id]);
+        $nidnAda = DB::table('dosen')->pluck('nidn')->flip();
+        $emailAda = DB::table('dosen')->whereNotNull('email')->pluck('email')->map(fn ($e) => strtolower($e))->flip();
+        $nidnFile = [];
+        $emailFile = [];
+        $valid = [];
+        $gagal = [];
+        $adminId = $request->user()->id;
+
+        foreach ($baris as $i => $r) {
+            $no = $i + 2;
+            $nidn = trim((string) ($r['nidn'] ?? ''));
+            $nama = trim((string) ($r['nama'] ?? ''));
+            $email = filled($r['email'] ?? null) ? strtolower(trim((string) $r['email'])) : null;
+            $statusKep = strtolower(trim((string) ($r['status_kepegawaian'] ?? ''))) ?: 'tetap';
+            $jafung = trim((string) ($r['jabatan_fungsional'] ?? ''));
+            $kkKode = strtolower(trim((string) ($r['kelompok_keahlian'] ?? '')));
+
+            $alasan = [];
+            $v = Validator::make([
+                'nidn' => $nidn,
+                'nama' => $nama,
+                'email' => $email,
+                'status_kepegawaian' => $statusKep,
+                'jabatan_fungsional' => $jafung ?: null,
+            ], [
+                'nidn' => ['required', 'digits:10'],
+                'nama' => ['required', 'string', 'max:150'],
+                'email' => ['nullable', 'email', 'max:255'],
+                'status_kepegawaian' => [Rule::in(['tetap', 'tidak_tetap', 'luar_biasa', 'tugas_belajar'])],
+                'jabatan_fungsional' => ['nullable', Rule::in(self::JAFUNG)],
+            ], [
+                'nidn.required' => 'NIDN wajib diisi.',
+                'nidn.digits' => 'NIDN harus 10 digit angka.',
+                'nama.required' => 'Nama wajib diisi.',
+                'email.email' => 'Format email tidak valid.',
+                'status_kepegawaian.in' => 'Status kepegawaian tidak valid.',
+                'jabatan_fungsional.in' => 'Jabatan fungsional tidak valid.',
+            ]);
+            $alasan = array_merge($alasan, $v->errors()->all());
+
+            if ($nidn !== '' && (isset($nidnAda[$nidn]) || isset($nidnFile[$nidn]))) {
+                $alasan[] = "NIDN {$nidn} sudah terdaftar / ganda.";
+            }
+            if ($email !== null && (isset($emailAda[$email]) || isset($emailFile[$email]))) {
+                $alasan[] = "Email {$email} sudah terdaftar / ganda.";
+            }
+
+            if ($alasan) {
+                $gagal[] = ['baris' => $no, 'nidn' => $nidn ?: '–', 'alasan' => implode(' ', $alasan)];
+                continue;
+            }
+
+            $nidnFile[$nidn] = $no;
+            if ($email !== null) {
+                $emailFile[$email] = $no;
+            }
+
+            $valid[] = [
+                'dosen' => [
+                    'nidn' => $nidn,
+                    'nama' => $nama,
+                    'email' => $email,
+                    'gelar_depan' => filled($r['gelar_depan'] ?? null) ? trim((string) $r['gelar_depan']) : null,
+                    'gelar_belakang' => filled($r['gelar_belakang'] ?? null) ? trim((string) $r['gelar_belakang']) : null,
+                    'status_kepegawaian' => $statusKep,
+                    'kelompok_keahlian_id' => $kkKode !== '' ? ($kkMap[$kkKode] ?? null) : null,
+                    'bidang_keahlian' => filled($r['bidang_keahlian'] ?? null) ? trim((string) $r['bidang_keahlian']) : null,
+                    'sinta_id' => filled($r['sinta_id'] ?? null) ? trim((string) $r['sinta_id']) : null,
+                    'scopus_id' => filled($r['scopus_id'] ?? null) ? trim((string) $r['scopus_id']) : null,
+                    'aktif' => true,
+                    'tampil_publik' => true,
+                    'dibuat_oleh' => $adminId,
+                ],
+                'jafung' => $jafung ?: null,
+            ];
+        }
+
+        DB::transaction(function () use ($valid, $gagal, $adminId) {
+            foreach ($valid as $item) {
+                $dosenId = DB::table('dosen')->insertGetId($item['dosen']);
+                if ($item['jafung']) {
+                    DB::table('riwayat_jabatan_fungsional')->insert([
+                        'dosen_id' => $dosenId,
+                        'jabatan' => $item['jafung'],
+                        'tmt' => now()->toDateString(),
+                    ]);
+                }
+            }
+            ActivityLog::record($adminId, 'impor', 'dosen', null, sprintf(
+                'Impor dosen: %d berhasil, %d galat.',
+                count($valid),
+                count($gagal)
+            ));
+        });
+
+        return redirect()->route('admin.dosen')
+            ->with('ok', 'Impor dosen selesai: ' . count($valid) . ' berhasil, ' . count($gagal) . ' galat.')
+            ->with('impor_dosen_hasil', ['berhasil' => count($valid), 'gagal' => array_slice($gagal, 0, 200)]);
+    }
+
+    /** Sinkronisasi data dosen dari layanan CIS IT Del (TC-M03-15, TC-M03-16). */
+    public function sinkronCis(Request $request)
+    {
+        try {
+            $hasil = SinkronAkademik::dariConfig()->sinkronDosenDariCis($request->user()->id);
+        } catch (GalatUsersService|\Throwable $e) {
+            return redirect()->route('admin.dosen')->withErrors([
+                'sinkron_cis' => 'Sinkronisasi data dosen dari CIS gagal. Data dosen sebelumnya tetap terjaga.',
+            ]);
+        }
+
+        return redirect()->route('admin.dosen')->with('ok', sprintf(
+            'Sinkronisasi CIS berhasil: %d dosen ditambah, %d diperbarui, %d dilewati.',
+            $hasil['ditambah'],
+            $hasil['diperbarui'],
+            $hasil['dilewati']
+        ));
+    }
+
+    /** Verifikasi pengajuan perubahan profil mandiri dosen oleh Admin Prodi (TC-M11-02, TC-M11-03). */
+    public function verifikasiPengajuan(Request $request, int $id)
+    {
+        $data = $request->validate([
+            'keputusan' => ['required', Rule::in(['disetujui', 'ditolak'])],
+            'catatan' => ['required_if:keputusan,ditolak', 'nullable', 'string', 'max:500'],
+        ], [
+            'catatan.required_if' => 'Catatan penolakan wajib diisi saat menolak pengajuan.',
+        ]);
+
+        $res = DB::selectOne(
+            "SELECT fn_verifikasi_pengajuan('perubahan_dosen', ?, ?, ?, ?) AS ok",
+            [$id, $request->user()->id, $data['keputusan'], $data['catatan'] ?? null]
+        );
+        abort_if(!$res || !$res->ok, 404);
+
+        return redirect()->route('admin.dosen')->with('ok', $data['keputusan'] === 'disetujui'
+            ? 'Pengajuan perubahan profil disetujui dan diterapkan ke profil dosen.'
+            : 'Pengajuan perubahan profil ditolak dengan catatan revisi.');
     }
 }

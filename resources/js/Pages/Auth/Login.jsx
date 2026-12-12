@@ -10,6 +10,7 @@ function jenisGagal(pesan) {
     if (!pesan) return null;
     if (pesan.startsWith('Terlalu banyak percobaan')) return 'terkunci';
     if (pesan.startsWith('Email atau kata sandi salah')) return 'salah';
+    if (pesan.startsWith('Akun Anda tidak aktif')) return 'nonaktif';
     if (pesan.startsWith('Akun ini belum memiliki akses')) return 'akses';
     return null;   // selain itu = pesan validasi kolom email (wajib diisi / format)
 }
@@ -27,6 +28,7 @@ export default function Login({ next = '', urlLoginStore }) {
     const JUDUL = {
         terkunci: t('Akun dikunci sementara.', 'Account temporarily locked.'),
         salah: t('Email atau kata sandi salah.', 'Incorrect email or password.'),
+        nonaktif: t('Akun tidak aktif.', 'Inactive account.'),
         akses: t('Akun belum punya akses panel admin.', 'Account does not have admin panel access.'),
     };
 
@@ -58,7 +60,7 @@ export default function Login({ next = '', urlLoginStore }) {
                                 <span>
                                     {gagal === 'salah' && t('Periksa kembali lalu coba lagi.', 'Please check and try again.')}
                                     {gagal === 'terkunci' && `${errors.email} ${t('Atau atur ulang kata sandi melalui helpdesk prodi.', 'Or reset your password via the program helpdesk.')}`}
-                                    {gagal === 'akses' && errors.email}
+                                    {(gagal === 'akses' || gagal === 'nonaktif') && errors.email}
                                 </span>
                             </div>
                         )}

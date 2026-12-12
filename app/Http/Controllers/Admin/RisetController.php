@@ -262,4 +262,60 @@ class RisetController extends Controller
 
         return redirect()->route('admin.riset', ['tab' => 'roadmap'])->with('ok', 'Tema roadmap dihapus.');
     }
+
+    /** Ekspor rekap riset terverifikasi (penelitian, publikasi, PkM, HKI) untuk akreditasi (TC-M05-10). */
+    public function eksporAkreditasi()
+    {
+        $baris = [];
+        $penelitian = DB::table('penelitian AS x')
+            ->join('dosen AS d', 'd.id', '=', 'x.dosen_id')
+            ->where('x.status', 'disetujui')
+            ->orderByDesc('x.tahun')
+            ->get(['x.judul', 'd.nama AS dosen', 'x.tahun', 'x.skema', 'x.jumlah_dana', 'x.sumber_dana']);
+        foreach ($penelitian as $r) {
+            $baris[] = ['Penelitian', $r->judul, $r->dosen, $r->tahun, $r->skema . ($r->sumber_dana ? ' / ' . $r->sumber_dana : ''), $r->jumlah_dana ?? 0];
+        }
+
+        $publikasi = DB::table('publikasi AS x')
+            ->join('dosen AS d', 'd.id', '=', 'x.dosen_id')
+            ->where('x.status', 'disetujui')
+            ->orderByDesc('x.tahun')
+            ->get(['x.judul', 'd.nama AS dosen', 'x.tahun', 'x.jenis', 'x.nama_media', 'x.indeksasi']);
+        foreach ($publikasi as $r) {
+            $baris[] = ['Publikasi', $r->judul, $r->dosen, $r->tahun, $r->jenis . ' - ' . $r->nama_media . ' (' . $r->indeksasi . ')', ''];
+        }
+
+        $pkm = DB::table('pkm AS x')
+            ->join('dosen AS d', 'd.id', '=', 'x.dosen_id')
+            ->where('x.status', 'disetujui')
+            ->orderByDesc('x.tahun')
+            ->get(['x.judul', 'd.nama AS dosen', 'x.tahun', 'x.mitra', 'x.jumlah_dana']);
+        foreach ($pkm as $r) {
+            $baris[] = ['PkM', $r->judul, $r->dosen, $r->tahun, $r->mitra ?? '', $r->jumlah_dana ?? 0];
+        }
+
+        $hki = DB::table('hki AS x')
+            ->join('dosen AS d', 'd.id', '=', 'x.dosen_id')
+            ->where('x.status', 'disetujui')
+            ->orderByDesc('x.tahun')
+            ->get(['x.judul', 'd.nama AS dosen', 'x.tahun', 'x.jenis', 'x.nomor_pendaftaran']);
+        foreach ($hki as $r) {
+            $baris[] = ['HKI', $r->judul, $r->dosen, $r->tahun, $r->jenis . ' / ' . $r->nomor_pendaftaran, ''];
+        }
+
+        $f = fopen('php://temp', 'r+');
+        fwrite($f, "\xEF\xBB\xBF");
+        fputcsv($f, ['Kategori', 'Judul', 'Dosen', 'Tahun', 'Keterangan', 'Dana (Rp)'], ';');
+        foreach ($baris as $b) {
+            fputcsv($f, $b, ';');
+        }
+        rewind($f);
+        $csv = stream_get_contents($f);
+        fclose($f);
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="rekap-riset-akreditasi.csv"',
+        ]);
+    }
 }

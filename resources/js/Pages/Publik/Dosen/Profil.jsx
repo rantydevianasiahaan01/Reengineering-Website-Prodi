@@ -17,28 +17,24 @@ function Daftar({ judul, data, kosong, ikon = 'dokumen', ukuran = 20, render }) 
 
 /** PB-31 · Kartu metrik SINTA & Scopus (hasil pembaruan terakhir oleh admin). */
 function Metrik({ metrik }) {
-    const { sinta, scopus } = metrik ?? {};
-    if (!sinta && !scopus) return null;
-    const kotak = (n, l) => <div className="stat" style={{ padding: '10px 12px' }}><div className="n" style={{ fontSize: 22 }}>{n ?? '–'}</div><div className="l">{l}</div></div>;
+    const sinta = metrik?.sinta ?? { skor: 0, skor_3_tahun: 0, diperbarui_pada: null };
+    const scopus = metrik?.scopus ?? { h_index: 0, dokumen: 0, sitasi: 0, diperbarui_pada: null };
+    const kotak = (n, l) => <div className="stat" style={{ padding: '10px 12px' }}><div className="n" style={{ fontSize: 22 }}>{n ?? 0}</div><div className="l">{l}</div></div>;
     return (
         <section aria-labelledby="judul-metrik" className="stack" style={{ gap: 8 }}>
             <h2 id="judul-metrik" style={{ fontSize: 16, margin: 0 }}>Metrik Riset</h2>
-            {sinta && (
-                <>
-                    <div className="grid-2" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>
-                        {kotak(angka(sinta.skor), 'Skor SINTA')}{kotak(angka(sinta.skor_3_tahun), 'SINTA 3 tahun')}
-                    </div>
-                    <span className="muted" style={{ fontSize: 12 }}>SINTA diperbarui {tanggalPanjang(sinta.diperbarui_pada)}</span>
-                </>
-            )}
-            {scopus && (
-                <>
-                    <div className="grid-3" style={{ gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8 }}>
-                        {kotak(scopus.h_index, 'h-index Scopus')}{kotak(angka(scopus.dokumen), 'Dokumen')}{kotak(angka(scopus.sitasi), 'Sitasi')}
-                    </div>
-                    <span className="muted" style={{ fontSize: 12 }}>Scopus diperbarui {tanggalPanjang(scopus.diperbarui_pada)}</span>
-                </>
-            )}
+            <div className="grid-2" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>
+                {kotak(angka(sinta.skor ?? 0), 'Skor SINTA')}{kotak(angka(sinta.skor_3_tahun ?? 0), 'SINTA 3 tahun')}
+            </div>
+            <span className="muted" style={{ fontSize: 12 }}>
+                {sinta.diperbarui_pada ? `SINTA diperbarui ${tanggalPanjang(sinta.diperbarui_pada)}` : 'SINTA belum disinkronkan'}
+            </span>
+            <div className="grid-3" style={{ gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8 }}>
+                {kotak(scopus.h_index ?? 0, 'h-index Scopus')}{kotak(angka(scopus.dokumen ?? 0), 'Dokumen')}{kotak(angka(scopus.sitasi ?? 0), 'Sitasi')}
+            </div>
+            <span className="muted" style={{ fontSize: 12 }}>
+                {scopus.diperbarui_pada ? `Scopus diperbarui ${tanggalPanjang(scopus.diperbarui_pada)}` : 'Scopus belum disinkronkan'}
+            </span>
         </section>
     );
 }

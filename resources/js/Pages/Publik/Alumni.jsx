@@ -14,6 +14,7 @@ export default function Alumni({
     tracerAktif = false,
     urlTracer = '/alumni/tracer',
     urlJaringanAlumni = '/formulir/jaringan-alumni',
+    urlSurveiPengguna = '/alumni/survei-pengguna',
 }) {
     const { t } = useI18n();
     const kegiatanUrut = [...kegiatanAlumni].sort((a, b) => String(b.tanggal ?? '').localeCompare(String(a.tanggal ?? '')));
@@ -28,6 +29,7 @@ export default function Alumni({
                     <p className="lead">{t('Jejak lulusan, kegiatan ikatan alumni, peluang karier, dan hasil tracer study.', 'Graduate tracks, alumni association events, career opportunities, and tracer study results.')}</p>
                     <div className="row" style={{ marginTop: 20 }}>
                         {tracerAktif && <Link className="btn btn-gold" href={urlTracer}>{t('Isi Tracer Study', 'Fill Tracer Study')}</Link>}
+                        <Link className="btn btn-ghost-light" href={urlSurveiPengguna}>{t('Survei Pengguna Lulusan', 'Employer Survey')}</Link>
                         <Link className="btn btn-ghost-light" href={urlJaringanAlumni}>{t('Gabung Jaringan Alumni', 'Join Alumni Network')}</Link>
                     </div>
                 </div>
@@ -49,7 +51,7 @@ export default function Alumni({
                                 <div className="stat" style={{ background: 'var(--surface)' }}><div className="n">{tracer.masa_tunggu !== null && tracer.masa_tunggu !== undefined ? `${tracer.masa_tunggu} ${t('bln', 'mos')}` : '–'}</div><div className="l">{t('Rata-rata masa tunggu kerja pertama', 'Average time to first job')}</div></div>
                                 <div className="stat" style={{ background: 'var(--surface)' }}><div className="n">{tracer.sesuai !== undefined ? `${tracer.sesuai}%` : '–'}</div><div className="l">{t('Bekerja sesuai bidang informatika', 'Employed in informatics field')}</div></div>
                                 <div className="stat" style={{ background: 'var(--surface)' }}><div className="n">{tracer.bekerja !== undefined ? `${tracer.bekerja}%` : '–'}</div><div className="l">{t('Bekerja / wirausaha / studi lanjut', 'Employed / entrepreneur / further study')}</div></div>
-                                <div className="stat" style={{ background: 'var(--surface)' }}><div className="n">{tracer.kepuasan !== undefined ? `${tracer.kepuasan}/4` : '–'}</div><div className="l">{t('Kepuasan pengguna lulusan', 'Employer satisfaction')}</div></div>
+                                <div className="stat" style={{ background: 'var(--surface)' }}><div className="n">{tracer.kepuasan !== null && tracer.kepuasan !== undefined ? `${tracer.kepuasan}/4` : '–'}</div><div className="l">{t('Kepuasan pengguna lulusan', 'Employer satisfaction')}</div></div>
                             </div>
                             <div className="grid-2">
                                 {[['bidang', t('Status lulusan saat ini', 'Current graduate status')], ['instansi', t('Jenis instansi tempat bekerja', 'Employer organization types')]].map(([kunci, judul]) => {

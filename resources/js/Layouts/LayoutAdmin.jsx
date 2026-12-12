@@ -16,8 +16,15 @@ export default function LayoutAdmin({ judul, subjudul, aksi, children }) {
     }, [locale]);
     useEffect(() => {
         const esc = (e) => e.key === 'Escape' && setMenuBuka(false);
+        const onPageShow = (e) => {
+            if (e.persisted) window.location.reload();
+        };
         document.addEventListener('keydown', esc);
-        return () => document.removeEventListener('keydown', esc);
+        window.addEventListener('pageshow', onPageShow);
+        return () => {
+            document.removeEventListener('keydown', esc);
+            window.removeEventListener('pageshow', onPageShow);
+        };
     }, []);
     return (
         <>

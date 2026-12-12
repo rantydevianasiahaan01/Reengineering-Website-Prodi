@@ -121,7 +121,7 @@ export default function Layanan() {
                         <table className="data" style={{ minWidth: 560 }}>
                             <thead><tr><th scope="col">Dokumen</th><th scope="col">Format</th><th scope="col">Diperbarui</th><th scope="col">Unduh</th></tr></thead>
                             <tbody>
-                                {UNDUHAN.map((dok) => <tr key={dok}><td>{dok}</td><td>PDF</td><td>[tanggal]</td><td><a href="#" style={{ fontWeight: 700 }}>Unduh</a></td></tr>)}
+                                {UNDUHAN.map((dok) => <tr key={dok}><td>{dok}</td><td>PDF</td><td>Terbaru</td><td><Link href={url.dokumen_mutu ?? '/dokumen-mutu'} style={{ fontWeight: 700 }}>Buka Dokumen Mutu</Link></td></tr>)}
                             </tbody>
                         </table>
                     </div>

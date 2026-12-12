@@ -150,6 +150,14 @@ export default function KegiatanIndex({ agenda = [], kegiatan = [], foto = [], k
     const { isEn, t } = useI18n();
     const [kategoriFilter, setKategoriFilter] = useState('semua');
     const [tampilan, setTampilan] = useState('daftar');
+    const [fotoAktif, setFotoAktif] = useState(null);
+
+    useEffect(() => {
+        if (!fotoAktif) return undefined;
+        const esc = (e) => { if (e.key === 'Escape') setFotoAktif(null); };
+        document.addEventListener('keydown', esc);
+        return () => document.removeEventListener('keydown', esc);
+    }, [fotoAktif]);
 
     const agendaUrut = [...agenda].sort((a, b) => String(a.mulai ?? '').localeCompare(String(b.mulai ?? '')));
     const kegiatanUrut = [...kegiatan].sort((a, b) => String(b.mulai ?? '').localeCompare(String(a.mulai ?? '')));
@@ -262,13 +270,49 @@ export default function KegiatanIndex({ agenda = [], kegiatan = [], foto = [], k
                     <div className="grid-auto-sm">
                         {foto.length > 0 ? foto.map((f, i) => (
                             <figure key={i} style={{ margin: 0 }}>
-                                <img src={`/storage/${f.file}`} alt={f.alt_text} loading="lazy" style={{ width: '100%', aspectRatio: '4/3', objectFit: 'cover', borderRadius: 8 }} />
+                                <button
+                                    type="button"
+                                    onClick={() => setFotoAktif(f)}
+                                    aria-label={t(`Perbesar foto: ${f.alt_text}`, `Enlarge photo: ${f.alt_text}`)}
+                                    style={{ display: 'block', width: '100%', padding: 0, border: 0, background: 'transparent', cursor: 'zoom-in' }}
+                                >
+                                    <img src={`/storage/${f.file}`} alt={f.alt_text} loading="lazy" style={{ width: '100%', aspectRatio: '4/3', objectFit: 'cover', borderRadius: 8 }} />
+                                </button>
                                 {f.keterangan && <figcaption className="muted" style={{ fontSize: 13, marginTop: 4 }}>{f.keterangan}</figcaption>}
                             </figure>
                         )) : <Kosong judul={t('Belum ada foto dokumentasi', 'No documentation photos yet')} ikon="inbox" kecil />}
                     </div>
                 </section>
             </div>
+            {fotoAktif && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={fotoAktif.alt_text}
+                    onClick={() => setFotoAktif(null)}
+                    style={{
+                        position: 'fixed', inset: 0, zIndex: 1000,
+                        background: 'rgba(15, 23, 42, 0.85)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24,
+                    }}
+                >
+                    <div
+                        className="card stack"
+                        onClick={(e) => e.stopPropagation()}
+                        style={{ maxWidth: 880, width: '100%', maxHeight: '90vh', overflow: 'auto', padding: 20, background: '#fff' }}
+                    >
+                        <div className="row-between">
+                            <strong style={{ color: 'var(--ink)' }}>{fotoAktif.keterangan || fotoAktif.alt_text}</strong>
+                            <button className="btn btn-outline btn-sm" type="button" onClick={() => setFotoAktif(null)}>Tutup</button>
+                        </div>
+                        <img
+                            src={`/storage/${fotoAktif.file}`}
+                            alt={fotoAktif.alt_text}
+                            style={{ width: '100%', maxHeight: '72vh', objectFit: 'contain', borderRadius: 6 }}
+                        />
+                    </div>
+                </div>
+            )}
         </LayoutPublik>
     );
 }

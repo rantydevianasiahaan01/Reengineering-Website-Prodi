@@ -1,5 +1,5 @@
 // PB-23/24/25 · Alumni, Tracer Study & Lowongan Kerja (padanan admin/alumni.blade.php).
-import { Link, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import Badge from '../../../Components/Badge';
 import Field from '../../../Components/Field';
@@ -144,35 +144,168 @@ function FormLowongan({ editLoker, jenisLoker, sumberLoker, url }) {
     );
 }
 
+function FormDataAlumni({ editAlumni, statusKerja, kesesuaianPilihan, jenisInstansiPilihan, url }) {
+    const v = (k, d = '') => editAlumni?.[k] ?? d;
+    const form = useForm({
+        id: editAlumni?.id ?? '',
+        tanggal_yudisium: v('tanggal_yudisium'),
+        judul_skripsi: v('judul_skripsi'),
+        email_pribadi: v('email_pribadi'),
+        hp: v('hp'),
+        linkedin: v('linkedin'),
+        status_kerja: v('status_kerja'),
+        instansi: v('instansi'),
+        jenis_instansi: v('jenis_instansi'),
+        jabatan: v('jabatan'),
+        kesesuaian_bidang: v('kesesuaian_bidang'),
+        masa_tunggu_bulan: v('masa_tunggu_bulan'),
+        kota: v('kota'),
+        tampil_cerita: Boolean(editAlumni?.tampil_cerita),
+        testimoni: v('testimoni'),
+        kirim_undangan: false,
+    });
+
+    function kirim(e, denganUndangan = false) {
+        e.preventDefault();
+        if (!editAlumni) return;
+        form.transform((data) => ({ ...data, kirim_undangan: denganUndangan }));
+        form.post(url.simpan_alumni, { preserveScroll: true });
+    }
+
+    return (
+        <form className="panel stack" id="form-data" onSubmit={(e) => kirim(e, false)}>
+            <div className="row-between">
+                <h2 style={{ margin: 0 }}>{editAlumni ? `Edit Alumni — ${editAlumni.nim} ${editAlumni.nama}` : 'Formulir Alumni'}</h2>
+                <span className="muted" style={{ fontSize: 13 }}>Data kontak hanya untuk internal prodi</span>
+            </div>
+            {!editAlumni ? (
+                <p className="muted" style={{ margin: 0 }}>Pilih salah satu baris alumni lalu klik <b>Edit</b> pada tabel di atas untuk memperbarui profil karier, kontak, atau mengirim undangan tracer.</p>
+            ) : (
+                <>
+                    <fieldset className="group"><legend>Data Lulusan</legend><div className="form-grid">
+                        <Field label="NIM" error={form.errors.id}><input className="input" type="text" value={editAlumni.nim} disabled /></Field>
+                        <Field label="Nama"><input className="input" type="text" value={editAlumni.nama} disabled /></Field>
+                        <Field label="Tahun lulus"><input className="input" type="number" value={editAlumni.tahun_lulus} disabled /></Field>
+                        <Field label="Tanggal yudisium" error={form.errors.tanggal_yudisium}><input className="input" type="date" value={form.data.tanggal_yudisium} onChange={(e) => form.setData('tanggal_yudisium', e.target.value)} /></Field>
+                        <Field label="IPK akhir"><input className="input" type="text" value={editAlumni.ipk_akhir ?? ''} disabled /></Field>
+                        <Field label="Judul skripsi" error={form.errors.judul_skripsi}><input className="input" type="text" value={form.data.judul_skripsi} onChange={(e) => form.setData('judul_skripsi', e.target.value)} placeholder="Judul" /></Field>
+                        <Field label="Email pribadi" error={form.errors.email_pribadi}><input className="input" type="email" value={form.data.email_pribadi} onChange={(e) => form.setData('email_pribadi', e.target.value)} placeholder="email@domain.com" /></Field>
+                        <Field label="No. HP / WhatsApp" error={form.errors.hp}><input className="input" type="tel" value={form.data.hp} onChange={(e) => form.setData('hp', e.target.value)} placeholder="08xx" /></Field>
+                        <Field label="LinkedIn" error={form.errors.linkedin}><input className="input" type="url" value={form.data.linkedin} onChange={(e) => form.setData('linkedin', e.target.value)} placeholder="https://linkedin.com/in/…" /></Field>
+                    </div></fieldset>
+                    <fieldset className="group"><legend>Karier Saat Ini</legend><div className="form-grid">
+                        <Field label="Status" error={form.errors.status_kerja}><select className="input" value={form.data.status_kerja} onChange={(e) => form.setData('status_kerja', e.target.value)}>
+                            <option value="">– Pilih –</option>
+                            {Object.entries(statusKerja).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                        </select></Field>
+                        <Field label="Nama instansi / perusahaan" error={form.errors.instansi}><input className="input" type="text" value={form.data.instansi} onChange={(e) => form.setData('instansi', e.target.value)} placeholder="Nama" /></Field>
+                        <Field label="Jenis instansi" error={form.errors.jenis_instansi}><select className="input" value={form.data.jenis_instansi} onChange={(e) => form.setData('jenis_instansi', e.target.value)}>
+                            <option value="">– Pilih –</option>
+                            {Object.entries(jenisInstansiPilihan).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                        </select></Field>
+                        <Field label="Jabatan" error={form.errors.jabatan}><input className="input" type="text" value={form.data.jabatan} onChange={(e) => form.setData('jabatan', e.target.value)} placeholder="Jabatan" /></Field>
+                        <Field label="Kesesuaian bidang" error={form.errors.kesesuaian_bidang}><select className="input" value={form.data.kesesuaian_bidang} onChange={(e) => form.setData('kesesuaian_bidang', e.target.value)}>
+                            <option value="">– Pilih –</option>
+                            {Object.entries(kesesuaianPilihan).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                        </select></Field>
+                        <Field label="Masa tunggu kerja pertama (bulan)" error={form.errors.masa_tunggu_bulan}><input className="input" type="number" min={0} max={120} value={form.data.masa_tunggu_bulan} onChange={(e) => form.setData('masa_tunggu_bulan', e.target.value)} placeholder="x" /></Field>
+                        <Field label="Kota" error={form.errors.kota}><input className="input" type="text" value={form.data.kota} onChange={(e) => form.setData('kota', e.target.value)} placeholder="Kota" /></Field>
+                        <Field label="Tampilkan di Cerita Alumni" error={form.errors.tampil_cerita}><select className="input" value={form.data.tampil_cerita ? '1' : '0'} onChange={(e) => form.setData('tampil_cerita', e.target.value === '1')}><option value="0">Tidak</option><option value="1">Ya</option></select></Field>
+                    </div></fieldset>
+                    <Field label="Catatan / testimoni alumni" error={form.errors.testimoni}><textarea className="input" rows={4} value={form.data.testimoni} onChange={(e) => form.setData('testimoni', e.target.value)} /></Field>
+                    <div className="form-actions">
+                        <Link className="btn btn-outline" href={`${url.dasar}?tab=data`}>Batal</Link>
+                        <button className="btn btn-outline" type="button" onClick={(e) => kirim(e, true)} disabled={form.processing}>Simpan &amp; Kirim Undangan Tracer</button>
+                        <button className="btn" type="submit" disabled={form.processing}>Simpan</button>
+                    </div>
+                </>
+            )}
+        </form>
+    );
+}
+
+function FormKegiatanAlumni({ editKegiatan, jenisKegiatanAlumni, url }) {
+    const kv = (k, d = '') => editKegiatan?.[k] ?? d;
+    const form = useForm({
+        id: editKegiatan?.id ?? '',
+        judul: kv('judul'),
+        jenis: kv('jenis', 'reuni'),
+        tanggal: kv('tanggal'),
+        lokasi_tautan: kv('lokasi_tautan'),
+        jumlah_peserta: kv('jumlah_peserta'),
+        deskripsi: kv('deskripsi'),
+        status: kv('status', 'terbit'),
+    });
+
+    return (
+        <form className="panel stack" id="form-keg" onSubmit={(e) => { e.preventDefault(); form.post(url.simpan_kegiatan, { preserveScroll: true }); }}>
+            <div className="row-between">
+                <h2 style={{ margin: 0 }}>{editKegiatan ? `Edit Kegiatan: ${editKegiatan.judul}` : 'Formulir Kegiatan Alumni'}</h2>
+                <span className="muted" style={{ fontSize: 13 }}>Tampil di bagian Kegiatan Alumni pada halaman publik bila status Terbit</span>
+            </div>
+            <fieldset className="group"><legend>Kegiatan</legend><div className="form-grid">
+                <Field label="Judul *" error={form.errors.judul}><input className="input" type="text" value={form.data.judul} onChange={(e) => form.setData('judul', e.target.value)} placeholder="Judul" required /></Field>
+                <Field label="Jenis *" error={form.errors.jenis}><select className="input" value={form.data.jenis} onChange={(e) => form.setData('jenis', e.target.value)}>
+                    {Object.entries(jenisKegiatanAlumni).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                </select></Field>
+                <Field label="Tanggal *" error={form.errors.tanggal}><input className="input" type="date" value={form.data.tanggal} onChange={(e) => form.setData('tanggal', e.target.value)} required /></Field>
+                <Field label="Lokasi / tautan" error={form.errors.lokasi_tautan}><input className="input" type="text" value={form.data.lokasi_tautan} onChange={(e) => form.setData('lokasi_tautan', e.target.value)} placeholder="Lokasi atau tautan" /></Field>
+                <Field label="Jumlah peserta" error={form.errors.jumlah_peserta}><input className="input" type="number" min={0} value={form.data.jumlah_peserta} onChange={(e) => form.setData('jumlah_peserta', e.target.value)} placeholder="xx" /></Field>
+                <Field label="Status *" error={form.errors.status}><select className="input" value={form.data.status} onChange={(e) => form.setData('status', e.target.value)}><option value="draf">Draf</option><option value="terbit">Terbit</option></select></Field>
+            </div></fieldset>
+            <Field label="Deskripsi kegiatan" error={form.errors.deskripsi}><textarea className="input" rows={4} value={form.data.deskripsi} onChange={(e) => form.setData('deskripsi', e.target.value)} /></Field>
+            <div className="form-actions">
+                <Link className="btn btn-outline" href={`${url.dasar}?tab=keg`}>Batal</Link>
+                <button className="btn" type="submit" disabled={form.processing}>Simpan</button>
+            </div>
+        </form>
+    );
+}
+
 export default function AlumniAdmin({
     kpi = {}, alumni = [], kegiatanAlumni = [], tracer = [], lowongan = [], tahunLulus = [],
-    periodeAktif = null, rekap = null, rekapGaji = {}, responTerbaru = [], lokerStatus = null, editLoker = null,
-    statusKerja = {}, gajiPilihan = {}, pertanyaanBawaanCount = 4, jenisLoker = {}, sumberLoker = {},
+    periodeAktif = null, rekap = null, rekapGaji = {}, responTerbaru = [], lokerStatus = null,
+    editAlumni = null, editKegiatan = null, editLoker = null,
+    statusKerja = {}, kesesuaianPilihan = {}, jenisInstansiPilihan = {}, jenisKegiatanAlumni = {},
+    gajiPilihan = {}, pertanyaanBawaanCount = 4, jenisLoker = {}, sumberLoker = {},
     tabAwal = 'data', tahunSekarang = new Date().getFullYear(), url = {},
 }) {
+    const { flash = {}, errors = {} } = usePage().props;
     const [cariAlumni, setCariAlumni] = useState('');
+    const [tahunFilter, setTahunFilter] = useState('');
+    const [statusFilter, setStatusFilter] = useState('');
+    const [tracerFilter, setTracerFilter] = useState('');
     const [cariKeg, setCariKeg] = useState('');
+    const [jenisKegFilter, setJenisKegFilter] = useState('');
     const [cariLoker, setCariLoker] = useState('');
+
+    const imporLulusForm = useForm({ berkas: null });
+    const imporTracerForm = useForm({ berkas: null });
 
     const alumniTampil = useMemo(() => {
         const q = cariAlumni.trim().toLowerCase();
-        return q ? alumni.filter((a) => `${a.nim ?? ''} ${a.nama ?? ''} ${a.instansi ?? ''}`.toLowerCase().includes(q)) : alumni;
-    }, [cariAlumni, alumni]);
+        return alumni.filter((a) => {
+            if (q && !`${a.nim ?? ''} ${a.nama ?? ''} ${a.instansi ?? ''}`.toLowerCase().includes(q)) return false;
+            if (tahunFilter && String(a.tahun_lulus) !== tahunFilter) return false;
+            if (statusFilter && a.status_kerja !== statusFilter) return false;
+            if (tracerFilter && a.status_tracer !== tracerFilter) return false;
+            return true;
+        });
+    }, [cariAlumni, tahunFilter, statusFilter, tracerFilter, alumni]);
 
     const kegTampil = useMemo(() => {
         const q = cariKeg.trim().toLowerCase();
-        return q ? kegiatanAlumni.filter((k) => String(k.judul ?? '').toLowerCase().includes(q)) : kegiatanAlumni;
-    }, [cariKeg, kegiatanAlumni]);
+        return kegiatanAlumni.filter((k) => {
+            if (q && !String(k.judul ?? '').toLowerCase().includes(q)) return false;
+            if (jenisKegFilter && k.jenis !== jenisKegFilter) return false;
+            return true;
+        });
+    }, [cariKeg, jenisKegFilter, kegiatanAlumni]);
 
     const lokerTampil = useMemo(() => {
         const q = cariLoker.trim().toLowerCase();
         return q ? lowongan.filter((l) => `${l.posisi ?? ''} ${l.perusahaan ?? ''}`.toLowerCase().includes(q)) : lowongan;
     }, [cariLoker, lowongan]);
-
-    function demoSubmit(e) {
-        e.preventDefault();
-        window.alert('Prototipe: data belum disimpan. Hubungkan formulir ini ke backend/API.');
-    }
 
     const nRekap = Math.max(1, Number(rekap?.jumlah_responden ?? 0));
 
@@ -185,9 +318,9 @@ export default function AlumniAdmin({
                     <section className="panel panel-flush">
                         <div className="table-toolbar">
                             <label className="field-grow"><span className="sr-only">Cari</span><input className="input" type="search" placeholder="Cari nama, NIM, atau perusahaan" value={cariAlumni} onChange={(e) => setCariAlumni(e.target.value)} /></label>
-                            <label><span className="sr-only">Tahun lulus</span><select className="input" style={{ width: 'auto' }}><option>Semua tahun lulus</option>{tahunLulus.map((t) => <option key={t}>{t}</option>)}</select></label>
-                            <label><span className="sr-only">Status kerja</span><select className="input" style={{ width: 'auto' }}><option>Semua</option><option>Bekerja</option><option>Wirausaha</option><option>Studi lanjut</option><option>Mencari kerja</option></select></label>
-                            <label><span className="sr-only">Tracer</span><select className="input" style={{ width: 'auto' }}><option>Semua</option><option>Sudah isi</option><option>Belum isi</option></select></label>
+                            <label><span className="sr-only">Tahun lulus</span><select className="input" style={{ width: 'auto' }} value={tahunFilter} onChange={(e) => setTahunFilter(e.target.value)}><option value="">Semua tahun lulus</option>{tahunLulus.map((t) => <option key={t} value={String(t)}>{t}</option>)}</select></label>
+                            <label><span className="sr-only">Status kerja</span><select className="input" style={{ width: 'auto' }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}><option value="">Semua</option>{Object.entries(statusKerja).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+                            <label><span className="sr-only">Tracer</span><select className="input" style={{ width: 'auto' }} value={tracerFilter} onChange={(e) => setTracerFilter(e.target.value)}><option value="">Semua</option><option value="sudah_isi">Sudah isi</option><option value="belum_isi">Belum isi</option></select></label>
                         </div>
                         <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
                             <table className="data" id="alm-data" style={{ minWidth: 980 }}>
@@ -200,7 +333,7 @@ export default function AlumniAdmin({
                                             <td>{x.instansi ?? '–'}</td><td>{x.jabatan ?? '–'}</td>
                                             <td>{x.masa_tunggu_bulan !== null && x.masa_tunggu_bulan !== undefined ? `${x.masa_tunggu_bulan} bulan` : '–'}</td>
                                             <td><Badge nilai={x.status_tracer} /></td>
-                                            <td><span className="nowrap"><a href="#form-data" style={{ fontWeight: 700 }}>Edit</a></span></td>
+                                            <td><span className="nowrap"><Link href={x.url_edit} style={{ fontWeight: 700 }}>Edit</Link></span></td>
                                         </tr>
                                     )) : <Kosong kolom={9} kecil ikon="orang" judul="Belum ada data alumni" pesan="Alumni otomatis tercatat saat status mahasiswa diubah menjadi Lulus." />}
                                 </tbody>
@@ -208,32 +341,29 @@ export default function AlumniAdmin({
                         </div>
                         <div className="table-foot"><span>{alumniTampil.length} data</span></div>
                     </section>
-                    <form className="panel stack" id="form-data" onSubmit={demoSubmit}>
-                        <div className="row-between"><h2 style={{ margin: 0 }}>Formulir Alumni</h2><span className="muted" style={{ fontSize: 13 }}>Data kontak hanya untuk internal prodi</span></div>
-                        <fieldset className="group"><legend>Data Lulusan</legend><div className="form-grid">
-                            <label className="field">NIM *<input className="input" type="text" placeholder="NIM" /></label>
-                            <label className="field">Nama *<input className="input" type="text" placeholder="Nama" /></label>
-                            <label className="field">Tahun lulus *<input className="input" type="number" placeholder="20xx" /></label>
-                            <label className="field">Tanggal yudisium<input className="input" type="date" /></label>
-                            <label className="field">IPK akhir<input className="input" type="text" placeholder="x,xx" /></label>
-                            <label className="field">Judul skripsi<input className="input" type="text" placeholder="Judul" /></label>
-                            <label className="field">Email pribadi<input className="input" type="email" placeholder="email" /></label>
-                            <label className="field">No. HP / WhatsApp<input className="input" type="tel" placeholder="08xx" /></label>
-                            <label className="field">LinkedIn<input className="input" type="url" placeholder="https://linkedin.com/in/…" /></label>
-                        </div></fieldset>
-                        <fieldset className="group"><legend>Karier Saat Ini</legend><div className="form-grid">
-                            <label className="field">Status<select className="input"><option>Bekerja</option><option>Wirausaha</option><option>Studi lanjut</option><option>Mencari kerja</option></select></label>
-                            <label className="field">Nama instansi / perusahaan<input className="input" type="text" placeholder="Nama" /></label>
-                            <label className="field">Jenis instansi<select className="input"><option>Swasta nasional</option><option>Multinasional</option><option>Pemerintah / BUMN</option><option>Startup</option><option>Pendidikan</option></select></label>
-                            <label className="field">Jabatan<input className="input" type="text" placeholder="Jabatan" /></label>
-                            <label className="field">Kesesuaian bidang<select className="input"><option>Sangat sesuai</option><option>Sesuai</option><option>Kurang sesuai</option><option>Tidak sesuai</option></select></label>
-                            <label className="field">Masa tunggu kerja pertama (bulan)<input className="input" type="number" placeholder="x" /></label>
-                            <label className="field">Kota<input className="input" type="text" placeholder="Kota" /></label>
-                            <label className="field">Tampilkan di Cerita Alumni<select className="input"><option>Tidak</option><option>Ya</option></select></label>
-                        </div></fieldset>
-                        <label className="field">Catatan / testimoni alumni<textarea className="input" rows={4} /></label>
-                        <div className="form-actions"><button className="btn btn-outline" type="reset">Batal</button><button className="btn" type="submit">Simpan</button></div>
-                    </form>
+                    <section className="panel stack" id="impor-kelulusan">
+                        <div className="row-between">
+                            <h2 style={{ margin: 0 }}>Impor CSV / Excel Kelulusan</h2>
+                            <a className="btn btn-outline" href={url.templat_kelulusan}>Unduh templat kelulusan (.csv)</a>
+                        </div>
+                        <form className="row" style={{ alignItems: 'end', gap: 12 }} onSubmit={(e) => { e.preventDefault(); imporLulusForm.post(url.impor_kelulusan, { forceFormData: true, preserveScroll: true }); }}>
+                            <Field label="Berkas kelulusan (CSV / XLSX)" error={imporLulusForm.errors.berkas || errors.berkas_lulus} style={{ flex: 1 }}>
+                                <input className="input" type="file" name="berkas_kelulusan" accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required onChange={(e) => imporLulusForm.setData('berkas', e.target.files[0] ?? null)} />
+                            </Field>
+                            <button className="btn" type="submit" disabled={imporLulusForm.processing}>Impor Kelulusan</button>
+                        </form>
+                        {flash?.impor_kelulusan_hasil && (
+                            <div className="card stack">
+                                <p style={{ margin: 0 }}><b>{flash.impor_kelulusan_hasil.berhasil}</b> baris berhasil diproses, <b>{flash.impor_kelulusan_hasil.gagal?.length ?? 0}</b> baris gagal.</p>
+                                {flash.impor_kelulusan_hasil.gagal?.length > 0 && (
+                                    <ul className="list-plain" style={{ fontSize: 13 }}>
+                                        {flash.impor_kelulusan_hasil.gagal.map((g, idx) => <li key={idx}>Baris {g.baris} ({g.nim}): {g.alasan}</li>)}
+                                    </ul>
+                                )}
+                            </div>
+                        )}
+                    </section>
+                    <FormDataAlumni key={editAlumni?.id ?? 'none'} editAlumni={editAlumni} statusKerja={statusKerja} kesesuaianPilihan={kesesuaianPilihan} jenisInstansiPilihan={jenisInstansiPilihan} url={url} />
                 </>
             ),
         },
@@ -245,7 +375,7 @@ export default function AlumniAdmin({
                     <section className="panel panel-flush">
                         <div className="table-toolbar">
                             <label className="field-grow"><span className="sr-only">Cari</span><input className="input" type="search" placeholder="Cari judul kegiatan" value={cariKeg} onChange={(e) => setCariKeg(e.target.value)} /></label>
-                            <label><span className="sr-only">Jenis</span><select className="input" style={{ width: 'auto' }}><option>Semua jenis</option><option>Reuni</option><option>Alumni mengajar</option><option>Mentoring karier</option><option>Webinar</option><option>Donasi / beasiswa</option></select></label>
+                            <label><span className="sr-only">Jenis</span><select className="input" style={{ width: 'auto' }} value={jenisKegFilter} onChange={(e) => setJenisKegFilter(e.target.value)}><option value="">Semua jenis</option>{Object.entries(jenisKegiatanAlumni).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
                         </div>
                         <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
                             <table className="data" id="alm-keg" style={{ minWidth: 980 }}>
@@ -255,7 +385,7 @@ export default function AlumniAdmin({
                                         <tr key={x.id}>
                                             <td>{x.judul}</td><td>{teksStatus(x.jenis)}</td><td>{tanggal(x.tanggal)}</td><td>{x.lokasi_tautan ?? '–'}</td>
                                             <td>{x.alumni_terlibat} alumni</td><td>{x.jumlah_peserta ?? '–'}</td><td>{x.foto} foto</td>
-                                            <td><Badge nilai={x.status} /></td><td><span className="nowrap"><a href="#form-keg" style={{ fontWeight: 700 }}>Edit</a></span></td>
+                                            <td><Badge nilai={x.status} /></td><td><span className="nowrap"><Link href={x.url_edit} style={{ fontWeight: 700 }}>Edit</Link>{' · '}<TombolHapus href={x.url_hapus} konfirmasi={`Hapus kegiatan "${x.judul}"?`} /></span></td>
                                         </tr>
                                     )) : <Kosong kolom={9} kecil ikon="kalender" judul="Belum ada kegiatan alumni" pesan="Reuni, alumni mengajar, dan kegiatan lain akan muncul di sini." />}
                                 </tbody>
@@ -263,20 +393,7 @@ export default function AlumniAdmin({
                         </div>
                         <div className="table-foot"><span>{kegTampil.length} data</span></div>
                     </section>
-                    <form className="panel stack" id="form-keg" onSubmit={demoSubmit}>
-                        <div className="row-between"><h2 style={{ margin: 0 }}>Formulir Kegiatan Alumni</h2><span className="muted" style={{ fontSize: 13 }}>Tampil di bagian Kegiatan Alumni pada halaman publik</span></div>
-                        <fieldset className="group"><legend>Kegiatan</legend><div className="form-grid">
-                            <label className="field">Judul *<input className="input" type="text" placeholder="Judul" /></label>
-                            <label className="field">Jenis *<select className="input"><option>Reuni</option><option>Alumni mengajar</option><option>Mentoring karier</option><option>Webinar</option><option>Donasi / beasiswa</option><option>Lainnya</option></select></label>
-                            <label className="field">Tanggal *<input className="input" type="date" /></label>
-                            <label className="field">Lokasi / tautan<input className="input" type="text" placeholder="Lokasi" /></label>
-                            <label className="field">Alumni terlibat<input className="input" type="text" placeholder="Cari & pilih alumni" /></label>
-                            <label className="field">Jumlah peserta<input className="input" type="number" placeholder="xx" /></label>
-                            <label className="field">Foto dokumentasi<input className="input" type="file" accept="image/*" /></label>
-                        </div></fieldset>
-                        <label className="field">Deskripsi kegiatan<textarea className="input" rows={4} /></label>
-                        <div className="form-actions"><button className="btn btn-outline" type="reset">Batal</button><button className="btn" type="submit">Simpan</button></div>
-                    </form>
+                    <FormKegiatanAlumni key={editKegiatan?.id ?? 'baru'} editKegiatan={editKegiatan} jenisKegiatanAlumni={jenisKegiatanAlumni} url={url} />
                 </>
             ),
         },
@@ -360,6 +477,16 @@ export default function AlumniAdmin({
                         </section>
                     )}
 
+                    <section className="panel stack" id="impor-tracer">
+                        <h2 style={{ margin: 0 }}>Impor Hasil Tracer (Excel / CSV)</h2>
+                        <form className="row" style={{ alignItems: 'end', gap: 12 }} onSubmit={(e) => { e.preventDefault(); imporTracerForm.post(url.impor_tracer, { forceFormData: true, preserveScroll: true }); }}>
+                            <Field label="Berkas hasil tracer BPK (Excel .xlsx / CSV)" error={imporTracerForm.errors.berkas || errors.impor_tracer} style={{ flex: 1 }}>
+                                <input className="input" type="file" name="berkas_tracer" accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required onChange={(e) => imporTracerForm.setData('berkas', e.target.files[0] ?? null)} />
+                            </Field>
+                            <button className="btn" type="submit" disabled={imporTracerForm.processing}>Impor Hasil Tracer</button>
+                        </form>
+                    </section>
+
                     <FormTracer key={periodeAktif?.id ?? 'baru'} periodeAktif={periodeAktif} pertanyaanBawaanCount={pertanyaanBawaanCount} tahunSekarang={tahunSekarang} url={url} />
                 </>
             ),
@@ -413,11 +540,12 @@ export default function AlumniAdmin({
             subjudul="Data lulusan otomatis berpindah dari Data Mahasiswa saat status “Lulus”"
             aksi={
                 <>
-                    <a className="btn btn-outline" href="#">Kirim undangan tracer</a>
-                    <a className="btn btn-outline" href="#">Ekspor laporan</a>
+                    <button className="btn btn-outline" type="button" onClick={() => router.post(url.kirim_undangan, {}, { preserveScroll: true })}>Kirim undangan tracer</button>
+                    {tracer[0]?.url_ekspor && <a className="btn btn-outline" href={rekap?.url_ekspor ?? tracer[0].url_ekspor}>Ekspor laporan</a>}
                 </>
             }
         >
+            {errors?.undangan && <div className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{errors.undangan}</div>}
             <div className="grid-auto-sm">
                 <div className="kpi"><span className="l">Alumni terdata</span><span className="n">{angka(kpi.alumni)}</span></div>
                 <div className="kpi"><span className="l">Respons tracer</span><span className="n">{angka(kpi.respons)}</span></div>

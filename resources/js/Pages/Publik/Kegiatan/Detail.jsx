@@ -134,8 +134,7 @@ export default function KegiatanDetail({ kegiatan, fotoKegiatan = [], urlDaftar,
             </div>
             <DialogSukses buka={dialog} judul="Pendaftaran berhasil" teksSelesai="Lihat kode" onTutup={() => setDialog(false)}
                 onSelesai={() => { setDialog(false); document.getElementById('daftar')?.scrollIntoView({ behavior: 'smooth' }); }}>
-                {/* Teks Figma menyebut email konfirmasi; backend belum mengirim email, jadi tampilkan kode saja. */}
-                Terima kasih{daftar?.nama ? `, ${daftar.nama}` : ''}. Kode pendaftaran Anda: <b>{daftar?.kode}</b>. Simpan kode ini untuk konfirmasi kehadiran.
+                Terima kasih{daftar?.nama ? `, ${daftar.nama}` : ''}. Kode pendaftaran Anda: <b>{daftar?.kode}</b> telah dikirimkan ke email {daftar?.email ?? 'Anda'}. Simpan kode ini untuk konfirmasi kehadiran.
             </DialogSukses>
         </LayoutPublik>
     );

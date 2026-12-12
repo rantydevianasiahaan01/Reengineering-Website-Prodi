@@ -65,11 +65,29 @@ class InformasiController extends Controller
             ->map(fn ($b) => $this->kartuBerita($b));
         $pengumuman = DB::table('v_pengumuman_publik')->orderByDesc('penting')->orderByDesc('diterbitkan_pada')->orderByDesc('id')->limit(5)->get()
             ->map(fn ($p) => $this->barisPengumuman($p));
+        $profil = DB::selectOne('SELECT visi FROM v_vmts_aktif');
+        $dosen = collect(DB::select('SELECT v.id, d.nama, d.gelar_depan, d.gelar_belakang, v.jabatan_fungsional, d.bidang_keahlian FROM v_dosen_publik v JOIN dosen d ON d.id = v.id ORDER BY v.id LIMIT 4'));
+        $penelitianTerbaru = DB::selectOne('SELECT id, judul, tahun AS mulai FROM v_penelitian_publik ORDER BY tahun DESC, id DESC LIMIT 1');
+        $publikasiTerbaru = DB::selectOne('SELECT id, judul, jenis, indeksasi AS indeks, tahun FROM v_publikasi_publik ORDER BY tahun DESC, id DESC LIMIT 1');
+        $pkmTerbaru = DB::selectOne('SELECT id, judul, tahun AS tanggal FROM v_pkm_publik ORDER BY tahun DESC, id DESC LIMIT 1');
+        $kegiatan = collect(DB::select(
+            "SELECT id, judul, kategori, mulai, selesai, mode, lokasi_tautan
+               FROM v_kegiatan_publik
+              WHERE tampil_beranda = true
+              ORDER BY mulai ASC
+              LIMIT 4"
+        ));
 
         return [
+            'profil' => $profil,
+            'dosen' => $dosen->values(),
+            'penelitianTerbaru' => $penelitianTerbaru,
+            'publikasiTerbaru' => $publikasiTerbaru,
+            'pkmTerbaru' => $pkmTerbaru,
+            'kegiatan' => $kegiatan->values(),
             'berita' => $berita->values(),
             'pengumuman' => $pengumuman->values(),
-            'urls' => ['berita' => route('public.berita'), 'pengumuman' => route('public.pengumuman'), 'dokumenMutu' => route('public.dokumen_mutu')],
+            'urls' => ['berita' => route('public.berita'), 'pengumuman' => route('public.pengumuman'), 'dokumenMutu' => route('public.dokumen_mutu'), 'kegiatan' => route('public.kegiatan')],
         ] + $this->statistikProdi();
     }
 

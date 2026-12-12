@@ -1,12 +1,13 @@
 // PB-08 · Dosen mengedit profilnya sendiri (padanan admin/profil-saya.blade.php).
 import { useForm } from '@inertiajs/react';
+import Badge from '../../Components/Badge';
 import Field from '../../Components/Field';
 import Kosong from '../../Components/Kosong';
 import LayoutAdmin from '../../Layouts/LayoutAdmin';
 import InputBerkas from '../../Components/InputBerkas';
 import KelolaBuku from '../../Components/KelolaBuku';
 
-export default function ProfilSaya({ dosen = null, urlSimpan, buku = [], urlBuku }) {
+export default function ProfilSaya({ dosen = null, pengajuanTerakhir = null, urlSimpan, buku = [], urlBuku }) {
     const form = useForm({
         gelar_depan: dosen?.gelar_depan ?? '',
         gelar_belakang: dosen?.gelar_belakang ?? '',
@@ -32,11 +33,27 @@ export default function ProfilSaya({ dosen = null, urlSimpan, buku = [], urlBuku
     return (
         <LayoutAdmin
             judul="Profil Saya"
-            subjudul="Perubahan langsung tampil di halaman profil publik Anda."
+            subjudul="Perubahan dikirim untuk verifikasi Admin Prodi sebelum tampil di situs publik."
             aksi={dosen && dosen.aktif && dosen.tampil_publik ? (
                 <a className="btn btn-outline" href={dosen.url_publik} target="_blank" rel="noopener">Lihat profil publik ↗<span className="sr-only"> (membuka tab baru)</span></a>
             ) : null}
         >
+            {pengajuanTerakhir && (
+                <section
+                    id="status-pengajuan-profil"
+                    className={`alert ${pengajuanTerakhir.status === 'ditolak' ? 'alert-error' : pengajuanTerakhir.status === 'disetujui' ? 'alert-ok' : 'alert-warn'}`}
+                    role="status"
+                >
+                    <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+                        <strong>Status pengajuan terakhir:</strong>
+                        <Badge nilai={pengajuanTerakhir.status} />
+                        {pengajuanTerakhir.status === 'menunggu' && <span>Menunggu Verifikasi Admin Prodi. Data publik tetap memakai versi sebelumnya.</span>}
+                        {pengajuanTerakhir.status === 'ditolak' && pengajuanTerakhir.catatan_penolakan && (
+                            <span>Catatan revisi: {pengajuanTerakhir.catatan_penolakan}</span>
+                        )}
+                    </div>
+                </section>
+            )}
             {!dosen ? (
                 <section className="panel">
                     <Kosong
@@ -67,8 +84,8 @@ export default function ProfilSaya({ dosen = null, urlSimpan, buku = [], urlBuku
                             <Field label="No. telepon" error={form.errors.no_telepon}>
                                 <input className="input" type="tel" value={form.data.no_telepon} onChange={isi('no_telepon')} placeholder="08xx" />
                             </Field>
-                            <Field label="Bidang keahlian (pisahkan koma)" error={form.errors.bidang_keahlian} lebar="span 2">
-                                <input className="input" type="text" value={form.data.bidang_keahlian} onChange={isi('bidang_keahlian')} maxLength={255} />
+                            <Field label="Bidang keahlian * (pisahkan koma)" error={form.errors.bidang_keahlian} lebar="span 2">
+                                <input className="input" type="text" value={form.data.bidang_keahlian} onChange={isi('bidang_keahlian')} maxLength={255} required />
                             </Field>
                         </div>
                     </fieldset>
@@ -103,7 +120,7 @@ export default function ProfilSaya({ dosen = null, urlSimpan, buku = [], urlBuku
                         </label>
                     </fieldset>
                     <div className="form-actions">
-                        <button className="btn" type="submit" disabled={form.processing}>{form.processing ? 'Menyimpan…' : 'Simpan Profil'}</button>
+                        <button className="btn" type="submit" disabled={form.processing}>{form.processing ? 'Mengirim…' : 'Simpan Perubahan'}</button>
                     </div>
                 </form>
             )}

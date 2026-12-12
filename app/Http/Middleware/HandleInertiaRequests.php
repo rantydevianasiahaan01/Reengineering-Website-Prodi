@@ -20,6 +20,27 @@ class HandleInertiaRequests extends Middleware
 
     public function share(Request $request): array
     {
+        $sharedUrls = fn () => [
+            'beranda' => route('public.index'),
+            'pmb' => route('public.pmb'),
+            'login' => route('login'),
+            'logout' => route('logout'),
+            // OIDC · tombol "Masuk sebagai Dosen" hanya tampil bila login SDI sudah dikonfigurasi (.env)
+            'login_oidc' => \App\Services\Oidc\OidcClient::dariConfig()->terkonfigurasi() ? route('login.oidc') : null,
+            'dashboard' => route('admin.dashboard'),
+            'kurikulum' => route('public.kurikulum'),
+            'dokumen_mutu' => route('public.dokumen_mutu'),
+            'kalender' => route('public.kalender'),
+            'layanan' => route('public.layanan'),
+            'berita' => route('public.berita'),
+            'helpdesk' => route('public.formulir_isi', 'helpdesk'),
+            'saran' => route('public.formulir_isi', 'saran-pengaduan'),
+            'logo' => asset('assets/img/logo-del.png'),
+            'pmb_aktif' => $request->routeIs('public.pmb'),
+            'bahasa_id' => route('public.bahasa', 'id'),
+            'bahasa_en' => route('public.bahasa', 'en'),
+        ];
+
         return array_merge(parent::share($request), [
             'locale' => fn () => app()->getLocale(),
             'site' => fn () => config('prodi.site'),
@@ -34,8 +55,11 @@ class HandleInertiaRequests extends Middleware
             'flash' => fn () => [
                 'ok' => $request->session()->get('ok'),
                 'impor_hasil' => $request->session()->get('impor_hasil'),
+                'impor_dosen_hasil' => $request->session()->get('impor_dosen_hasil'),
+                'impor_kelulusan_hasil' => $request->session()->get('impor_kelulusan_hasil'),
                 'pendaftaran' => $request->session()->get('pendaftaran'),
                 'tracer_ok' => $request->session()->get('tracer_ok'),
+                'tracer_sudah_isi' => $request->session()->get('tracer_sudah_isi'),
                 'oidc_galat' => $request->session()->get('oidc_galat'),   // OIDC · pesan gagal login SDI
             ],
             // Menu dihitung di server (hak akses per peran tetap dari config/prodi.php)
@@ -44,26 +68,9 @@ class HandleInertiaRequests extends Middleware
                 'admin' => $request->user() ? Menu::admin($request->user()) : [],
             ],
             // Alamat yang dipakai komponen bersama (pengganti route() di Blade)
-            'url' => fn () => [
-                'beranda' => route('public.index'),
-                'pmb' => route('public.pmb'),
-                'login' => route('login'),
-                'logout' => route('logout'),
-                // OIDC · tombol "Masuk sebagai Dosen" hanya tampil bila login SDI sudah dikonfigurasi (.env)
-                'login_oidc' => \App\Services\Oidc\OidcClient::dariConfig()->terkonfigurasi() ? route('login.oidc') : null,
-                'dashboard' => route('admin.dashboard'),
-                'kurikulum' => route('public.kurikulum'),
-                'dokumen_mutu' => route('public.dokumen_mutu'),
-                'kalender' => route('public.kalender'),
-                'layanan' => route('public.layanan'),
-                'berita' => route('public.berita'),
-                'helpdesk' => route('public.formulir_isi', 'helpdesk'),
-                'saran' => route('public.formulir_isi', 'saran-pengaduan'),
-                'logo' => asset('assets/img/logo-del.png'),
-                'pmb_aktif' => $request->routeIs('public.pmb'),
-                'bahasa_id' => route('public.bahasa', 'id'),
-                'bahasa_en' => route('public.bahasa', 'en'),
-            ],
+            'url' => $sharedUrls,
+            // Cadangan aman bila halaman admin mengirimkan prop 'url' sendiri (mis. /admin/dosen)
+            'appUrl' => $sharedUrls,
             'badge' => fn () => Label::BADGE,
         ]);
     }

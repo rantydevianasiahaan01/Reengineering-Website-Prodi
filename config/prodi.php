@@ -40,11 +40,17 @@ return [
         'admin.dosen'     => [$SUPER, $ADMIN, $DOSEN],
         'admin.dosen.simpan' => [$SUPER, $ADMIN],   // tambah/ubah dosen: hanya admin
         'admin.dosen.hapus'  => [$SUPER, $ADMIN],   // hapus dosen: hanya admin
+        'admin.dosen.templat' => [$SUPER, $ADMIN],
+        'admin.dosen.impor' => [$SUPER, $ADMIN],
+        'admin.dosen.sinkron_cis' => [$SUPER, $ADMIN],
+        'admin.dosen.pengajuan.verifikasi' => [$SUPER, $ADMIN],
         'admin.mahasiswa' => [$SUPER, $ADMIN],
         'admin.mahasiswa.simpan' => [$SUPER, $ADMIN],   // PB-12
         'admin.mahasiswa.hapus'  => [$SUPER, $ADMIN],
         'admin.mahasiswa.templat' => [$SUPER, $ADMIN],   // PB-13
         'admin.mahasiswa.impor'   => [$SUPER, $ADMIN],
+        'admin.mahasiswa.sinkron_siakad' => [$SUPER, $ADMIN],
+        'admin.mahasiswa_bimbingan' => [$DOSEN],
         'admin.prestasi.simpan'     => [$SUPER, $ADMIN],   // PB-14
         'admin.prestasi.verifikasi' => [$SUPER, $ADMIN],
         'admin.prestasi.hapus'      => [$SUPER, $ADMIN],
@@ -59,6 +65,7 @@ return [
         'admin.riset.verifikasi' => [$SUPER, $ADMIN],           // PB-18
         'admin.riset.roadmap.simpan' => [$SUPER, $ADMIN],       // PB-19
         'admin.riset.roadmap.hapus'  => [$SUPER, $ADMIN],
+        'admin.riset.ekspor_akreditasi' => [$SUPER, $ADMIN],
         'admin.kegiatan'  => [$SUPER, $ADMIN, $EDITOR, $REVIEWER],
         'admin.kegiatan.simpan' => [$SUPER, $ADMIN, $EDITOR],             // PB-20 (editor: hanya Draf, dicek di controller)
         'admin.kegiatan.status' => [$SUPER, $ADMIN, $EDITOR, $REVIEWER],  // langkah mana yang boleh -> dicek per peran di controller
@@ -71,9 +78,16 @@ return [
         'admin.galeri.foto.ubah'    => [$SUPER, $ADMIN, $EDITOR],
         'admin.galeri.foto.hapus'   => [$SUPER, $ADMIN, $EDITOR],
         'admin.alumni'    => [$SUPER, $ADMIN],
+        'admin.alumni.simpan' => [$SUPER, $ADMIN],
+        'admin.alumni.templat_kelulusan' => [$SUPER, $ADMIN],
+        'admin.alumni.impor_kelulusan' => [$SUPER, $ADMIN],
+        'admin.alumni.kegiatan.simpan' => [$SUPER, $ADMIN],
+        'admin.alumni.kegiatan.hapus' => [$SUPER, $ADMIN],
         'admin.tracer.simpan' => [$SUPER, $ADMIN],   // PB-24
         'admin.tracer.hapus'  => [$SUPER, $ADMIN],
         'admin.tracer.ekspor' => [$SUPER, $ADMIN],
+        'admin.tracer.undangan' => [$SUPER, $ADMIN],
+        'admin.tracer.impor' => [$SUPER, $ADMIN],
         'admin.lowongan.simpan' => [$SUPER, $ADMIN],   // PB-25
         'admin.lowongan.hapus'  => [$SUPER, $ADMIN],
         'admin.berita'            => [$SUPER, $ADMIN, $EDITOR],   // PB-30
@@ -110,6 +124,7 @@ return [
             ['Profil & Visi Misi', 'admin.profil', []],
             ['Data Dosen', 'admin.dosen', []],
             ['Data Mahasiswa', 'admin.mahasiswa', []],
+            ['Mahasiswa Bimbingan', 'admin.mahasiswa_bimbingan', []],
             ['Riset & Publikasi', 'admin.riset', []],
             ['Kegiatan', 'admin.kegiatan', []],
             ['Alumni & Tracer', 'admin.alumni', []],

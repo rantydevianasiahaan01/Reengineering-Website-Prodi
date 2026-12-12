@@ -101,6 +101,7 @@ export default function Beranda({
     penelitianTerbaru = null,
     publikasiTerbaru = null,
     pkmTerbaru = null,
+    kegiatan = [],
     berita = [],
     pengumuman = [],
     kepakaran = { total_dosen: 0, per_kk: [] },
@@ -341,7 +342,7 @@ export default function Beranda({
             <section className="bd-section">
                 <div className="container">
                     <div className="bd-head">
-                        <div><h2>{t('Dosen & Kepakaran', 'Lecturers & Expertise')}</h2><p>{t('Profil terhubung ke SINTA, Google Scholar, dan ORCID.', 'Profiles linked to SINTA, Google Scholar, and ORCID.')}</p></div>
+                        <div><h2>{t('Dosen Unggulan & Kepakaran', 'Featured Lecturers & Expertise')}</h2><p>{t('Profil terhubung ke SINTA, Google Scholar, dan ORCID.', 'Profiles linked to SINTA, Google Scholar, and ORCID.')}</p></div>
                         <Link className="bd-link" href={urls.dosen ?? '/dosen'}>{t('Semua dosen →', 'All lecturers →')}</Link>
                     </div>
                     <div className="grid-4">
@@ -358,6 +359,28 @@ export default function Beranda({
                     </div>
                 </div>
             </section>
+
+            {/* AGENDA KEGIATAN BERANDA */}
+            {kegiatan.length > 0 && (
+                <section className="bd-section bd-pt0" id="agenda-beranda">
+                    <div className="container">
+                        <div className="bd-head">
+                            <div><h2>{t('Agenda Kegiatan', 'Upcoming Events')}</h2><p>{t('Seminar, workshop, dan kegiatan akademik pilihan program studi.', 'Featured seminars, workshops, and academic events.')}</p></div>
+                            <Link className="bd-link" href={urls.kegiatan ?? '/kegiatan'}>{t('Semua kegiatan →', 'All events →')}</Link>
+                        </div>
+                        <div className="grid-4">
+                            {kegiatan.map((k) => (
+                                <Link key={k.id} className="bd-card bd-panel" href={`/kegiatan/${k.id}`}>
+                                    <span className="bd-code bd-code-muted">{k.kategori}</span>
+                                    <strong style={{ color: 'var(--ink)', fontSize: 16 }}>{k.judul}</strong>
+                                    <span className="muted" style={{ fontSize: 13 }}>{tanggalPanjang(k.mulai)}{k.lokasi_tautan ? ` · ${k.lokasi_tautan}` : ''}</span>
+                                    <span className="more">{t('Lihat detail →', 'View details →')}</span>
+                                </Link>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            )}
 
             {/* PENELITIAN & KERJA SAMA */}
             <section className="bd-section bd-pt0">

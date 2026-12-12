@@ -82,6 +82,16 @@ function FormKegiatan({ editKeg, hak, daftarDosen, kategoriPilihan, sasaranPilih
     const sasaranAwal = editKeg?.sasaran ? String(editKeg.sasaran).replace(/[{}]/g, '').split(',').filter(Boolean) : [];
     const kv = (k, d = '') => editKeg?.[k] ?? d;
 
+    const [lokasiHibrida, tautanHibrida] = useMemo(() => {
+        if (editKeg?.mode === 'hibrida' && editKeg?.lokasi_tautan?.includes(' | ')) {
+            const [l, t] = editKeg.lokasi_tautan.split(' | ', 2);
+            return [l ?? '', t ?? ''];
+        }
+        return ['', ''];
+    }, [editKeg]);
+    const [lokasiBagian, setLokasiBagian] = useState(lokasiHibrida);
+    const [tautanBagian, setTautanBagian] = useState(tautanHibrida);
+
     const form = useForm({
         id: editKeg?.id ?? '',
         judul: kv('judul'),
@@ -108,6 +118,22 @@ function FormKegiatan({ editKeg, hak, daftarDosen, kategoriPilihan, sasaranPilih
     const { data, setData, errors, processing } = form;
     const isi = (k) => (e) => setData(k, e.target.value);
 
+    function ubahMode(e) {
+        const modeBaru = e.target.value;
+        setData('mode', modeBaru);
+        if (modeBaru !== 'hibrida') {
+            setLokasiBagian('');
+            setTautanBagian('');
+        }
+    }
+
+    function ubahHibrida(l, t) {
+        setLokasiBagian(l);
+        setTautanBagian(t);
+        const gabungan = [l.trim(), t.trim()].filter(Boolean).join(' | ');
+        setData('lokasi_tautan', gabungan);
+    }
+
     function toggleSasaran(k) {
         setData('sasaran', data.sasaran.includes(k) ? data.sasaran.filter((x) => x !== k) : [...data.sasaran, k]);
     }
@@ -133,14 +159,35 @@ function FormKegiatan({ editKeg, hak, daftarDosen, kategoriPilihan, sasaranPilih
                         </select>
                     </Field>
                     <Field label="Mode" error={errors.mode}>
-                        <select className="input" value={data.mode} onChange={isi('mode')}>
+                        <select className="input" name="mode" value={data.mode} onChange={ubahMode}>
                             <option value="">–</option>
                             {MODE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                         </select>
                     </Field>
                     <Field label="Mulai *" error={errors.mulai}><input className="input" type="datetime-local" value={data.mulai} onChange={isi('mulai')} required /></Field>
                     <Field label="Selesai" error={errors.selesai}><input className="input" type="datetime-local" value={data.selesai} onChange={isi('selesai')} /></Field>
-                    <Field label="Lokasi / tautan" error={errors.lokasi_tautan}><input className="input" type="text" value={data.lokasi_tautan} onChange={isi('lokasi_tautan')} maxLength={255} /></Field>
+                    {data.mode === 'daring' ? (
+                        <Field label="Tautan daring" error={errors.lokasi_tautan}>
+                            <input className="input" type="url" name="lokasi_tautan" value={data.lokasi_tautan} onChange={isi('lokasi_tautan')} maxLength={255} placeholder="https://zoom.us/j/..." />
+                        </Field>
+                    ) : data.mode === 'luring' ? (
+                        <Field label="Lokasi luring" error={errors.lokasi_tautan}>
+                            <input className="input" type="text" name="lokasi_tautan" value={data.lokasi_tautan} onChange={isi('lokasi_tautan')} maxLength={255} placeholder="Ruang GD 515 / Auditorium" />
+                        </Field>
+                    ) : data.mode === 'hibrida' ? (
+                        <>
+                            <Field label="Lokasi luring" error={errors.lokasi_tautan}>
+                                <input className="input" type="text" name="lokasi_luring" value={lokasiBagian} onChange={(e) => ubahHibrida(e.target.value, tautanBagian)} maxLength={120} placeholder="Ruang GD 515 / Auditorium" />
+                            </Field>
+                            <Field label="Tautan daring" error={errors.lokasi_tautan}>
+                                <input className="input" type="url" name="tautan_daring" value={tautanBagian} onChange={(e) => ubahHibrida(lokasiBagian, e.target.value)} maxLength={120} placeholder="https://zoom.us/j/..." />
+                            </Field>
+                        </>
+                    ) : (
+                        <Field label="Lokasi / tautan" error={errors.lokasi_tautan}>
+                            <input className="input" type="text" name="lokasi_tautan" value={data.lokasi_tautan} onChange={isi('lokasi_tautan')} maxLength={255} />
+                        </Field>
+                    )}
                     <Field label="Penyelenggara" error={errors.penyelenggara}><input className="input" type="text" value={data.penyelenggara} onChange={isi('penyelenggara')} maxLength={190} /></Field>
                     <Field label="Penanggung jawab" error={errors.penanggung_jawab_id}>
                         <select className="input" value={data.penanggung_jawab_id} onChange={isi('penanggung_jawab_id')}>
