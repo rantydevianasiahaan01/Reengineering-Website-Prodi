@@ -44,9 +44,9 @@ export default function SinkronisasiIndex({ dosen = [], riwayat = [], scopusSiap
                 <p className="alert alert-ok" role="note">
                     Data SINTA diambil lewat <strong>RuangAPI</strong> (1 permintaan berbayar per dosen): skor SINTA, statistik
                     Google Scholar{scopusLewatRuangapi ? ' & Scopus' : ''}, dan publikasi terbaru.
-                    {ruangapi.massalBerikutnya && new Date(ruangapi.massalBerikutnya) > new Date()
-                        ? <> "Perbarui semua dosen" bisa dijalankan lagi pada <strong>{tanggalJam(ruangapi.massalBerikutnya)}</strong>; tombol per dosen tetap bisa dipakai.</>
-                        : ' "Perbarui semua dosen" dibatasi agar kuota hemat.'}
+                    {ruangapi.massalBerikutnya && new Date(ruangapi.massalBerikutnya) > new Date() && (
+                        <> "Perbarui semua dosen" bisa dijalankan lagi pada <strong>{tanggalJam(ruangapi.massalBerikutnya)}</strong>; tombol per dosen tetap bisa dipakai.</>
+                    )}
                 </p>
             )}
             {!scopusSiap && !ruangapi.siap && (

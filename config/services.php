@@ -85,7 +85,7 @@ return [
         'affiliation_id' => env('RUANGAPI_SINTA_AFFILIATION_ID', '614'),   // Institut Teknologi Del di SINTA
         'prodi' => env('RUANGAPI_SINTA_PRODI', 'Informatika'),        // departmentName harus memuat kata ini
         'timeout' => (int) env('RUANGAPI_TIMEOUT', 20),
-        'jeda_massal_menit' => (int) env('RUANGAPI_JEDA_MASSAL_MENIT', 1440),   // hemat kuota: sinkron semua dosen 1x/hari
+        'jeda_massal_menit' => (int) env('RUANGAPI_JEDA_MASSAL_MENIT', 0),   // 0 = tanpa batas waktu jeda
     ],
 
 ];

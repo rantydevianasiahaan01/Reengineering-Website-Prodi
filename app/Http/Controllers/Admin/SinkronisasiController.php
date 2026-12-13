@@ -102,7 +102,7 @@ class SinkronisasiController extends Controller
                 $log->status === 'berhasil' ? $berhasil++ : $gagal[] = "{$d->nama} (" . strtoupper($s) . "): {$log->pesan_error}";
             }
         }
-        if ($massal) {
+        if ($massal && (int) config('services.ruangapi.jeda_massal_menit', 0) > 0) {
             Cache::forever(self::KUNCI_MASSAL, now()->getTimestamp());
         }
         ActivityLog::record($request->user()->id, 'sinkron', 'metrik_penulis', $data['dosen_id'] ?? null,
@@ -122,7 +122,7 @@ class SinkronisasiController extends Controller
 
     private function massalBerikutnya(): ?Carbon
     {
-        $jeda = (int) config('services.ruangapi.jeda_massal_menit', 1440);
+        $jeda = (int) config('services.ruangapi.jeda_massal_menit', 0);
         $terakhir = Cache::get(self::KUNCI_MASSAL);
 
         return $jeda > 0 && $terakhir ? Carbon::createFromTimestamp($terakhir)->addMinutes($jeda) : null;
