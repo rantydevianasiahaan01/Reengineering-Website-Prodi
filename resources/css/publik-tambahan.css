@@ -540,6 +540,106 @@
     }
 }
 
+/* ---------- Detail Dosen: Ringkasan & Bidang Keahlian ---------- */
+.dsn-bio-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+.dsn-bio-paragraf {
+    text-align: justify;
+    text-justify: inter-word;
+    hyphens: auto;
+    font-size: 15.5px;
+    line-height: 1.75;
+    color: var(--text, #3a4556);
+    margin: 0;
+}
+.dsn-bio-grup {
+    background: #f8fbff;
+    border: 1px solid #e1ebf6;
+    border-left: 3.5px solid var(--accent, #2284c3);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.dsn-bio-grup-judul {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--tema-navy, #0f1b4d);
+    letter-spacing: -.01em;
+}
+.dsn-bio-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.dsn-bio-item {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--text, #3a4556);
+}
+.dsn-bio-dot {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent, #2284c3);
+    transform: translateY(-2px);
+}
+.dsn-bio-periode {
+    flex: none;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-dark, #1a6ca3);
+    background: var(--accent-soft, #e7f1fa);
+    padding: 2px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+.dsn-bio-label {
+    font-weight: 700;
+    color: var(--ink, #0f1b33);
+}
+.dsn-keahlian {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line, #e4e9f2);
+}
+.dsn-keahlian-judul {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--ink, #0f1b33);
+}
+.dsn-keahlian-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.dsn-keahlian-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tema-navy, #0f1b4d);
+    background: var(--accent-soft, #e7f1fa);
+    border: 1px solid #cde0f3;
+    line-height: 1.35;
+}
+
 /* ---------- Mobile (<= 768px) ---------- */
 @media (max-width: 768px) {
     .page-hero.ph-foto { padding: 40px 0 36px; }
@@ -557,6 +657,7 @@
     .prf-tonggak { padding: 18px; }
     .prf-tonggak-list { padding-left: 16px; }
     .prf-tonggak-item::before { left: -16px; }
+    .dsn-bio-item.has-periode { flex-direction: column; align-items: flex-start; gap: 4px; }
 
     .brt-wadah, .brt-detail { padding-top: 40px; padding-bottom: 40px; }
     .brt-kepala { flex-direction: column; align-items: stretch; }

@@ -26,24 +26,101 @@ class DosenInformatikaSeeder extends Seeder
             'nama' => 'Ranty Deviana Siahaan',
             'gelar_depan' => null,
             'gelar_belakang' => 'S.Kom., M.Eng.',
+            'jenis_kelamin' => 'P',
             'email' => 'ranty.siahaan@del.ac.id',
             'bidang_keahlian' => 'Human-Centered AI, Adaptive Digital Learning Systems, Software Engineering, Human-Computer Interaction',
+            'biografi' => "Dosen dan peneliti Informatika dengan keahlian software engineering, human-computer interaction, dan kecerdasan buatan terapan. Aktif dalam supervisi riset mahasiswa, penerbitan karya ilmiah, dan inovasi teknologi pendidikan.\n\nPengalaman Kerja & Jabatan Struktural:\n• 2023 – sekarang: Ketua Program Studi S1 Informatika, Institut Teknologi Del\n• 2023 – sekarang: Sekretaris Kelompok Keahlian Software Engineering, FTIE, IT Del\n• Agu 2023 – sekarang: Dosen dan Peneliti, Institut Teknologi Del\n• Sep 2018 – Jun 2021: Teaching Assistant, Institut Teknologi Del\n• 2017: Front-end Developer, GVM Networks",
             'sinta_id' => '6891719',
             'scopus_id' => '58126289100',
             'orcid' => '0000-0002-2410-4221',
             'google_scholar' => 'https://scholar.google.com/citations?user=CD7Wx6IAAAAJ',
+            'jabatan_fungsional' => [
+                'jabatan' => 'Asisten Ahli',
+                'tmt' => '2023-08-16',
+            ],
+            'pendidikan' => [
+                [
+                    'jenjang' => 'S1',
+                    'institusi' => 'Institut Teknologi Del',
+                    'program_studi' => 'Informatika',
+                    'negara' => 'Indonesia',
+                    'tahun_masuk' => 2014,
+                    'tahun_lulus' => 2018,
+                    'judul_tugas_akhir' => 'Performance Evaluation of a Deep Learning Based Personal Recommender System Using Sentiment Analysis and Time-Series Adaptive Learning',
+                ],
+                [
+                    'jenjang' => 'S2',
+                    'institusi' => 'Universitas Gadjah Mada',
+                    'program_studi' => 'Teknologi Informasi (bidang ilmu: Human-centered Software Engineering)',
+                    'negara' => 'Indonesia',
+                    'tahun_masuk' => 2021,
+                    'tahun_lulus' => 2023,
+                    'judul_tugas_akhir' => 'Heuristics Evaluation of Moodle E-Learning Using Specialized Educational Usability Indicators',
+                ],
+            ],
+            'publikasi' => [
+                ['judul' => 'Enhancing Mobile Library App User Experience Using HCD and Usability Metrics', 'jenis' => 'jurnal', 'nama_media' => 'Journal of Information Systems and Informatics', 'indeksasi' => 'sinta_3', 'tahun' => 2025],
+                ['judul' => 'YOLOv8-based detection and BFS-based word tracing for Batak Toba script recognition', 'jenis' => 'jurnal', 'nama_media' => 'IJEECS', 'indeksasi' => 'scopus', 'kuartil' => 'Q3', 'tahun' => 2025],
+                ['judul' => 'Enhancing real-time herbal plant detection with YOLOv8', 'jenis' => 'jurnal', 'nama_media' => 'Journal of Information Systems and Informatics', 'indeksasi' => 'sinta_3', 'tahun' => 2024],
+                ['judul' => 'Equivalence partitioning and cognitive walkthrough testing on the training prama website', 'jenis' => 'jurnal', 'nama_media' => 'Jurnal Mantik', 'indeksasi' => 'sinta_4', 'tahun' => 2025],
+                ['judul' => 'Sistem Pakar Diagnosis Penyakit Kulit Menggunakan Forward Chaining dengan Python', 'jenis' => 'jurnal', 'nama_media' => 'JITET', 'indeksasi' => 'sinta_5', 'tahun' => 2024],
+            ],
+            'penelitian' => [
+                ['judul' => 'Adaptive Gamification pada Aplikasi Levelearn', 'skema' => 'internal', 'sumber_dana' => 'Hibah Internal PDP', 'jumlah_dana' => 10000000, 'tahun' => 2026],
+                ['judul' => 'Sistem Pelaporan dan Monitoring Pengangkutan Sampah Berbasis Agile Scrum', 'skema' => 'internal', 'sumber_dana' => 'Hibah Internal PDP', 'jumlah_dana' => 10000000, 'tahun' => 2026],
+                ['judul' => 'Open-Ended Q&A Generation System Using Ensemble LLMs', 'skema' => 'internal', 'sumber_dana' => 'Hibah Internal PDP', 'jumlah_dana' => 10000000, 'tahun' => 2025],
+                ['judul' => 'Pengembangan dan Validasi Kerangka Evaluasi Aplikasi E-Learning untuk SMA', 'skema' => 'hibah_nasional', 'sumber_dana' => 'Hibah BIMA PDP', 'jumlah_dana' => 38610000, 'tahun' => 2025],
+                ['judul' => 'Pengembangan Aplikasi Pembelajaran Pemrograman Mobile dengan Gamifikasi N-EGM', 'skema' => 'internal', 'sumber_dana' => 'Hibah Internal PDP', 'jumlah_dana' => 10000000, 'tahun' => 2025],
+                ['judul' => 'Pengembangan Metode Deteksi Objek Menggunakan RCNN dan Scaling RPN', 'skema' => 'internal', 'sumber_dana' => 'Hibah Internal PDUPT', 'jumlah_dana' => 17500000, 'tahun' => 2024],
+                ['judul' => 'Analisis dan Pembangunan Pengenalan Aksara Batak Berbasis Mobile (YOLOv7)', 'skema' => 'internal', 'sumber_dana' => 'Hibah Internal PDP', 'jumlah_dana' => 9787872, 'tahun' => 2024],
+                ['judul' => 'Pengenalan Tanaman Herbal Menggunakan Algoritma YOLO', 'skema' => 'internal', 'sumber_dana' => 'Hibah Internal PDP', 'jumlah_dana' => 9520000, 'tahun' => 2024],
+            ],
+            'hki' => [
+                ['judul' => 'Dosen Role Model Terbaik FTIE IT Del', 'jenis' => 'lainnya', 'nomor_pendaftaran' => 'PENGHARGAAN-FTIE-2025', 'tahun' => 2025, 'tahap' => 'terdaftar'],
+                ['judul' => 'Penerima BIMA Grant – Penelitian Dosen Pemula', 'jenis' => 'lainnya', 'nomor_pendaftaran' => 'PENGHARGAAN-BIMA-2025', 'tahun' => 2025, 'tahap' => 'terdaftar'],
+                ['judul' => 'Penghargaan Studi Lanjut Tepat Waktu – Yayasan Del', 'jenis' => 'lainnya', 'nomor_pendaftaran' => 'PENGHARGAAN-YDEL-2023', 'tahun' => 2023, 'tahap' => 'terdaftar'],
+                ['judul' => 'Beasiswa Penuh Program Magister – Yayasan Del (2021–2023)', 'jenis' => 'lainnya', 'nomor_pendaftaran' => 'PENGHARGAAN-BEASISWA-2021', 'tahun' => 2021, 'tahap' => 'terdaftar'],
+                ['judul' => 'Anggota APTIKOM (2023–sekarang)', 'jenis' => 'lainnya', 'nomor_pendaftaran' => 'ANGGOTA-APTIKOM-2023', 'tahun' => 2023, 'tahap' => 'terdaftar'],
+                ['judul' => 'Kecerdasan Buatan', 'jenis' => 'hak_cipta', 'nomor_pendaftaran' => 'HKI-KB-2024', 'tahun' => 2024, 'tahap' => 'terdaftar'],
+                ['judul' => 'Computational Thinking', 'jenis' => 'hak_cipta', 'nomor_pendaftaran' => 'HKI-CT-2026', 'tahun' => 2026, 'tahap' => 'terdaftar'],
+                ['judul' => 'Metode Penelitian', 'jenis' => 'hak_cipta', 'nomor_pendaftaran' => 'HKI-MP-ONGOING', 'tahun' => 2026, 'tahap' => 'permohonan'],
+                ['judul' => 'Dasar Komputer', 'jenis' => 'hak_cipta', 'nomor_pendaftaran' => 'HKI-DK-ONGOING', 'tahun' => 2026, 'tahap' => 'permohonan'],
+            ],
         ],
         [
             'nidn' => '',   // TODO: isi NIDN (10 digit) — cek pddikti.kemdiktisaintek.go.id
             'nama' => 'Romasi Gohanna Sibarani',
             'gelar_depan' => null,
             'gelar_belakang' => 'S.Kom., M.Eng.',
+            'jenis_kelamin' => 'P',
             'email' => 'romasi.sibarani@del.ac.id',
             'bidang_keahlian' => 'Applied Artificial Intelligence, Software Engineering',
             'sinta_id' => '7001535',
             'scopus_id' => '60422292600',   // dari CV; awalan 60 tidak lazim untuk ID penulis Scopus -> sebaiknya dicek
             'orcid' => '0009-0009-3348-253X',
             'google_scholar' => 'https://scholar.google.com/citations?user=zv13akkAAAAJ',
+            'jabatan_fungsional' => [
+                'jabatan' => 'Tenaga Pengajar',
+                'tmt' => '2026-02-19',
+            ],
+            'pendidikan' => [
+                [
+                    'jenjang' => 'S1',
+                    'institusi' => 'Institut Teknologi Del',
+                    'program_studi' => 'Teknik Informatika',
+                    'negara' => 'Indonesia',
+                    'tahun_masuk' => 2014,
+                    'tahun_lulus' => 2018,
+                ],
+                [
+                    'jenjang' => 'S2',
+                    'institusi' => 'Universitas Gadjah Mada',
+                    'program_studi' => 'Teknologi Informasi',
+                    'negara' => 'Indonesia',
+                    'tahun_masuk' => 2024,
+                    'tahun_lulus' => 2026,
+                ],
+            ],
         ],
         [
             'nidn' => '0117027901',
@@ -765,14 +842,17 @@ class DosenInformatikaSeeder extends Seeder
                         'diverifikasi_pada' => $waktu,
                         'updated_at' => $waktu,
                     ];
-                    $idAda = DB::table('publikasi')
+                    $ada = DB::table('publikasi')
                         ->where('dosen_id', $dosenId)
                         ->whereRaw('lower(judul) = ?', [Str::lower($pub['judul'])])
                         ->where('tahun', $pub['tahun'])
-                        ->value('id');
+                        ->first(['id', 'sumber']);
 
-                    if ($idAda) {
-                        DB::table('publikasi')->where('id', $idAda)->update($barisPub);
+                    if ($ada) {
+                        if ($ada->sumber !== 'manual') {
+                            continue;
+                        }
+                        DB::table('publikasi')->where('id', $ada->id)->update($barisPub);
                     } else {
                         DB::table('publikasi')->insert($barisPub + [
                             'dosen_id' => $dosenId,
@@ -849,7 +929,7 @@ class DosenInformatikaSeeder extends Seeder
                         'jenis' => $item['jenis'],
                         'nomor_pendaftaran' => $item['nomor_pendaftaran'],
                         'tahun' => $item['tahun'],
-                        'tahap' => 'terdaftar',
+                        'tahap' => $item['tahap'] ?? 'terdaftar',
                         'status' => 'disetujui',
                         'diverifikasi_oleh' => $adminId,
                         'diverifikasi_pada' => $waktu,

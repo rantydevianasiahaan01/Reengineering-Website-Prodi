@@ -5,6 +5,46 @@ import Tabs from '../../../Components/Tabs';
 import LayoutPublik from '../../../Layouts/LayoutPublik';
 import { angka, gabung, rupiah, tahun, tanggal, tanggalPanjang } from '../../../lib/format';
 
+const POLA_PERIODE = /^(?:\d{4}|(?:Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Sep|Okt|Nov|Des)\s+\d{4})/i;
+
+export function parseBiografi(teks) {
+    const blokList = String(teks ?? '')
+        .split(/\r?\n\s*\r?\n/)
+        .map((b) => b.trim())
+        .filter(Boolean);
+
+    return blokList.map((blok) => {
+        const barisList = blok.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        const adaBullet = barisList.some((l) => /^[•\-*]\s+/.test(l));
+        if (!adaBullet) {
+            return { tipe: 'paragraf', teks: barisList.join(' ') };
+        }
+
+        let judul = null;
+        let mulai = 0;
+        if (!/^[•\-*]\s+/.test(barisList[0])) {
+            judul = barisList[0].replace(/:\s*$/, '').trim();
+            mulai = 1;
+        }
+
+        const items = barisList.slice(mulai).map((l) => {
+            const bersih = l.replace(/^[•\-*]\s+/, '').trim();
+            const m = bersih.match(/^([^:]{2,45}):\s+(.+)$/);
+            if (!m) {
+                return { jenis: 'polos', label: null, teks: bersih };
+            }
+            const label = m[1].trim();
+            return {
+                jenis: POLA_PERIODE.test(label) ? 'periode' : 'label',
+                label,
+                teks: m[2].trim(),
+            };
+        });
+
+        return { tipe: 'daftar', judul, items };
+    });
+}
+
 /** Kartu berjudul berisi daftar; tampil "kosong" bila datanya belum ada. */
 function Daftar({ judul, data, kosong, ikon = 'dokumen', ukuran = 20, render }) {
     return (
@@ -41,16 +81,64 @@ function Metrik({ metrik }) {
 
 export default function DosenProfil({ dosen, info, tautan, metrik = null, urlDaftar }) {
     const ink = { color: 'var(--ink)' };
+    const blokBiografi = dosen.biografi ? parseBiografi(dosen.biografi) : [];
+    const keahlianTags = String(dosen.bidang_keahlian ?? '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
     const tabs = [
         {
             kunci: 'bio', judul: 'Biodata & Pendidikan', isi: (
                 <>
                     <div className="card">
                         <h2 style={{ fontSize: 22 }}>Ringkasan</h2>
-                        {dosen.biografi
-                            ? dosen.biografi.split(/\r?\n\s*\r?\n/).map((p, i) => <p key={i} style={{ fontSize: 16, lineHeight: 1.7 }}>{p}</p>)
-                            : <Kosong judul="Biografi belum diisi" ikon="dokumen" kecil />}
-                        {dosen.bidang_keahlian && <p style={{ fontSize: 16, lineHeight: 1.7 }}><strong style={ink}>Bidang keahlian:</strong> <span className="muted">{dosen.bidang_keahlian}</span></p>}
+                        {blokBiografi.length > 0 ? (
+                            <div className="dsn-bio-stack">
+                                {blokBiografi.map((blok, i) => (
+                                    blok.tipe === 'paragraf' ? (
+                                        <p key={i} className="dsn-bio-paragraf">{blok.teks}</p>
+                                    ) : (
+                                        <div key={i} className="dsn-bio-grup">
+                                            {blok.judul && <strong className="dsn-bio-grup-judul">{blok.judul}</strong>}
+                                            <ul className="dsn-bio-list">
+                                                {blok.items.map((item, idx) => (
+                                                    <li key={idx} className={`dsn-bio-item${item.jenis === 'periode' ? ' has-periode' : ''}`}>
+                                                        {item.jenis === 'periode' ? (
+                                                            <>
+                                                                <span className="dsn-bio-periode">{item.label}</span>
+                                                                <span>{item.teks}</span>
+                                                            </>
+                                                        ) : item.jenis === 'label' ? (
+                                                            <>
+                                                                <span className="dsn-bio-dot" aria-hidden="true" />
+                                                                <span><strong className="dsn-bio-label">{item.label}:</strong> {item.teks}</span>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <span className="dsn-bio-dot" aria-hidden="true" />
+                                                                <span>{item.teks}</span>
+                                                            </>
+                                                        )}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    )
+                                ))}
+                            </div>
+                        ) : (
+                            <Kosong judul="Biografi belum diisi" ikon="dokumen" kecil />
+                        )}
+                        {keahlianTags.length > 0 && (
+                            <div className="dsn-keahlian">
+                                <strong className="dsn-keahlian-judul">Bidang keahlian</strong>
+                                <div className="dsn-keahlian-tags">
+                                    {keahlianTags.map((tag, i) => (
+                                        <span key={i} className="dsn-keahlian-tag">{tag}</span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                     </div>
                     <Daftar judul="Riwayat Pendidikan" ukuran={22} data={dosen.pendidikan} kosong="Riwayat pendidikan belum diisi"
                         render={(p) => <div className="dsn-edu"><strong>{p.jenjang}</strong><span><strong style={ink}>{p.prodi || '–'}</strong><br />{gabung([p.perguruan_tinggi, p.tahun_lulus])}</span></div>} />
