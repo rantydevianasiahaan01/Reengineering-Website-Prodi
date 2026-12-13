@@ -129,7 +129,7 @@ function Formulir({ edit, kelompokKeahlian, url }) {
                 </div>
             </fieldset>
             <div className="form-actions">
-                <Link className="btn btn-outline" href={url.kosong}>{edit ? 'Batal ubah' : 'Kosongkan'}</Link>
+                <Link className="btn btn-outline" href={url.daftar}>{edit ? 'Batal ubah' : 'Batal'}</Link>
                 <button className="btn" type="submit" disabled={processing}>{processing ? 'Menyimpan…' : edit ? 'Simpan Perubahan' : 'Simpan Dosen'}</button>
             </div>
         </form>
@@ -180,7 +180,9 @@ function BarisPengajuan({ p }) {
     );
 }
 
-export default function DosenAdmin({ kpi, adalahAdmin = false, pengajuanPerubahan = [], dosen, kelompokKeahlian, edit, url }) {
+const NON_FORM_ERRORS = new Set(['hapus', 'impor', 'berkas', 'sinkron_cis', 'sinkron', 'sinkron_0', 'keputusan', 'catatan']);
+
+export default function DosenAdmin({ kpi, adalahAdmin = false, pengajuanPerubahan = [], dosen, kelompokKeahlian, edit, modeTambah = false, url }) {
     const { flash, errors } = usePage().props;
     const hasilImpor = flash?.impor_dosen_hasil;
     const [cari, setCari] = useState('');
@@ -189,6 +191,8 @@ export default function DosenAdmin({ kpi, adalahAdmin = false, pengajuanPerubaha
     const [bukaImpor, setBukaImpor] = useState(Boolean(hasilImpor || errors.impor || errors.berkas));
     const [cisProses, setCisProses] = useState(false);
     const formImpor = useForm({ berkas: null });
+    const adaErrorForm = Object.keys(errors ?? {}).some((k) => !NON_FORM_ERRORS.has(k));
+    const modeForm = Boolean(edit) || Boolean(modeTambah) || adaErrorForm;
 
     const tampil = useMemo(() => {
         const q = cari.trim().toLowerCase();
@@ -215,98 +219,113 @@ export default function DosenAdmin({ kpi, adalahAdmin = false, pengajuanPerubaha
     }
 
     return (
-        <LayoutAdmin judul="Data Dosen" subjudul={`${kpi.tetap} dosen tetap · ${kpi.tidak_tetap} dosen tidak tetap · ${kpi.tugas_belajar} tugas belajar`}
+        <LayoutAdmin
+            judul="Data Dosen"
+            subjudul={modeForm ? (edit ? `Ubah data ${edit.nama_lengkap}` : 'Tambah data dosen baru') : `${kpi.tetap} dosen tetap · ${kpi.tidak_tetap} dosen tidak tetap · ${kpi.tugas_belajar} tugas belajar`}
             aksi={
-                <>
-                    {url.impor && <button className="btn btn-outline" type="button" onClick={() => setBukaImpor((v) => !v)}>Impor Excel / PDDikti</button>}
-                    {url.sinkron_cis && <button className="btn btn-outline" type="button" disabled={cisProses} onClick={sinkronCis}>{cisProses ? 'Menyinkronkan CIS…' : 'Sinkronkan CIS'}</button>}
-                    <Link className="btn" href={url.kosong} preserveScroll={false}>+ Tambah Dosen</Link>
-                </>
+                modeForm ? (
+                    <Link className="btn btn-outline" href={url.daftar}>← Kembali ke Daftar Dosen</Link>
+                ) : (
+                    <>
+                        {url.impor && <button className="btn btn-outline" type="button" onClick={() => setBukaImpor((v) => !v)}>Impor Excel / PDDikti</button>}
+                        {url.sinkron_cis && <button className="btn btn-outline" type="button" disabled={cisProses} onClick={sinkronCis}>{cisProses ? 'Menyinkronkan CIS…' : 'Sinkronkan CIS'}</button>}
+                        <Link className="btn" href={url.tambah} preserveScroll={false}>+ Tambah Dosen</Link>
+                    </>
+                )
             }>
             {errors.sinkron_cis && <p className="alert alert-error" role="alert">{errors.sinkron_cis}</p>}
             {errors.sinkron && <p className="alert alert-error" role="alert">{errors.sinkron}</p>}
             {errors.sinkron_0 && <p className="alert alert-error" role="alert">{errors.sinkron_0}</p>}
-            <div className="grid-auto-sm">
-                {[['tetap', 'Dosen tetap'], ['tidak_tetap', 'Tidak tetap'], ['tugas_belajar', 'Tugas belajar'], ['s3', 'Bergelar S3'], ['belum_lengkap', 'Data belum lengkap']].map(([k, l]) => (
-                    <div key={k} className="kpi"><span className="l">{l}</span><span className="n">{kpi[k]}</span></div>
-                ))}
-            </div>
-            {(bukaImpor || hasilImpor || errors.impor || errors.berkas) && url.impor && (
-                <section className="panel stack" id="impor-dosen">
-                    <div className="row-between">
-                        <h2 style={{ margin: 0 }}>Impor Excel / PDDikti Data Dosen</h2>
-                        {url.templat && <a href={url.templat} style={{ fontWeight: 700 }}>Unduh templat (CSV)</a>}
+            {modeForm ? (
+                /* key = id dosen: formulir diisi ulang setiap pindah dosen yang diedit */
+                <Formulir key={edit?.id ?? 'baru'} edit={edit} kelompokKeahlian={kelompokKeahlian} url={url} />
+            ) : (
+                <>
+                    <div className="grid-auto-sm">
+                        {[['tetap', 'Dosen tetap'], ['tidak_tetap', 'Tidak tetap'], ['tugas_belajar', 'Tugas belajar'], ['s3', 'Bergelar S3'], ['belum_lengkap', 'Data belum lengkap']].map(([k, l]) => (
+                            <div key={k} className="kpi"><span className="l">{l}</span><span className="n">{kpi[k]}</span></div>
+                        ))}
                     </div>
-                    {(errors.impor || errors.berkas) && <p className="alert alert-error" role="alert" style={{ margin: 0 }}>{errors.impor ?? errors.berkas}</p>}
-                    <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={kirimImpor}>
-                        <label className="field field-grow">File Excel (.xlsx) atau CSV
-                            <input className="input" type="file" name="berkas" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required onChange={(e) => formImpor.setData('berkas', e.target.files[0] ?? null)} />
-                        </label>
-                        <button className="btn" type="submit" disabled={formImpor.processing}>{formImpor.processing ? 'Mengimpor…' : 'Impor'}</button>
-                    </form>
-                    {hasilImpor && (
-                        <div className="stack" style={{ gap: 8 }}>
-                            <p className="alert alert-ok" style={{ margin: 0 }}>
-                                Ringkasan impor: <strong>{hasilImpor.berhasil} berhasil</strong>, <strong>{hasilImpor.gagal?.length ?? 0} galat</strong>.
-                            </p>
-                            {hasilImpor.gagal?.length > 0 && (
-                                <div className="table-wrap">
-                                    <table className="data">
-                                        <thead><tr><th scope="col">Baris</th><th scope="col">NIDN</th><th scope="col">Alasan</th></tr></thead>
-                                        <tbody>{hasilImpor.gagal.map((g, idx) => <tr key={idx}><td>{g.baris}</td><td>{g.nidn}</td><td>{g.alasan}</td></tr>)}</tbody>
-                                    </table>
+                    {(bukaImpor || hasilImpor || errors.impor || errors.berkas) && url.impor && (
+                        <section className="panel stack" id="impor-dosen">
+                            <div className="row-between">
+                                <h2 style={{ margin: 0 }}>Impor Excel / PDDikti Data Dosen</h2>
+                                {url.templat && <a href={url.templat} style={{ fontWeight: 700 }}>Unduh templat (CSV)</a>}
+                            </div>
+                            {(errors.impor || errors.berkas) && <p className="alert alert-error" role="alert" style={{ margin: 0 }}>{errors.impor ?? errors.berkas}</p>}
+                            <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={kirimImpor}>
+                                <label className="field field-grow">File Excel (.xlsx) atau CSV
+                                    <input className="input" type="file" name="berkas" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required onChange={(e) => formImpor.setData('berkas', e.target.files[0] ?? null)} />
+                                </label>
+                                <button className="btn" type="submit" disabled={formImpor.processing}>{formImpor.processing ? 'Mengimpor…' : 'Impor'}</button>
+                            </form>
+                            {hasilImpor && (
+                                <div className="stack" style={{ gap: 8 }}>
+                                    <p className="alert alert-ok" style={{ margin: 0 }}>
+                                        Ringkasan impor: <strong>{hasilImpor.berhasil} berhasil</strong>, <strong>{hasilImpor.gagal?.length ?? 0} galat</strong>.
+                                    </p>
+                                    {hasilImpor.gagal?.length > 0 && (
+                                        <div className="table-wrap">
+                                            <table className="data">
+                                                <thead><tr><th scope="col">Baris</th><th scope="col">NIDN</th><th scope="col">Alasan</th></tr></thead>
+                                                <tbody>{hasilImpor.gagal.map((g, idx) => <tr key={idx}><td>{g.baris}</td><td>{g.nidn}</td><td>{g.alasan}</td></tr>)}</tbody>
+                                            </table>
+                                        </div>
+                                    )}
                                 </div>
                             )}
-                        </div>
+                        </section>
                     )}
-                </section>
+                    {adalahAdmin && pengajuanPerubahan.length > 0 && (
+                        <section className="panel stack" id="antrean-perubahan-dosen">
+                            <h2 style={{ margin: 0 }}>Antrean Pengajuan Perubahan Profil ({pengajuanPerubahan.length})</h2>
+                            {errors.keputusan && <p className="alert alert-error" role="alert" style={{ margin: 0 }}>{errors.keputusan}</p>}
+                            {errors.catatan && <p className="alert alert-error" role="alert" style={{ margin: 0 }}>{errors.catatan}</p>}
+                            {pengajuanPerubahan.map((p) => <BarisPengajuan key={p.id} p={p} />)}
+                        </section>
+                    )}
+                    <section className="panel panel-flush">
+                        <div className="table-toolbar">
+                            <label className="field-grow"><span className="sr-only">Cari</span><input className="input" type="search" placeholder="Cari nama atau NIDN" value={cari} onChange={(e) => setCari(e.target.value)} /></label>
+                            <select className="input" aria-label="Filter jabatan fungsional" value={filterJafung} onChange={(e) => setFilterJafung(e.target.value)} style={{ width: 'auto', minWidth: 170 }}>
+                                <option value="">Semua jafung</option>
+                                {JAFUNG.map((j) => <option key={j} value={j}>{j}</option>)}
+                            </select>
+                            <select className="input" aria-label="Filter status" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} style={{ width: 'auto', minWidth: 150 }}>
+                                <option value="">Semua status</option>
+                                <option value="aktif">Aktif</option>
+                                <option value="nonaktif">Tidak aktif</option>
+                            </select>
+                        </div>
+                        <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}><table className="data" style={{ minWidth: 1040 }}>
+                            <thead><tr><th scope="col">Nama</th><th scope="col">NIDN</th><th scope="col">Jafung</th><th scope="col">Pendidikan</th><th scope="col">Kelompok keahlian</th><th scope="col">Serdos</th><th scope="col">Status</th><th scope="col">Kelengkapan</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
+                            <tbody>
+                                {tampil.map((d) => (
+                                    <tr key={d.id}>
+                                        <td><span className="row" style={{ flexWrap: 'nowrap', gap: 10 }}><span className="avatar avatar-sm">{d.inisial}</span><strong style={{ color: 'var(--ink)' }}>{d.nama_lengkap}</strong></span></td>
+                                        <td><span className="mono">{d.nidn}</span></td>
+                                        <td>{d.jafung ?? '–'}</td><td>{d.pendidikan ?? '–'}</td><td>{d.kelompok ?? '–'}</td>
+                                        <td>{d.serdos ? 'Ya' : 'Belum'}</td>
+                                        <td>{d.aktif ? <Badge nilai={d.status_kepegawaian} /> : <span className="badge badge-dark">Tidak aktif</span>}</td>
+                                        <td><span className="mono">{d.persen !== null ? `${d.persen}%` : '–'}</span></td>
+                                        <td><span className="nowrap">
+                                            <Link href={d.url_edit} style={{ fontWeight: 700 }}>Edit</Link>
+                                            {d.aktif && <> · <a href={d.url_publik} target="_blank" rel="noopener">Lihat<span className="sr-only"> (membuka tab baru)</span></a></>}
+                                            {' · '}<TombolHapus
+                                                href={d.url_hapus}
+                                                konfirmasi={`Hapus data dosen ${d.nama_lengkap}?`}
+                                                pesan="Riwayat pendidikan, jabatan, dan foto ikut terhapus. Tindakan ini tidak bisa dibatalkan."
+                                            />
+                                        </span></td>
+                                    </tr>
+                                ))}
+                                {tampil.length === 0 && <Kosong kolom={9} kecil ikon={cari || filterJafung || filterStatus ? 'cari' : 'orang'} judul={cari || filterJafung || filterStatus ? 'Dosen tidak ditemukan' : 'Belum ada data dosen'} pesan={cari || filterJafung || filterStatus ? 'Ubah kata kunci atau filter pencarian.' : 'Tambahkan dosen pertama melalui tombol "+ Tambah Dosen" di atas.'} />}
+                            </tbody>
+                        </table></div>
+                        <div className="table-foot"><span>{tampil.length} data</span></div>
+                    </section>
+                </>
             )}
-            {adalahAdmin && pengajuanPerubahan.length > 0 && (
-                <section className="panel stack" id="antrean-perubahan-dosen">
-                    <h2 style={{ margin: 0 }}>Antrean Pengajuan Perubahan Profil ({pengajuanPerubahan.length})</h2>
-                    {errors.keputusan && <p className="alert alert-error" role="alert" style={{ margin: 0 }}>{errors.keputusan}</p>}
-                    {errors.catatan && <p className="alert alert-error" role="alert" style={{ margin: 0 }}>{errors.catatan}</p>}
-                    {pengajuanPerubahan.map((p) => <BarisPengajuan key={p.id} p={p} />)}
-                </section>
-            )}
-            <section className="panel panel-flush">
-                <div className="table-toolbar">
-                    <label className="field-grow"><span className="sr-only">Cari</span><input className="input" type="search" placeholder="Cari nama atau NIDN" value={cari} onChange={(e) => setCari(e.target.value)} /></label>
-                    <select className="input" aria-label="Filter jabatan fungsional" value={filterJafung} onChange={(e) => setFilterJafung(e.target.value)} style={{ width: 'auto', minWidth: 170 }}>
-                        <option value="">Semua jafung</option>
-                        {JAFUNG.map((j) => <option key={j} value={j}>{j}</option>)}
-                    </select>
-                    <select className="input" aria-label="Filter status" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} style={{ width: 'auto', minWidth: 150 }}>
-                        <option value="">Semua status</option>
-                        <option value="aktif">Aktif</option>
-                        <option value="nonaktif">Tidak aktif</option>
-                    </select>
-                </div>
-                <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}><table className="data" style={{ minWidth: 1040 }}>
-                    <thead><tr><th scope="col">Nama</th><th scope="col">NIDN</th><th scope="col">Jafung</th><th scope="col">Pendidikan</th><th scope="col">Kelompok keahlian</th><th scope="col">Serdos</th><th scope="col">Status</th><th scope="col">Kelengkapan</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
-                    <tbody>
-                        {tampil.map((d) => (
-                            <tr key={d.id}>
-                                <td><span className="row" style={{ flexWrap: 'nowrap', gap: 10 }}><span className="avatar avatar-sm">{d.inisial}</span><strong style={{ color: 'var(--ink)' }}>{d.nama_lengkap}</strong></span></td>
-                                <td><span className="mono">{d.nidn}</span></td>
-                                <td>{d.jafung ?? '–'}</td><td>{d.pendidikan ?? '–'}</td><td>{d.kelompok ?? '–'}</td>
-                                <td>{d.serdos ? 'Ya' : 'Belum'}</td>
-                                <td>{d.aktif ? <Badge nilai={d.status_kepegawaian} /> : <span className="badge badge-dark">Tidak aktif</span>}</td>
-                                <td><span className="mono">{d.persen !== null ? `${d.persen}%` : '–'}</span></td>
-                                <td><span className="nowrap">
-                                    <Link href={d.url_edit} style={{ fontWeight: 700 }}>Edit</Link>
-                                    {d.aktif && <> · <a href={d.url_publik} target="_blank" rel="noopener">Lihat<span className="sr-only"> (membuka tab baru)</span></a></>}
-                                    {' · '}<TombolHapus href={d.url_hapus} konfirmasi={`Hapus data dosen ${d.nama_lengkap}? Riwayat pendidikan, jabatan, dan foto ikut terhapus. Tindakan ini tidak bisa dibatalkan.`} />
-                                </span></td>
-                            </tr>
-                        ))}
-                        {tampil.length === 0 && <Kosong kolom={9} kecil ikon={cari || filterJafung || filterStatus ? 'cari' : 'orang'} judul={cari || filterJafung || filterStatus ? 'Dosen tidak ditemukan' : 'Belum ada data dosen'} pesan={cari || filterJafung || filterStatus ? 'Ubah kata kunci atau filter pencarian.' : 'Tambahkan dosen pertama melalui formulir di bawah.'} />}
-                    </tbody>
-                </table></div>
-                <div className="table-foot"><span>{tampil.length} data</span></div>
-            </section>
-            {/* key = id dosen: formulir diisi ulang setiap pindah dosen yang diedit */}
-            <Formulir key={edit?.id ?? 'baru'} edit={edit} kelompokKeahlian={kelompokKeahlian} url={url} />
         </LayoutAdmin>
     );
 }

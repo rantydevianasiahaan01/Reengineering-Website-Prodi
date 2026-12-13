@@ -9,6 +9,7 @@ test.describe('M03 Dosen (Admin)', () => {
     test('TC-M03-04 Email dosen sudah terdaftar ditolak', async ({ page }) => {
         await loginAdmin(page);
         await page.goto('/admin/dosen');
+        await page.getByRole('link', { name: '+ Tambah Dosen' }).click();
 
         await page.getByLabel('Nama lengkap *').fill('Dosen Email Duplikat');
         await page.getByLabel('Email kampus *').fill('dosen01@uji.test');

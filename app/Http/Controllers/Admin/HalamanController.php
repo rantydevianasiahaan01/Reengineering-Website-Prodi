@@ -370,8 +370,11 @@ class HalamanController extends Controller
                 ]),
                 'punya_ijazah' => $edit->pendidikan->map(fn ($p) => (bool) $p->ijazah_berkas_id),
             ] : null,
+            'modeTambah' => request()->boolean('tambah') && !$edit,
             'url' => [
                 'simpan' => route('admin.dosen.simpan'),
+                'daftar' => route('admin.dosen'),
+                'tambah' => route('admin.dosen', ['tambah' => 1]),
                 'kosong' => route('admin.dosen') . '#form',
                 'templat' => route('admin.dosen.templat'),
                 'impor' => route('admin.dosen.impor'),
