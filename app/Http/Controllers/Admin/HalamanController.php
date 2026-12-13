@@ -513,6 +513,11 @@ class HalamanController extends Controller
             return $x;
         });
 
+        $tambahParam = (string) $req->query('tambah', '');
+        $modeTambah = !$editMhs && !$editPrestasi && !$editTa && in_array($tambahParam, ['data', 'prestasi', 'ta'], true)
+            ? $tambahParam
+            : null;
+
         return \Inertia\Inertia::render('Admin/Mahasiswa/Index', [
             'kpi' => $kpi,
             'mahasiswa' => $mahasiswa->values(),
@@ -528,6 +533,7 @@ class HalamanController extends Controller
             'editPrestasi' => $editPrestasi,
             'filterTa' => $filterTa,
             'editTa' => $editTa,
+            'modeTambah' => $modeTambah,
             'daftarNim' => $daftarNim->values(),
             'statusPilihan' => MahasiswaController::STATUS,
             'jalurPilihan' => MahasiswaController::JALUR,
@@ -535,6 +541,9 @@ class HalamanController extends Controller
             'hariIni' => date('Y-m-d'),
             'url' => [
                 'dasar' => route('admin.mahasiswa'),
+                'tambah_mhs' => route('admin.mahasiswa', ['tambah' => 'data']),
+                'tambah_prestasi' => route('admin.mahasiswa', ['tab' => 'prestasi', 'tambah' => 'prestasi']),
+                'tambah_ta' => route('admin.mahasiswa', ['tab' => 'ta', 'tambah' => 'ta']),
                 'templat' => route('admin.mahasiswa.templat'),
                 'impor' => route('admin.mahasiswa.impor'),
                 'sinkron_siakad' => route('admin.mahasiswa.sinkron_siakad'),
