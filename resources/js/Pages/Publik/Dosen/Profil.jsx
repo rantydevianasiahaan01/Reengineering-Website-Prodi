@@ -150,7 +150,7 @@ export default function DosenProfil({ dosen, info, tautan, metrik = null, urlDaf
         {
             kunci: 'ajar', judul: 'Pengajaran', isi: (
                 <Daftar judul="Mata Kuliah yang Diampu" data={dosen.pengampu} kosong="Belum ada data pengajaran" ikon="kalender"
-                    render={(a) => <div className="row-between" style={{ alignItems: 'baseline' }}><span><span className="mono" style={{ color: 'var(--accent)' }}>{a.kode}</span> · <strong style={ink}>{a.nama}</strong></span><span className="muted">{a.sks} SKS · {a.semester}</span></div>} />
+                    render={(a) => <div className="row-between" style={{ alignItems: 'baseline' }}><span><span className="mono" style={{ color: 'var(--accent)' }}>{a.kode}</span> · <strong style={ink}>{a.nama}</strong></span><span className="muted">{a.sks > 0 ? `${a.sks} SKS · ` : ''}{a.semester}</span></div>} />
             ),
         },
         {
