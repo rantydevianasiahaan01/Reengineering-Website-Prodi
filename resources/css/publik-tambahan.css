@@ -142,11 +142,289 @@
 .bd-hero-foto { flex-direction: column; align-items: center; }
 .bd-carousel-bar.bd-carousel-under-foto { justify-content: center; margin-top: 16px; width: 100%; }
 
+/* ---------- Profil (Sejarah, Sambutan Kaprodi, Tujuan & Misi) ---------- */
+.prf-sejarah-split { align-items: start; }
+.prf-heading { display: inline-flex; flex-direction: column; gap: 8px; }
+.prf-heading::after {
+    content: "";
+    width: 52px;
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--tema-navy, #0f1b4d) 0%, var(--accent, #2284c3) 100%);
+}
+.prf-teks-rata {
+    text-align: justify;
+    text-justify: inter-word;
+    hyphens: auto;
+    line-height: 1.75;
+    color: var(--text, #3a4556);
+    font-size: 15.5px;
+    margin: 0;
+}
+.prf-hl {
+    background: linear-gradient(120deg, rgba(34, 132, 195, .15) 0%, rgba(34, 132, 195, .23) 100%);
+    color: var(--ink, #0f1b33);
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 5px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+}
+
+/* Sejarah Singkat (timeline cards) */
+.prf-sejarah-list {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-left: 24px;
+}
+.prf-sejarah-list::before {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 14px;
+    bottom: 14px;
+    width: 2px;
+    background: linear-gradient(180deg, var(--accent, #2284c3) 0%, rgba(34, 132, 195, .18) 100%);
+}
+.prf-sejarah-item {
+    position: relative;
+    background: #fff;
+    border: 1px solid var(--line, #e4e9f2);
+    border-left: 4px solid var(--accent, #2284c3);
+    border-radius: 12px;
+    padding: 18px 22px;
+    box-shadow: 0 2px 10px rgba(15, 27, 77, .04);
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.prf-sejarah-item::before {
+    content: "";
+    position: absolute;
+    left: -25px;
+    top: 22px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent, #2284c3);
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 2px rgba(34, 132, 195, .32);
+}
+.prf-sejarah-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(34, 132, 195, .11);
+    border-color: #bfd8ee;
+    border-left-color: var(--tema-navy, #0f1b4d);
+}
+.prf-sejarah-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin-bottom: 10px;
+}
+.prf-sejarah-tahun {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--tema-navy, #0f1b4d) 0%, var(--accent, #2284c3) 100%);
+    color: #fff;
+    letter-spacing: .02em;
+    box-shadow: 0 2px 6px rgba(15, 27, 77, .16);
+}
+.prf-sejarah-judul {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--tema-navy, #0f1b4d);
+    background: var(--accent-soft, #e7f1fa);
+    padding: 3px 10px;
+    border-radius: 6px;
+    line-height: 1.35;
+}
+
+/* Sambutan Ketua Program Studi (featured quote card) */
+.prf-sambutan {
+    position: relative;
+    overflow: hidden;
+    margin: 8px 0 0;
+    background: linear-gradient(145deg, #ffffff 0%, #f1f7fd 100%);
+    border: 1px solid #c9dff3;
+    border-left: 5px solid var(--accent, #2284c3);
+    padding: 26px 28px;
+    box-shadow: 0 6px 24px rgba(15, 27, 77, .07);
+    gap: 16px;
+}
+.prf-sambutan::after {
+    content: "\201C";
+    position: absolute;
+    top: -8px;
+    right: 20px;
+    font-family: Georgia, serif;
+    font-size: 112px;
+    line-height: 1;
+    color: rgba(34, 132, 195, .11);
+    pointer-events: none;
+    user-select: none;
+}
+.prf-sambutan-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: relative;
+    z-index: 1;
+}
+.prf-sambutan-avatar {
+    flex: none;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--tema-navy, #0f1b4d) 0%, var(--accent, #2284c3) 100%);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: .03em;
+    box-shadow: 0 4px 12px rgba(34, 132, 195, .28);
+    border: 2px solid #fff;
+}
+.prf-sambutan-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--accent-dark, #1a6ca3);
+    background: var(--accent-soft, #e7f1fa);
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 4px;
+}
+.prf-sambutan-title {
+    display: block;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--ink, #0f1b33);
+    line-height: 1.25;
+}
+.prf-sambutan-isi {
+    margin: 0;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.prf-sambutan-ttd {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 14px;
+    border-top: 1px solid #d5e5f5;
+}
+.prf-sambutan-nama {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--tema-navy, #0f1b4d);
+}
+.prf-sambutan-jabatan {
+    font-size: 13.5px;
+    color: var(--muted, #667085);
+    font-weight: 500;
+}
+
+/* Tujuan & Misi (highlighted numbered cards) */
+.prf-tujuan-list {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.prf-tujuan-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    background: linear-gradient(135deg, #f8fbff 0%, #ffffff 100%);
+    border: 1px solid #dce8f5;
+    border-left: 4px solid var(--accent, #2284c3);
+    border-radius: 12px;
+    padding: 16px 18px;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.prf-tujuan-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(34, 132, 195, .1);
+    border-color: #bfd8ee;
+    border-left-color: var(--tema-navy, #0f1b4d);
+}
+.prf-tujuan-no {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--tema-navy, #0f1b4d) 0%, var(--accent, #2284c3) 100%);
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 8px rgba(15, 27, 77, .18);
+    margin-top: 1px;
+}
+.prf-tujuan-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.prf-tujuan-judul {
+    align-self: flex-start;
+    display: inline-block;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--tema-navy, #0f1b4d);
+    background: var(--accent-soft, #e7f1fa);
+    padding: 3px 10px;
+    border-radius: 6px;
+    letter-spacing: -.01em;
+    line-height: 1.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .prf-sejarah-item,
+    .prf-tujuan-item {
+        transition: none;
+    }
+    .prf-sejarah-item:hover,
+    .prf-tujuan-item:hover {
+        transform: none;
+    }
+}
+
 /* ---------- Mobile (<= 768px) ---------- */
 @media (max-width: 768px) {
     .page-hero.ph-foto { padding: 40px 0 36px; }
     .page-hero.ph-foto h1 { font-size: 36px; }
     .page-hero.ph-foto .lead { font-size: 16px; }
+
+    .prf-sejarah-list { padding-left: 18px; }
+    .prf-sejarah-list::before { left: 5px; }
+    .prf-sejarah-item { padding: 14px 16px; }
+    .prf-sejarah-item::before { left: -19px; top: 18px; width: 10px; height: 10px; }
+    .prf-sambutan { padding: 20px 18px; }
+    .prf-sambutan::after { font-size: 84px; right: 12px; }
+    .prf-tujuan-item { padding: 14px; gap: 12px; }
+    .prf-tujuan-no { width: 30px; height: 30px; font-size: 13px; border-radius: 8px; }
 
     .brt-wadah, .brt-detail { padding-top: 40px; padding-bottom: 40px; }
     .brt-kepala { flex-direction: column; align-items: stretch; }
