@@ -207,6 +207,202 @@ class DosenInformatikaSeeder extends Seeder
                 ],
             ],
         ],
+        [
+            'nidn' => '0121097601',
+            'nama' => 'Yaya Setiyadi',
+            'gelar_depan' => 'Dr.',
+            'gelar_belakang' => 'S.Si., M.T.',
+            'jenis_kelamin' => 'L',
+            'email' => 'yaya@del.ac.id',
+            'bidang_keahlian' => null,
+            'sinta_id' => null,
+            'scopus_id' => null,
+            'orcid' => null,
+            'google_scholar' => null,
+            'jabatan_fungsional' => [
+                'jabatan' => 'Asisten Ahli',
+                'tmt' => '2002-12-02',
+            ],
+            'pendidikan' => [
+                [
+                    'jenjang' => 'S1',
+                    'institusi' => 'Institut Teknologi Bandung',
+                    'program_studi' => 'Matematika',
+                    'negara' => 'Indonesia',
+                    'tahun_masuk' => 1995,
+                    'tahun_lulus' => 2000,
+                ],
+                [
+                    'jenjang' => 'S2',
+                    'institusi' => 'Institut Teknologi Bandung',
+                    'program_studi' => 'Informatika',
+                    'negara' => 'Indonesia',
+                    'tahun_masuk' => 2009,
+                    'tahun_lulus' => 2011,
+                ],
+                [
+                    'jenjang' => 'S3',
+                    'institusi' => 'Institut Teknologi Bandung',
+                    'program_studi' => '-',
+                    'negara' => 'Indonesia',
+                    'tahun_masuk' => 2021,
+                    'tahun_lulus' => 2026,
+                    'judul_tugas_akhir' => 'Strategi Pembobotan Hibrida untuk Optimasi Multi-Objektif pada Generative Adversarial Networks',
+                ],
+            ],
+        ],
+        [
+            'nidn' => '0116047301',
+            'nama' => 'Johannes Harungguan Sianipar',
+            'gelar_depan' => 'Dr.',
+            'gelar_belakang' => 'S.T., M.T.',
+            'jenis_kelamin' => 'L',
+            'email' => 'johannes@del.ac.id',
+            'bidang_keahlian' => 'Virtual Laboratory for Cyber Security e-Learning, Distributed System & Cloud Computing, Security in Cloud Computing, Machine Learning in Cyber Security',
+            'biografi' => "Pengalaman Kerja:\n• 2000 – 2002: Instructor of Cisco Networking Academy at ITB\n• 2002 – 2013: Lecturer at Institut Teknologi Del (IT Del), Indonesia\n• 2002 – 2007: Network Administrator in IT Del\n• 2004 – 2007: Head of Computer Engineering Department\n• 2011 – 2012: Vice Director of General Administration and Resources at IT Del\n• 2013 – 2019: Ph.D. Student at Hasso Plattner Institute\n\nPelatihan & Sertifikasi Profesional:\n• 2001: Cisco Networking Academy Program\n• 2002: CCNA, CCDA Certified\n\nKeahlian Profesional:\n• Programming Languages: Java, Python, C, Groovy, HTML, JavaScript\n• Operating Systems: Windows Server, Linux CentOS & Ubuntu\n• Networking & Services: TCP/IP, Wireless LAN, LAN, ATM, Frame Relay, ISDN, RIP, DNS, DHCP, Active Directory, NGINX, NFS, SNMP, NAS\n• Hardware: Cisco Catalyst, Cisco Router, Firewall (Cisco PIX, MikroTik, Fortigate), MikroTik Router, Fiber Optic",
+            'sinta_id' => null,
+            'scopus_id' => null,
+            'orcid' => null,
+            'google_scholar' => null,
+            'riwayat_jabatan' => [
+                ['jabatan' => 'Asisten Ahli', 'tmt' => '2004-01-01'],
+                ['jabatan' => 'Lektor', 'tmt' => '2012-01-01'],
+            ],
+            'pendidikan' => [
+                [
+                    'jenjang' => 'S1',
+                    'institusi' => 'STT Telkom (Telkom University)',
+                    'program_studi' => 'Teknik Elektro (Faculty of Telecommunication Engineering)',
+                    'negara' => 'Indonesia',
+                    'tahun_masuk' => 1993,
+                    'tahun_lulus' => 2000,
+                    'judul_tugas_akhir' => 'TDMA based MAC Protocol for ATM-PON',
+                ],
+                [
+                    'jenjang' => 'S2',
+                    'institusi' => 'Institut Teknologi Bandung',
+                    'program_studi' => 'Teknik Informatika (Faculty of Informatics)',
+                    'negara' => 'Indonesia',
+                    'tahun_masuk' => 2007,
+                    'tahun_lulus' => 2010,
+                    'judul_tugas_akhir' => 'Log Analysis Application Development for User Access Control on Internet Proxy Server',
+                ],
+                [
+                    'jenjang' => 'S3',
+                    'institusi' => 'Hasso Plattner Institut, University of Potsdam, Germany',
+                    'program_studi' => 'Systems Engineering',
+                    'negara' => 'Germany',
+                    'tahun_masuk' => 2013,
+                    'tahun_lulus' => 2020,
+                    'judul_tugas_akhir' => 'Towards Scalable & Secure Virtual Laboratory for Cybersecurity e-Learning',
+                ],
+            ],
+            'publikasi' => [
+                [
+                    'judul' => 'Web Usage Mining Log Akses Proxy Server Untuk Pengelolaan Akses Internet',
+                    'jenis' => 'prosiding',
+                    'nama_media' => 'Proceeding SNEEMO 2011',
+                    'penerbit' => 'Politeknik Manufaktur Astra Jakarta',
+                    'tahun' => 2011,
+                ],
+                [
+                    'judul' => 'Sistem Informasi Pelaporan Penggunaan Sumber Daya Jaringan di Politeknik Informatika Del',
+                    'jenis' => 'prosiding',
+                    'nama_media' => 'Proceeding SNEEMO 2011',
+                    'penerbit' => 'Politeknik Manufaktur Astra Jakarta',
+                    'tahun' => 2011,
+                ],
+                [
+                    'judul' => 'Construction of Agent-Based Trust in Cloud Infrastructure',
+                    'jenis' => 'prosiding',
+                    'nama_media' => 'Proceedings of the 2014 IEEE/ACM 7th International Conference on Utility and Cloud Computing',
+                    'penerbit' => 'IEEE Computer Society',
+                    'halaman' => '941-946',
+                    'anggota_lain' => 'Saleh, E., Meinel, C.',
+                    'tahun' => 2014,
+                ],
+                [
+                    'judul' => 'SecPlace: A Security-Aware Placement Model for Multi-tenant SaaS Environments',
+                    'jenis' => 'prosiding',
+                    'nama_media' => 'Proceedings of IEEE 11th Intl Conf on Autonomic and Trusted Computing',
+                    'penerbit' => 'IEEE ACT',
+                    'anggota_lain' => 'Saleh, E., Meinel, C.',
+                    'tahun' => 2014,
+                ],
+                [
+                    'judul' => 'A verification mechanism for cloud brokerage system',
+                    'jenis' => 'prosiding',
+                    'nama_media' => 'Proceedings of 2015 Second International Conference on Computer Science, Computer Engineering, and Social Media (CSCESM)',
+                    'penerbit' => 'IEEE',
+                    'halaman' => '143-148',
+                    'anggota_lain' => 'Meinel, C.',
+                    'tahun' => 2015,
+                ],
+                [
+                    'judul' => 'A container-based virtual laboratory for internet security e-learning',
+                    'jenis' => 'jurnal',
+                    'nama_media' => 'International Journal of Learning and Teaching (IJLT)',
+                    'volume' => '2',
+                    'nomor' => '2',
+                    'halaman' => '121-128',
+                    'anggota_lain' => 'Willems, C., Meinel, C.',
+                    'tahun' => 2016,
+                ],
+                [
+                    'judul' => 'Crowdresourcing Virtual Laboratory Architecture On Hybrid Cloud',
+                    'jenis' => 'prosiding',
+                    'nama_media' => 'INTED2016 Proceedings, 10th International Technology, Education and Development Conference',
+                    'penerbit' => 'IATED',
+                    'halaman' => '2940-2949',
+                    'anggota_lain' => 'Willems, C., Meinel, C.',
+                    'tahun' => 2016,
+                ],
+                [
+                    'judul' => 'Signed URL for an Isolated Web Server in a Virtual Laboratory',
+                    'jenis' => 'prosiding',
+                    'nama_media' => 'Proceedings of the 2017 9th International Conference on Education Technology and Computers',
+                    'penerbit' => 'ACM',
+                    'halaman' => '218-222',
+                    'anggota_lain' => 'Willems, C., Meinel, C.',
+                    'tahun' => 2017,
+                ],
+                [
+                    'judul' => 'Team Placement in Crowd-Resourcing Virtual Laboratory for IT Security e-Learning',
+                    'jenis' => 'prosiding',
+                    'nama_media' => 'Proceedings of the 2017 International Conference on Cloud and Big Data Computing',
+                    'penerbit' => 'ACM',
+                    'halaman' => '60-66',
+                    'anggota_lain' => 'Willems, C., Meinel, C.',
+                    'tahun' => 2017,
+                ],
+                [
+                    'judul' => 'Virtual Machine Integrity Verification in Crowd-Resourcing Virtual Laboratory',
+                    'jenis' => 'prosiding',
+                    'nama_media' => '2018 IEEE 11th Conference on Service-Oriented Computing and Applications (SOCA)',
+                    'penerbit' => 'ACM',
+                    'halaman' => '169-176',
+                    'anggota_lain' => 'Willems, C., Meinel, C.',
+                    'tahun' => 2018,
+                ],
+                [
+                    'judul' => 'Moving Sensitive Data Against Live Memory Dumping, Spectre and Meltdown Attacks',
+                    'jenis' => 'prosiding',
+                    'nama_media' => '2018 26th International Conference on Systems Engineering (ICSEng)',
+                    'penerbit' => 'IEEE',
+                    'anggota_lain' => 'Sukmana, M., Meinel, C.',
+                    'tahun' => 2018,
+                ],
+                [
+                    'judul' => 'Virtual Machine Integration & Fault Recovery in Crowd-Resourcing Virtual Laboratory',
+                    'jenis' => 'prosiding',
+                    'nama_media' => 'Proceedings of the 2019 7th International Conference on Computer and Communications Management (ICCCM 2019)',
+                    'penerbit' => 'ACM',
+                    'halaman' => '224-230',
+                    'anggota_lain' => 'Meinel, C.',
+                    'tahun' => 2019,
+                ],
+            ],
+        ],
     ];
 
     public function run(): void
@@ -214,6 +410,7 @@ class DosenInformatikaSeeder extends Seeder
         $hasil = ['baru' => 0, 'diperbarui' => 0, 'dilewati' => 0];
         $kolomOpsional = [
             'bidang_keahlian',
+            'biografi',
             'sinta_id',
             'scopus_id',
             'url_sinta',
@@ -252,7 +449,7 @@ class DosenInformatikaSeeder extends Seeder
                 continue;
             }
 
-            $jabatanFungsional = $d['jabatan_fungsional'] ?? null;
+            $jabatanFungsional = $d['riwayat_jabatan'] ?? (isset($d['jabatan_fungsional']) ? [$d['jabatan_fungsional']] : []);
             $pendidikan = $d['pendidikan'] ?? [];
             $publikasi = $d['publikasi'] ?? [];
             $penelitian = $d['penelitian'] ?? [];
@@ -267,6 +464,7 @@ class DosenInformatikaSeeder extends Seeder
                 'jenis_kelamin' => $d['jenis_kelamin'] ?? null,
                 'email' => $d['email'],
                 'bidang_keahlian' => $d['bidang_keahlian'] ?? null,
+                'biografi' => $d['biografi'] ?? null,
                 'sinta_id' => $d['sinta_id'] ?? null,
                 'scopus_id' => $d['scopus_id'] ?? null,
                 'orcid' => $d['orcid'] ?? null,
@@ -315,14 +513,22 @@ class DosenInformatikaSeeder extends Seeder
                     $hasil['baru']++;
                 }
 
-                if (is_array($jabatanFungsional) && filled($jabatanFungsional['jabatan'] ?? null) && filled($jabatanFungsional['tmt'] ?? null)) {
-                    DB::table('riwayat_jabatan_fungsional')->upsert(
-                        [[
+                $barisJafung = array_values(array_filter(
+                    array_map(function (mixed $jf) use ($dosenId, $waktu): ?array {
+                        if (!is_array($jf) || !filled($jf['jabatan'] ?? null) || !filled($jf['tmt'] ?? null)) {
+                            return null;
+                        }
+                        return [
                             'dosen_id' => $dosenId,
-                            'jabatan' => $jabatanFungsional['jabatan'],
-                            'tmt' => $jabatanFungsional['tmt'],
+                            'jabatan' => $jf['jabatan'],
+                            'tmt' => $jf['tmt'],
                             'updated_at' => $waktu,
-                        ]],
+                        ];
+                    }, $jabatanFungsional),
+                ));
+                if ($barisJafung !== []) {
+                    DB::table('riwayat_jabatan_fungsional')->upsert(
+                        $barisJafung,
                         ['dosen_id', 'jabatan'],
                         ['tmt', 'updated_at'],
                     );
@@ -358,6 +564,10 @@ class DosenInformatikaSeeder extends Seeder
                         'jenis' => $pub['jenis'],
                         'nama_media' => $pub['nama_media'],
                         'penerbit' => $pub['penerbit'] ?? null,
+                        'volume' => $pub['volume'] ?? null,
+                        'nomor' => $pub['nomor'] ?? null,
+                        'halaman' => $pub['halaman'] ?? null,
+                        'anggota_lain' => $pub['anggota_lain'] ?? null,
                         'status' => 'disetujui',
                         'diverifikasi_oleh' => $adminId,
                         'diverifikasi_pada' => $waktu,
