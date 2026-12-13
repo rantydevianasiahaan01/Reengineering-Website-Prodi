@@ -190,6 +190,7 @@
 }
 .prf-sejarah-item {
     position: relative;
+    scroll-margin-top: 96px;
     background: #fff;
     border: 1px solid var(--line, #e4e9f2);
     border-left: 4px solid var(--accent, #2284c3);
@@ -400,13 +401,141 @@
     line-height: 1.35;
 }
 
+/* Tonggak Penting (sidebar timeline card) */
+.prf-tonggak {
+    border-top: 4px solid var(--accent, #2284c3);
+    background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    gap: 16px;
+}
+@media (min-width: 960px) {
+    .prf-tonggak {
+        position: sticky;
+        top: 96px;
+    }
+}
+.prf-tonggak-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+.prf-tonggak-title {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--ink, #0f1b33);
+    line-height: 1.25;
+}
+.prf-tonggak-title::after {
+    content: "";
+    width: 44px;
+    height: 3.5px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--tema-navy, #0f1b4d) 0%, var(--accent, #2284c3) 100%);
+}
+.prf-tonggak-list {
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.prf-tonggak-list::before {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 12px;
+    bottom: 12px;
+    width: 2px;
+    background: linear-gradient(180deg, var(--accent, #2284c3) 0%, rgba(34, 132, 195, .2) 100%);
+}
+.prf-tonggak-item {
+    position: relative;
+}
+.prf-tonggak-item::before {
+    content: "";
+    position: absolute;
+    left: -20px;
+    top: 16px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent, #2284c3);
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 2px rgba(34, 132, 195, .3);
+}
+.prf-tonggak-item.is-sorot::before {
+    background: var(--tema-navy, #0f1b4d);
+    box-shadow: 0 0 0 2px rgba(15, 27, 77, .28);
+}
+.prf-tonggak-link {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--line, #e4e9f2);
+    background: #fff;
+    text-decoration: none;
+    color: inherit;
+    transition: transform .2s ease, border-color .2s ease, background-color .2s ease, box-shadow .2s ease;
+}
+.prf-tonggak-link:hover {
+    transform: translateX(3px);
+    border-color: #bfd8ee;
+    background: #f3f8fe;
+    box-shadow: 0 4px 12px rgba(34, 132, 195, .08);
+}
+.prf-tonggak-item.is-sorot .prf-tonggak-link {
+    background: linear-gradient(135deg, #eef6fe 0%, #ffffff 100%);
+    border-color: #b7d4ee;
+}
+.prf-tonggak-tahun {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--tema-navy, #0f1b4d) 0%, var(--accent, #2284c3) 100%);
+    color: #fff;
+    letter-spacing: .02em;
+}
+.prf-tonggak-judul {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--ink, #0f1b33);
+    line-height: 1.4;
+}
+
+/* Scroll-reveal bertahap (muncul satu per satu saat digulir) */
+@media (prefers-reduced-motion: no-preference) {
+    @keyframes prf-muncul {
+        from { opacity: 0; transform: translateY(24px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .prf-js .prf-reveal:not(.prf-terlihat) {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+    .prf-js .prf-reveal.prf-terlihat {
+        animation: prf-muncul .72s cubic-bezier(.19, 1, .22, 1) var(--prf-delay, 0ms) backwards;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .prf-sejarah-item,
-    .prf-tujuan-item {
+    .prf-tujuan-item,
+    .prf-tonggak-link {
         transition: none;
     }
     .prf-sejarah-item:hover,
-    .prf-tujuan-item:hover {
+    .prf-tujuan-item:hover,
+    .prf-tonggak-link:hover {
         transform: none;
     }
 }
@@ -425,6 +554,9 @@
     .prf-sambutan::after { font-size: 84px; right: 12px; }
     .prf-tujuan-item { padding: 14px; gap: 12px; }
     .prf-tujuan-no { width: 30px; height: 30px; font-size: 13px; border-radius: 8px; }
+    .prf-tonggak { padding: 18px; }
+    .prf-tonggak-list { padding-left: 16px; }
+    .prf-tonggak-item::before { left: -16px; }
 
     .brt-wadah, .brt-detail { padding-top: 40px; padding-bottom: 40px; }
     .brt-kepala { flex-direction: column; align-items: stretch; }

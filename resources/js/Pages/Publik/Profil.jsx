@@ -1,8 +1,10 @@
 // PB-10 · Profil & Visi Misi publik (padanan public/profil.blade.php).
 import { Link } from '@inertiajs/react';
+import { useLayoutEffect, useRef } from 'react';
 import { gayaHeroFoto } from '../../Components/PageHero';
 import Kosong from '../../Components/Kosong';
 import LayoutPublik from '../../Layouts/LayoutPublik';
+import { kurangiGerak } from '../../lib/animasi';
 import { baris, namaDosen, tahun, tanggalPanjang } from '../../lib/format';
 import { useI18n } from '../../lib/i18n';
 
@@ -71,8 +73,31 @@ export function parseButirBerjudul(teks) {
     return { judul: m[1].trim(), isi: m[2].trim() };
 }
 
+export function bangunTonggak(sejarahItems, akreditasiAktif, labelAkreditasi = 'Akreditasi') {
+    const items = (sejarahItems ?? [])
+        .filter((item) => item?.tahun && item?.judul)
+        .map((item) => ({
+            tahun: item.tahun,
+            judul: item.judul,
+            href: `#${item.id}`,
+            sorot: false,
+        }));
+
+    if (akreditasiAktif?.peringkat && !items.some((item) => /akreditasi/i.test(item.judul))) {
+        items.push({
+            tahun: tahun(akreditasiAktif.berlaku_mulai) || 'Aktif',
+            judul: `${labelAkreditasi} ${akreditasiAktif.peringkat}${akreditasiAktif.lembaga ? ` (${akreditasiAktif.lembaga})` : ''}`,
+            href: '#akreditasi',
+            sorot: true,
+        });
+    }
+
+    return items;
+}
+
 export default function Profil({ profil = null, misi = [], sasaran = [], struktur = [], akreditasi = [] }) {
     const { t } = useI18n();
+    const wadahRef = useRef(null);
     const misiUrut = [...misi].sort((a, b) => (a.urutan ?? 0) - (b.urutan ?? 0));
     const strukturUrut = [...struktur].sort((a, b) => (a.urutan ?? 0) - (b.urutan ?? 0));
     const akreditasiUrut = [...akreditasi].sort((a, b) => String(b.berlaku_mulai ?? '').localeCompare(String(a.berlaku_mulai ?? '')));
@@ -83,12 +108,41 @@ export default function Profil({ profil = null, misi = [], sasaran = [], struktu
     const sejarahParagraf = profil?.sejarah
         ? profil.sejarah.split(/\r?\n\s*\r?\n/).map((p) => p.trim()).filter(Boolean)
         : [];
+    const sejarahItems = sejarahParagraf.map((p, i) => ({
+        ...parseSejarahParagraf(p),
+        id: `sejarah-item-${i}`,
+    }));
+    const tonggakItems = bangunTonggak(sejarahItems, akreditasiAktif, t('Akreditasi', 'Accreditation'));
     const sambutan = profil?.sambutan_kaprodi
         ? parseSambutan(profil.sambutan_kaprodi, kaprodiNama, kaprodi?.jabatan ?? null)
         : null;
     const sambutanParagraf = sambutan?.isi
         ? sambutan.isi.split(/\r?\n\s*\r?\n/).map((p) => p.trim()).filter(Boolean)
         : [];
+
+    useLayoutEffect(() => {
+        const wadah = wadahRef.current;
+        if (!wadah || kurangiGerak() || !('IntersectionObserver' in window)) return () => {};
+        wadah.classList.add('prf-js');
+        const observer = new IntersectionObserver(
+            (entri) => {
+                const terlihat = entri
+                    .filter((e) => e.isIntersecting)
+                    .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+                terlihat.forEach((e, idx) => {
+                    if (idx) e.target.style.setProperty('--prf-delay', `${Math.min(idx, 6) * 130}ms`);
+                    e.target.classList.add('prf-terlihat');
+                    observer.unobserve(e.target);
+                });
+            },
+            { threshold: 0.05, rootMargin: '0px 0px -40px 0px' },
+        );
+        wadah.querySelectorAll('[data-prf-reveal]').forEach((el) => observer.observe(el));
+        return () => {
+            observer.disconnect();
+            wadah.classList.remove('prf-js');
+        };
+    }, []);
 
     return (
         <LayoutPublik judul={t('Profil & Visi Misi', 'Profile & Vision Mission')} deskripsi={t('Sejarah, visi, misi, tujuan, struktur organisasi, dan akreditasi prodi', 'History, vision, mission, objectives, organization structure, and accreditation')}>
@@ -102,33 +156,30 @@ export default function Profil({ profil = null, misi = [], sasaran = [], struktu
                     </nav>
                 </div>
             </section>
-            <div className="container stack" style={{ gap: 48, paddingTop: 40, paddingBottom: 56 }}>
+            <div ref={wadahRef} className="container stack" style={{ gap: 48, paddingTop: 40, paddingBottom: 56 }}>
                 <section id="sejarah" className="split prf-sejarah-split">
                     <div className="stack">
                         <h2 className="prf-heading">{t('Sejarah Singkat', 'Brief History')}</h2>
-                        {sejarahParagraf.length > 0 ? (
+                        {sejarahItems.length > 0 ? (
                             <div className="prf-sejarah-list">
-                                {sejarahParagraf.map((p, i) => {
-                                    const item = parseSejarahParagraf(p);
-                                    return (
-                                        <article key={i} className="prf-sejarah-item">
-                                            {(item.tahun || item.judul) && (
-                                                <div className="prf-sejarah-head">
-                                                    {item.tahun && <span className="prf-sejarah-tahun">{item.tahun}</span>}
-                                                    {item.judul && <strong className="prf-sejarah-judul">{item.judul}</strong>}
-                                                </div>
-                                            )}
-                                            <p className="prf-teks-rata">{sorotTeks(item.isi)}</p>
-                                        </article>
-                                    );
-                                })}
+                                {sejarahItems.map((item, i) => (
+                                    <article key={i} id={item.id} className="prf-sejarah-item prf-reveal" data-prf-reveal>
+                                        {(item.tahun || item.judul) && (
+                                            <div className="prf-sejarah-head">
+                                                {item.tahun && <span className="prf-sejarah-tahun">{item.tahun}</span>}
+                                                {item.judul && <strong className="prf-sejarah-judul">{item.judul}</strong>}
+                                            </div>
+                                        )}
+                                        <p className="prf-teks-rata">{sorotTeks(item.isi)}</p>
+                                    </article>
+                                ))}
                             </div>
                         ) : (
                             <Kosong judul={t('Sejarah prodi belum diisi', 'Program history not yet available')} ikon="dokumen" kecil />
                         )}
                         {sambutan && (
                             <figure className="card prf-sambutan">
-                                <div className="prf-sambutan-head">
+                                <div className="prf-sambutan-head prf-reveal" data-prf-reveal>
                                     <span className="prf-sambutan-avatar" aria-hidden="true">KP</span>
                                     <div>
                                         <span className="prf-sambutan-badge">{t('Kata Sambutan', 'Welcome Remarks')}</span>
@@ -137,7 +188,7 @@ export default function Profil({ profil = null, misi = [], sasaran = [], struktu
                                 </div>
                                 <blockquote className="prf-sambutan-isi">
                                     {sambutanParagraf.map((p, i) => (
-                                        <p key={i} className="prf-teks-rata">
+                                        <p key={i} className="prf-teks-rata prf-reveal" data-prf-reveal>
                                             {i === 0 ? '“' : ''}
                                             {sorotTeks(p)}
                                             {i === sambutanParagraf.length - 1 ? '”' : ''}
@@ -145,7 +196,7 @@ export default function Profil({ profil = null, misi = [], sasaran = [], struktu
                                     ))}
                                 </blockquote>
                                 {(sambutan.nama || sambutan.jabatan) && (
-                                    <figcaption className="prf-sambutan-ttd">
+                                    <figcaption className="prf-sambutan-ttd prf-reveal" data-prf-reveal>
                                         {sambutan.nama && <span className="prf-sambutan-nama">{sambutan.nama}</span>}
                                         {sambutan.jabatan && <span className="prf-sambutan-jabatan">{sambutan.jabatan}</span>}
                                     </figcaption>
@@ -153,17 +204,26 @@ export default function Profil({ profil = null, misi = [], sasaran = [], struktu
                             </figure>
                         )}
                     </div>
-                    <div className="card">
-                        <strong style={{ color: 'var(--ink)' }}>{t('Tonggak penting', 'Key milestones')}</strong>
-                        <ul className="list-plain">
-                            {[t('Pendirian program studi', 'Establishment of study program'), t('Akreditasi pertama', 'First accreditation'), t('Pembukaan bidang peminatan baru', 'Launch of new specialization tracks'), t('Akreditasi [peringkat]', 'Accreditation [rank]')].map((item, i) => (
-                                <li key={i} style={{ display: 'flex', gap: 14 }}>
-                                    <span className="mono" style={{ color: 'var(--accent)', width: 64, flex: 'none', fontSize: 13 }}>[20xx]</span>
-                                    <span>{item}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
+                    <aside className="card prf-tonggak">
+                        <div className="prf-tonggak-head">
+                            <span className="prf-sambutan-badge">{t('Linimasa', 'Timeline')}</span>
+                            <strong className="prf-tonggak-title">{t('Tonggak Penting', 'Key Milestones')}</strong>
+                        </div>
+                        {tonggakItems.length > 0 ? (
+                            <ul className="prf-tonggak-list">
+                                {tonggakItems.map((item, i) => (
+                                    <li key={i} className={`prf-tonggak-item prf-reveal${item.sorot ? ' is-sorot' : ''}`} data-prf-reveal>
+                                        <a className="prf-tonggak-link" href={item.href}>
+                                            <span className="prf-tonggak-tahun">{item.tahun}</span>
+                                            <span className="prf-tonggak-judul">{item.judul}</span>
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <Kosong judul={t('Tonggak penting belum tersedia', 'Key milestones not yet available')} ikon="dokumen" kecil />
+                        )}
+                    </aside>
                 </section>
 
                 <section id="vmts" className="stack">
@@ -191,7 +251,7 @@ export default function Profil({ profil = null, misi = [], sasaran = [], struktu
                                 {misiUrut.map((m, i) => {
                                     const butir = parseButirBerjudul(m.teks);
                                     return (
-                                        <li key={i} className="prf-tujuan-item">
+                                        <li key={i} className="prf-tujuan-item prf-reveal" data-prf-reveal>
                                             <span className="prf-tujuan-no" aria-hidden="true">{i + 1}</span>
                                             <div className="prf-tujuan-body">
                                                 {butir.judul && <strong className="prf-tujuan-judul">{butir.judul}</strong>}
@@ -213,7 +273,7 @@ export default function Profil({ profil = null, misi = [], sasaran = [], struktu
                                 {tujuanBaris.map((item, i) => {
                                     const butir = parseButirBerjudul(item);
                                     return (
-                                        <li key={i} className="prf-tujuan-item">
+                                        <li key={i} className="prf-tujuan-item prf-reveal" data-prf-reveal>
                                             <span className="prf-tujuan-no" aria-hidden="true">{i + 1}</span>
                                             <div className="prf-tujuan-body">
                                                 {butir.judul && <strong className="prf-tujuan-judul">{butir.judul}</strong>}
