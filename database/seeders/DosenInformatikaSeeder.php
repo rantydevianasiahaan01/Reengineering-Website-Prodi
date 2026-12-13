@@ -88,6 +88,125 @@ class DosenInformatikaSeeder extends Seeder
                 ],
             ],
         ],
+        [
+            'nidn' => '0927028002',
+            'nama' => 'Arie Satia Dharma',
+            'gelar_depan' => null,
+            'gelar_belakang' => 'S.T., M.Kom.',
+            'jenis_kelamin' => 'L',
+            'email' => 'ariesatia@del.ac.id',
+            'bidang_keahlian' => 'Kecerdasan Buatan, Pembelajaran Mesin, Logika Informatika, Pengembangan Aplikasi Berbasis Web & Platform Khusus',
+            'sinta_id' => '6127565',
+            'scopus_id' => '57209451123',
+            'orcid' => null,
+            'google_scholar' => null,
+            'jabatan_fungsional' => [
+                'jabatan' => 'Lektor',
+                'tmt' => '2013-09-19',
+            ],
+            'pendidikan' => [
+                [
+                    'jenjang' => 'S1',
+                    'institusi' => 'Universitas Kristen Maranatha',
+                    'program_studi' => 'Teknik Elektro',
+                    'negara' => 'Indonesia',
+                    'tahun_masuk' => 2001,
+                    'tahun_lulus' => 2005,
+                    'judul_tugas_akhir' => 'Studi Tentang Akses Gateway (AG) Sebagai Interworking Function Antara Media Gateway Controller (MGC) dan Akses Network (AN)',
+                ],
+                [
+                    'jenjang' => 'S2',
+                    'institusi' => 'Universitas Sumatera Utara',
+                    'program_studi' => 'Teknik Informatika',
+                    'negara' => 'Indonesia',
+                    'tahun_masuk' => 2011,
+                    'tahun_lulus' => 2014,
+                    'judul_tugas_akhir' => 'Performance Algoritma Naive Bayes Menggunakan Metode Selection Bayesian Classifier (SBC)',
+                ],
+            ],
+            'publikasi' => [
+                ['judul' => 'Comparison Feature Extraction using ANN on Smoker Prediction', 'jenis' => 'jurnal', 'nama_media' => 'JURTEKSI', 'tahun' => 2024],
+                ['judul' => 'Comparison of ResNet-50 and CNN for Fruit Image Classification', 'jenis' => 'jurnal', 'nama_media' => 'Sinkron', 'tahun' => 2023],
+                ['judul' => 'Comparison of Feature Extraction Methods on Sentiment Analysis with SVM in Hotel Reviews', 'jenis' => 'jurnal', 'nama_media' => 'Sinkron', 'tahun' => 2022],
+                ['judul' => 'Penerapan Model Pembelajaran dengan Reinforcement Learning Menggunakan Simulator Carla', 'jenis' => 'jurnal', 'nama_media' => 'Jurnal Media Informatika Budidarma', 'tahun' => 2021],
+                ['judul' => 'Drug Stock Prediction at Balige HKBP Hospital Using ANFIS', 'jenis' => 'jurnal', 'nama_media' => 'Sinkron', 'tahun' => 2020],
+                ['judul' => 'Perbandingan Algoritma Naive Bayes, Id3, dan Tan pada Klasifikasi SMS Spam', 'jenis' => 'jurnal', 'nama_media' => 'JME', 'tahun' => 2019],
+                ['judul' => 'User Personalization with KNN for Recommender System', 'jenis' => 'jurnal', 'nama_media' => 'Sinkron', 'tahun' => 2019],
+                ['judul' => 'Comparative of YOLO and SSD-MobileNet in Detecting Damaged Roads', 'jenis' => 'prosiding', 'nama_media' => 'SEMNASTIK 2024 (UMI Medan)', 'tahun' => 2024],
+                ['judul' => 'Predictions using SVM with PSO for Candidates PKH', 'jenis' => 'prosiding', 'nama_media' => 'SEMNASTIK 2023 (UMM Malang)', 'tahun' => 2023],
+                ['judul' => 'Face Recognition with Edge Detection and LBP Feature Extraction', 'jenis' => 'prosiding', 'nama_media' => 'ICoSNIKOM 2022 (IT Del Toba)', 'penerbit' => 'IEEE', 'tahun' => 2022],
+                ['judul' => 'Analisis Perbandingan Algoritma PSO dan Kelelawar dalam Mengoptimasi Parameter ARIMA', 'jenis' => 'prosiding', 'nama_media' => 'CITEE (UGM, Online)', 'tahun' => 2020],
+                ['judul' => 'Dynamic Partitioning and Additional Branch Coverage for Test Case Selection', 'jenis' => 'prosiding', 'nama_media' => 'Recent Advancement Intl. Conf. (UPH Medan)', 'tahun' => 2017],
+            ],
+            'penelitian' => [
+                ['judul' => 'Pengembangan Metode Deteksi Objek Menggunakan RCNN dan Scaling RPN', 'skema' => 'internal', 'sumber_dana' => 'LPPM IT Del', 'tahun' => 2024],
+                ['judul' => 'Pengembangan Metode Pengenalan Wajah Menggunakan Jaringan Syaraf Tiruan', 'skema' => 'internal', 'sumber_dana' => 'LPPM IT Del', 'tahun' => 2023],
+                ['judul' => 'Motifs Classification of Ulos Batak Toba and Karo Using CNN', 'skema' => 'hibah_nasional', 'sumber_dana' => 'Matching Fund Kedaireka', 'tahun' => 2021],
+                ['judul' => 'Pengenalan Objek Pada Sebuah Citra Menggunakan Machine Learning', 'skema' => 'mandiri', 'sumber_dana' => 'Mandiri', 'tahun' => 2021],
+                ['judul' => 'Personalisasi Sistem Rekomendasi Menggunakan Hybrid Collaboration Filtering', 'skema' => 'internal', 'sumber_dana' => 'Hibah Internal IT Del', 'tahun' => 2019],
+            ],
+            'pkm' => [
+                ['judul' => 'Re-Engineering dan Pelatihan Website SMA Negeri 1 Balige', 'mitra' => 'SMA Negeri 1 Balige', 'lokasi' => 'Balige', 'sumber_dana' => 'LPPM IT Del', 'tahun' => 2024],
+                ['judul' => 'Sosialisasi dan Penyuluhan Pengelolaan Website Desa Pardinggaran', 'mitra' => 'Pemerintah Desa Pardinggaran', 'lokasi' => 'Desa Pardinggaran', 'sumber_dana' => 'IT Del', 'tahun' => 2023],
+                ['judul' => 'Development of Swadesain DiTenun x Kaldera Merchandise using Agile Scrum', 'mitra' => 'DiTenun x Kaldera', 'lokasi' => null, 'sumber_dana' => 'Matching Fund Kedaireka', 'tahun' => 2022],
+                ['judul' => 'Pembinaan Pengguna Aplikasi DiTenun di Kabupaten Humbang Hasundutan', 'mitra' => 'Pengguna Aplikasi DiTenun', 'lokasi' => 'Kabupaten Humbang Hasundutan', 'sumber_dana' => 'DiTenun', 'tahun' => 2021],
+                ['judul' => 'Pelatihan TIK bagi Aparatur Pemerintahan Desa Sigumpar Barat', 'mitra' => 'Pemerintahan Desa Sigumpar Barat', 'lokasi' => 'Desa Sigumpar Barat', 'sumber_dana' => 'Hibah Internal IT Del', 'tahun' => 2019],
+                ['judul' => 'Pelatihan Pemanfaatan TIK bagi Perangkat Desa se-Kab. Toba Samosir', 'mitra' => 'Perangkat Desa se-Kab. Toba Samosir', 'lokasi' => 'Kabupaten Toba Samosir', 'sumber_dana' => 'Hibah Internal IT Del', 'tahun' => 2016],
+            ],
+            'hki' => [
+                [
+                    'judul' => 'Karyawan IT Del 10 Tahun – Institut Teknologi Del',
+                    'jenis' => 'lainnya',
+                    'nomor_pendaftaran' => 'PENGHARGAAN-ITDEL-10TH-2023',
+                    'tahun' => 2023,
+                ],
+            ],
+        ],
+        [
+            'nidn' => '0119098101',
+            'nama' => 'Anthon Roberto Tampubolon',
+            'gelar_depan' => null,
+            'gelar_belakang' => 'S.Kom., M.T.',
+            'jenis_kelamin' => 'L',
+            'email' => 'anthon.roberto@del.ac.id',
+            'bidang_keahlian' => null,
+            'sinta_id' => null,
+            'scopus_id' => null,
+            'orcid' => null,
+            'google_scholar' => null,
+            'jabatan_fungsional' => [
+                'jabatan' => 'Asisten Ahli',
+                'tmt' => '2015-07-01',
+            ],
+            'pendidikan' => [
+                [
+                    'jenjang' => 'S1',
+                    'institusi' => 'STIKOM UYELINDO KUPANG',
+                    'program_studi' => 'Teknik Informatika',
+                    'negara' => 'Indonesia',
+                    'tahun_masuk' => 2005,
+                    'tahun_lulus' => 2009,
+                    'judul_tugas_akhir' => 'Sistem Pendukung keputusan dalam penerimaan siswa baru SMK Uyelindo Kupang',
+                ],
+                [
+                    'jenjang' => 'S2',
+                    'institusi' => 'Institut Teknologi Bandung',
+                    'program_studi' => 'Teknologi Informasi',
+                    'negara' => 'Indonesia',
+                    'tahun_masuk' => 2010,
+                    'tahun_lulus' => 2012,
+                    'judul_tugas_akhir' => 'Enterprise Resourche Planning Pada Perusahaan Perkebunan',
+                ],
+            ],
+            'publikasi' => [
+                [
+                    'judul' => 'Implementation of Sentiment Analysis on Twitter Using Naive Bayes Algorithm to Know the People Responses to the Debate of DKI Jakarta Governor Election',
+                    'jenis' => 'prosiding',
+                    'nama_media' => 'The 2017 3rd Recent Advancement in Informatics, Electrical and Electronics Engineering International Conference (RAIEIC)',
+                    'tahun' => 2017,
+                ],
+            ],
+        ],
     ];
 
     public function run(): void
@@ -103,6 +222,12 @@ class DosenInformatikaSeeder extends Seeder
             'google_scholar',
             'jenis_kelamin',
         ];
+        $adminId = DB::table('users')
+            ->join('roles', 'roles.id', '=', 'users.role_id')
+            ->whereIn('roles.kode', ['super_admin', 'admin'])
+            ->orderByRaw("CASE WHEN roles.kode = 'super_admin' THEN 0 ELSE 1 END")
+            ->value('users.id')
+            ?? DB::table('users')->orderBy('id')->value('id');
 
         foreach (self::DOSEN as $d) {
             if (!preg_match('/^\d{10}$/', (string) $d['nidn'])) {
@@ -129,6 +254,10 @@ class DosenInformatikaSeeder extends Seeder
 
             $jabatanFungsional = $d['jabatan_fungsional'] ?? null;
             $pendidikan = $d['pendidikan'] ?? [];
+            $publikasi = $d['publikasi'] ?? [];
+            $penelitian = $d['penelitian'] ?? [];
+            $pkm = $d['pkm'] ?? [];
+            $hki = $d['hki'] ?? [];
             $waktu = now();
 
             $data = [
@@ -151,7 +280,20 @@ class DosenInformatikaSeeder extends Seeder
                 'updated_at' => $waktu,
             ];
 
-            DB::transaction(function () use ($d, $data, $kolomOpsional, $jabatanFungsional, $pendidikan, $waktu, &$hasil): void {
+            DB::transaction(function () use (
+                $d,
+                $data,
+                $kolomOpsional,
+                $jabatanFungsional,
+                $pendidikan,
+                $publikasi,
+                $penelitian,
+                $pkm,
+                $hki,
+                $adminId,
+                $waktu,
+                &$hasil,
+            ): void {
                 $dosenId = DB::table('dosen')->where('nidn', $d['nidn'])->value('id');
 
                 if ($dosenId) {
@@ -195,13 +337,128 @@ class DosenInformatikaSeeder extends Seeder
                         'negara' => $p['negara'] ?? 'Indonesia',
                         'tahun_masuk' => $p['tahun_masuk'] ?? null,
                         'tahun_lulus' => $p['tahun_lulus'],
+                        'judul_tugas_akhir' => $p['judul_tugas_akhir'] ?? null,
                         'updated_at' => $waktu,
                     ], $pendidikan);
 
                     DB::table('riwayat_pendidikan_dosen')->upsert(
                         $barisPendidikan,
                         ['dosen_id', 'jenjang', 'program_studi', 'institusi'],
-                        ['negara', 'tahun_masuk', 'tahun_lulus', 'updated_at'],
+                        ['negara', 'tahun_masuk', 'tahun_lulus', 'judul_tugas_akhir', 'updated_at'],
+                    );
+                }
+
+                if (!$adminId && ($publikasi !== [] || $penelitian !== [] || $pkm !== [] || $hki !== [])) {
+                    $this->command?->warn("Melewati rekam jejak {$d['nama']}: belum ada akun di tabel users.");
+                    return;
+                }
+
+                foreach ($publikasi as $pub) {
+                    $barisPub = [
+                        'jenis' => $pub['jenis'],
+                        'nama_media' => $pub['nama_media'],
+                        'penerbit' => $pub['penerbit'] ?? null,
+                        'status' => 'disetujui',
+                        'diverifikasi_oleh' => $adminId,
+                        'diverifikasi_pada' => $waktu,
+                        'updated_at' => $waktu,
+                    ];
+                    $idAda = DB::table('publikasi')
+                        ->where('dosen_id', $dosenId)
+                        ->whereRaw('lower(judul) = ?', [Str::lower($pub['judul'])])
+                        ->where('tahun', $pub['tahun'])
+                        ->value('id');
+
+                    if ($idAda) {
+                        DB::table('publikasi')->where('id', $idAda)->update($barisPub);
+                    } else {
+                        DB::table('publikasi')->insert($barisPub + [
+                            'dosen_id' => $dosenId,
+                            'judul' => $pub['judul'],
+                            'tahun' => $pub['tahun'],
+                            'indeksasi' => 'tidak_terindeks',
+                            'sumber' => 'manual',
+                            'dibuat_oleh' => $adminId,
+                        ]);
+                    }
+                }
+
+                foreach ($penelitian as $pen) {
+                    $barisPen = [
+                        'skema' => $pen['skema'],
+                        'sumber_dana' => $pen['sumber_dana'] ?? null,
+                        'status' => 'disetujui',
+                        'diverifikasi_oleh' => $adminId,
+                        'diverifikasi_pada' => $waktu,
+                        'updated_at' => $waktu,
+                    ];
+                    $idAda = DB::table('penelitian')
+                        ->where('dosen_id', $dosenId)
+                        ->whereRaw('lower(judul) = ?', [Str::lower($pen['judul'])])
+                        ->where('tahun', $pen['tahun'])
+                        ->value('id');
+
+                    if ($idAda) {
+                        DB::table('penelitian')->where('id', $idAda)->update($barisPen);
+                    } else {
+                        DB::table('penelitian')->insert($barisPen + [
+                            'dosen_id' => $dosenId,
+                            'judul' => $pen['judul'],
+                            'tahun' => $pen['tahun'],
+                            'peran' => 'ketua',
+                            'dibuat_oleh' => $adminId,
+                        ]);
+                    }
+                }
+
+                foreach ($pkm as $keg) {
+                    $barisPkm = [
+                        'mitra' => $keg['mitra'] ?? null,
+                        'lokasi' => $keg['lokasi'] ?? null,
+                        'sumber_dana' => $keg['sumber_dana'] ?? null,
+                        'status' => 'disetujui',
+                        'diverifikasi_oleh' => $adminId,
+                        'diverifikasi_pada' => $waktu,
+                        'updated_at' => $waktu,
+                    ];
+                    $idAda = DB::table('pkm')
+                        ->where('dosen_id', $dosenId)
+                        ->whereRaw('lower(judul) = ?', [Str::lower($keg['judul'])])
+                        ->where('tahun', $keg['tahun'])
+                        ->value('id');
+
+                    if ($idAda) {
+                        DB::table('pkm')->where('id', $idAda)->update($barisPkm);
+                    } else {
+                        DB::table('pkm')->insert($barisPkm + [
+                            'dosen_id' => $dosenId,
+                            'judul' => $keg['judul'],
+                            'tahun' => $keg['tahun'],
+                            'peran' => 'ketua',
+                            'dibuat_oleh' => $adminId,
+                        ]);
+                    }
+                }
+
+                if ($hki !== []) {
+                    $barisHki = array_map(fn (array $item): array => [
+                        'dosen_id' => $dosenId,
+                        'judul' => $item['judul'],
+                        'jenis' => $item['jenis'],
+                        'nomor_pendaftaran' => $item['nomor_pendaftaran'],
+                        'tahun' => $item['tahun'],
+                        'tahap' => 'terdaftar',
+                        'status' => 'disetujui',
+                        'diverifikasi_oleh' => $adminId,
+                        'diverifikasi_pada' => $waktu,
+                        'dibuat_oleh' => $adminId,
+                        'updated_at' => $waktu,
+                    ], $hki);
+
+                    DB::table('hki')->upsert(
+                        $barisHki,
+                        ['dosen_id', 'jenis', 'nomor_pendaftaran'],
+                        ['judul', 'tahun', 'tahap', 'status', 'diverifikasi_oleh', 'diverifikasi_pada', 'updated_at'],
                     );
                 }
             });
