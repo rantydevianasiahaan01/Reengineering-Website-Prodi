@@ -114,7 +114,7 @@ export function pasangAnimasi(main) {
 
 // ---------- 3. Transisi pindah halaman ----------
 // Dipasang sekali di app.jsx. Saat pindah ke halaman lain (GET, alamat berbeda), isi halaman
-// memudar keluar; halaman baru lalu memudar masuk (CSS: body.publik main#konten).
+// memudar keluar; halaman baru lalu memudar masuk (CSS: body.publik & .admin main#konten).
 // Kirim formulir, filter, dan paginasi di halaman yang sama TIDAK memicu transisi ini.
 export function pasangTransisiHalaman(router) {
     if (typeof window === 'undefined' || kurangiGerak()) return;

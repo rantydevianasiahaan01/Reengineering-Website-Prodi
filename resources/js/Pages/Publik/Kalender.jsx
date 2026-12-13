@@ -7,21 +7,23 @@ import Kosong from '../../Components/Kosong';
 import { gayaHeroFoto } from '../../Components/PageHero';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 import { tanggalPanjang } from '../../lib/format';
+import { useI18n } from '../../lib/i18n';
 
 const PERIODE = [['ganjil', 'Ganjil'], ['genap', 'Genap'], ['pendek', 'Pendek']];
 const KATEGORI = { akademik: 'Akademik', ujian: 'Ujian', registrasi: 'Registrasi', libur: 'Libur', wisuda: 'Wisuda', lainnya: 'Lainnya' };
 
 export default function Kalender({ tahunAkademik = null, acara = [] }) {
+    const { t } = useI18n();
     const kelompok = PERIODE
         .map(([id, label]) => [id, label, acara.filter((a) => a.periode === id)])
         .filter(([, , isi]) => isi.length > 0);
 
     return (
-        <LayoutPublik judul="Kalender Akademik" deskripsi="Jadwal kegiatan akademik Program Studi S1 Informatika">
+        <LayoutPublik judul={t('Kalender Akademik', 'Academic Calendar')} deskripsi={t('Jadwal kegiatan akademik Program Studi S1 Informatika', 'Academic calendar of the Informatics Study Program')}>
             <section className="page-hero ph-foto" style={gayaHeroFoto('kalender')}>
                 <div className="container">
-                    <div className="breadcrumb"><Link href="/">Beranda</Link> / Kalender Akademik</div>
-                    <h1>Kalender Akademik</h1>
+                    <div className="breadcrumb"><Link href="/">{t('Beranda', 'Home')}</Link> / {t('Kalender Akademik', 'Academic Calendar')}</div>
+                    <h1>{t('Kalender Akademik', 'Academic Calendar')}</h1>
                     <p className="lead">
                         {tahunAkademik ? `Jadwal kegiatan akademik tahun akademik ${tahunAkademik}.` : 'Jadwal kegiatan akademik Program Studi S1 Informatika.'}
                     </p>

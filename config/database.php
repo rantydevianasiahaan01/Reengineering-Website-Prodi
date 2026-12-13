@@ -97,6 +97,13 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Neon (-pooler) / PgBouncer transaction pooling membutuhkan emulated prepares agar transaksi tidak abort (25P02)
+            'options' => extension_loaded('pdo_pgsql') ? [
+                PDO::ATTR_EMULATE_PREPARES => filter_var(
+                    env('DB_EMULATE_PREPARES', str_contains((string) env('DB_HOST', ''), '-pooler') || str_contains((string) env('DB_URL', ''), '-pooler')),
+                    FILTER_VALIDATE_BOOLEAN
+                ),
+            ] : [],
         ],
 
         'sqlsrv' => [

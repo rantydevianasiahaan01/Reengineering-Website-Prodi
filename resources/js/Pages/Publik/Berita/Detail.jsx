@@ -4,6 +4,7 @@
 import { Link } from '@inertiajs/react';
 import LayoutPublik from '../../../Layouts/LayoutPublik';
 import { gabung, potong, tanggal } from '../../../lib/format';
+import { useI18n } from '../../../lib/i18n';
 
 // Isi disimpan sebagai teks (formulir admin). Dipecah per paragraf pada baris kosong; dirender aman oleh React.
 function paragraf(isi) {
@@ -12,6 +13,7 @@ function paragraf(isi) {
 }
 
 export default function BeritaDetail({ berita, lainnya = [], urlDaftar = '/berita' }) {
+    const { t } = useI18n();
     const isi = paragraf(berita.isi);
     const kata = isi.join(' ').split(/\s+/).filter(Boolean).length;
     const tautan = encodeURIComponent(typeof window !== 'undefined' ? window.location.href : berita.url ?? '');
@@ -26,13 +28,13 @@ export default function BeritaDetail({ berita, lainnya = [], urlDaftar = '/berit
         <LayoutPublik judul={berita.judul} deskripsi={potong(berita.ringkasan ?? '', 155)}>
             <article className="container section stack brt-detail">
                 <div className="breadcrumb">
-                    <Link href="/">Beranda</Link> / <Link href={urlDaftar}>Berita &amp; Pengumuman</Link> / Detail
+                    <Link href="/">{t('Beranda', 'Home')}</Link> / <Link href={urlDaftar}>{t('Berita & Pengumuman', 'News & Announcements')}</Link> / {t('Detail', 'Detail')}
                 </div>
 
                 <div className="row brt-meta">
                     <span className="badge badge-info">{berita.kategori}</span>
                     <span className="muted">
-                        {gabung([berita.terbit_pada ? tanggal(berita.terbit_pada) : null, berita.penulis ? `Oleh ${berita.penulis}` : null, kata ? `${Math.max(1, Math.ceil(kata / 200))} menit baca` : null])}
+                        {gabung([berita.terbit_pada ? tanggal(berita.terbit_pada) : null, berita.penulis ? `${t('Oleh', 'By')} ${berita.penulis}` : null, kata ? `${Math.max(1, Math.ceil(kata / 200))} ${t('menit baca', 'min read')}` : null])}
                     </span>
                 </div>
 
@@ -49,9 +51,9 @@ export default function BeritaDetail({ berita, lainnya = [], urlDaftar = '/berit
                 </div>
 
                 <div className="row-between brt-aksi">
-                    <Link className="btn btn-outline" href={urlDaftar}>← Kembali ke daftar berita</Link>
+                    <Link className="btn btn-outline" href={urlDaftar}>{t('← Kembali ke daftar berita', '← Back to news list')}</Link>
                     <span className="muted">
-                        Bagikan:{' '}
+                        {t('Bagikan', 'Share')}:{' '}
                         {bagikan.map(([nama, href], i) => (
                             <span key={nama}>{i > 0 && ' · '}<a href={href} target="_blank" rel="noopener noreferrer">{nama}</a></span>
                         ))}
@@ -60,7 +62,7 @@ export default function BeritaDetail({ berita, lainnya = [], urlDaftar = '/berit
 
                 {lainnya.length > 0 && (
                     <section aria-labelledby="judul-lainnya">
-                        <h2 id="judul-lainnya" className="brt-h2-kecil">Berita lainnya</h2>
+                        <h2 id="judul-lainnya" className="brt-h2-kecil">{t('Berita lainnya', 'More news')}</h2>
                         <div className="grid-3 brt-lainnya">
                             {lainnya.map((x) => (
                                 <Link key={x.id} className="card card-link" href={x.url}>

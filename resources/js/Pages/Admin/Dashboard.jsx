@@ -77,6 +77,7 @@ export default function Dashboard({
     peran = [],
     urls = {},
     pengingatAkreditasi = [],
+    jadwalPengingatAkreditasi = null,
 }) {
     const { auth } = usePage().props;
     const [cari, setCari] = useState('');
@@ -121,6 +122,15 @@ export default function Dashboard({
             }
         >
             <PengingatAkreditasi daftar={pengingatAkreditasi} />
+            {pengingatAkreditasi.length === 0 && jadwalPengingatAkreditasi && (
+                <section className="alert alert-ok" role="status" style={{ display: 'flex', gap: 16, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', margin: 0 }}>
+                    <span>
+                        <strong>Jadwal pengingat akreditasi:</strong> Pengingat akreditasi {jadwalPengingatAkreditasi.lembaga} (SK {jadwalPengingatAkreditasi.nomor_sk}) terjadwal pada{' '}
+                        <strong>{tanggalPanjang(jadwalPengingatAkreditasi.tanggal_pengingat)}</strong> (6 bulan sebelum masa berlaku {tanggalPanjang(jadwalPengingatAkreditasi.berlaku_sampai)}).
+                    </span>
+                    <Link className="btn btn-sm btn-outline" href={jadwalPengingatAkreditasi.url}>Lihat akreditasi</Link>
+                </section>
+            )}
             <div className="grid-auto-sm">
                 <Link className="kpi" href={urls.dosen}><span className="l">Dosen tetap</span><span className="n">{kpi.dosen_tetap}</span><span className="more">Kelola →</span></Link>
                 <Link className="kpi" href={urls.mahasiswa}><span className="l">Mahasiswa aktif</span><span className="n">{angka(kpi.mhs_aktif)}</span><span className="more">Kelola →</span></Link>

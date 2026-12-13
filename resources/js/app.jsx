@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import '../css/publik-tambahan.css';
 // Tema warna biru & navy (Figma terbaru) — menimpa warna saja, hapus baris ini untuk kembali ke tema lama
 import '../css/tema-publik.css';
-// Animasi publik: masking judul, parallax gambar, transisi halaman (pasangan: lib/animasi.js)
+// Animasi: masking judul & parallax gambar (publik), transisi halaman & tombol squishy (publik & admin) (pasangan: lib/animasi.js)
 import '../css/animasi-publik.css';
 import { pasangTransisiHalaman } from './lib/animasi';
 

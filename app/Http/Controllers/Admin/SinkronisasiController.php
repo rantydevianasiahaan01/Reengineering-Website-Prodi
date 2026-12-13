@@ -62,7 +62,13 @@ class SinkronisasiController extends Controller
         $data = $request->validate([
             'dosen_id' => ['nullable', 'integer', 'exists:dosen,id'],
             'sumber' => ['required', Rule::in(['sinta', 'scopus', 'semua'])],
+            'kembali' => ['nullable', Rule::in(['riset', 'dosen', 'sinkronisasi'])],
         ]);
+        $ruteKembali = match ($data['kembali'] ?? 'sinkronisasi') {
+            'riset' => fn () => redirect()->route('admin.riset', ['tab' => 'publikasi']),
+            'dosen' => fn () => redirect()->route('admin.dosen'),
+            default => fn () => redirect()->route('admin.sinkronisasi'),
+        };
         @set_time_limit(300);
         $sumber = $data['sumber'] === 'semua' ? SinkronEksternal::SUMBER : [$data['sumber']];
         $ruang = RuangApiSinta::dariConfig()->siap();
@@ -73,7 +79,7 @@ class SinkronisasiController extends Controller
         // Hemat kuota RuangAPI (berbayar per request): "semua dosen" dibatasi jedanya.
         $massal = !($data['dosen_id'] ?? null) && $ruang && in_array('sinta', $sumber, true);
         if ($massal && ($berikut = $this->massalBerikutnya()) && $berikut->isFuture()) {
-            return redirect()->route('admin.sinkronisasi')->withErrors(['sinkron' =>
+            return $ruteKembali()->withErrors(['sinkron' =>
                 'Pembaruan semua dosen lewat RuangAPI sudah dijalankan. Bisa dijalankan lagi pada '
                 . $berikut->timezone(config('app.timezone'))->translatedFormat('d M Y H:i')
                 . '. Pembaruan per dosen tetap bisa dipakai.']);
@@ -96,13 +102,13 @@ class SinkronisasiController extends Controller
                 $log->status === 'berhasil' ? $berhasil++ : $gagal[] = "{$d->nama} (" . strtoupper($s) . "): {$log->pesan_error}";
             }
         }
-        if ($massal) {
+        if ($massal && (int) config('services.ruangapi.jeda_massal_menit', 0) > 0) {
             Cache::forever(self::KUNCI_MASSAL, now()->getTimestamp());
         }
         ActivityLog::record($request->user()->id, 'sinkron', 'metrik_penulis', $data['dosen_id'] ?? null,
             "Pembaruan " . strtoupper($data['sumber']) . ": {$berhasil} berhasil, " . count($gagal) . ' gagal');
 
-        $kembali = redirect()->route('admin.sinkronisasi');
+        $kembali = $ruteKembali();
         if ($berhasil === 0 && !$gagal) {
             return $kembali->withErrors(['sinkron' => 'Tidak ada dosen dengan SINTA ID / Scopus ID yang bisa diperbarui. Isi ID di menu Data Dosen.']);
         }
@@ -116,7 +122,7 @@ class SinkronisasiController extends Controller
 
     private function massalBerikutnya(): ?Carbon
     {
-        $jeda = (int) config('services.ruangapi.jeda_massal_menit', 1440);
+        $jeda = (int) config('services.ruangapi.jeda_massal_menit', 0);
         $terakhir = Cache::get(self::KUNCI_MASSAL);
 
         return $jeda > 0 && $terakhir ? Carbon::createFromTimestamp($terakhir)->addMinutes($jeda) : null;

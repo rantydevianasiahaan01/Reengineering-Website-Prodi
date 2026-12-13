@@ -8,31 +8,33 @@ import Kosong from '../../../Components/Kosong';
 import PageHero from '../../../Components/PageHero';
 import Paginasi from '../../../Components/Paginasi';
 import LayoutPublik from '../../../Layouts/LayoutPublik';
+import { useI18n } from '../../../lib/i18n';
 
 export default function BeritaIndex({ berita, kategori = {}, kategoriAktif = null, urlDasar = '/berita' }) {
+    const { t } = useI18n();
     const daftar = berita?.data ?? [];
     const pilih = (k) => router.get(urlDasar, k ? { kategori: k } : {}, { preserveScroll: true });
 
     return (
-        <LayoutPublik judul="Berita & Pengumuman" deskripsi="Kabar terbaru, prestasi, dan pengumuman resmi Program Studi S1 Informatika">
+        <LayoutPublik judul={t('Berita & Pengumuman', 'News & Announcements')} deskripsi={t('Kabar terbaru, prestasi, dan pengumuman resmi Program Studi S1 Informatika', 'Latest news, achievements, and official announcements of the Informatics Study Program')}>
             {/* Foto latar: public/assets/img/hero/berita.jpg (ekspor dari Figma). Tanpa file ini hero tampil gradasi biru. */}
             <PageHero
-                judul="Berita & Pengumuman"
-                lead="Kabar terbaru, prestasi, dan pengumuman resmi Program Studi S1 Informatika."
+                judul={t('Berita & Pengumuman', 'News & Announcements')}
+                lead={t('Kabar terbaru, prestasi, dan pengumuman resmi Program Studi S1 Informatika.', 'Latest news, achievements, and official announcements of the Informatics Study Program.')}
                 foto="/assets/img/hero/berita.jpg"
             />
 
             <div className="container section stack brt-wadah">
                 <div className="row-between brt-kepala">
                     <div>
-                        <h2 className="brt-h2">Terbaru</h2>
-                        <span className="muted">Diurutkan dari yang terbaru · hanya konten berstatus <b>Terbit</b> yang ditampilkan</span>
+                        <h2 className="brt-h2">{t('Terbaru', 'Latest')}</h2>
+                        <span className="muted">{t('Diurutkan dari yang terbaru · hanya konten berstatus', 'Sorted by newest · only published content')} <b>{t('Terbit', 'Published')}</b> {t('yang ditampilkan', 'is displayed')}</span>
                     </div>
                 </div>
 
-                <div className="chips" role="group" aria-label="Filter kategori berita">
-                    <button className="chip" type="button" aria-pressed={!kategoriAktif} onClick={() => pilih(null)}>Semua</button>
-                    <Link className="chip" href="/pengumuman">Pengumuman</Link>
+                <div className="chips" role="group" aria-label={t('Filter kategori berita', 'Filter news category')}>
+                    <button className="chip" type="button" aria-pressed={!kategoriAktif} onClick={() => pilih(null)}>{t('Semua', 'All')}</button>
+                    <Link className="chip" href="/pengumuman">{t('Pengumuman', 'Announcements')}</Link>
                     {Object.entries(kategori).map(([kode, label]) => (
                         <button key={kode} className="chip" type="button" aria-pressed={kategoriAktif === kode} onClick={() => pilih(kode)}>{label}</button>
                     ))}

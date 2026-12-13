@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Support\ActivityLog;
 use App\Support\Berkas;
+use App\Support\SertifikatPdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -203,17 +204,43 @@ class KegiatanController extends Controller
             'Content-Disposition' => 'attachment; filename="pendaftar-' . Str::limit($k->slug, 60, '') . '.csv"']);
     }
 
-    /** Tandai hadir / batal (trigger DB membuat nomor e-sertifikat saat hadir). */
+    /** Tandai hadir / tidak hadir / batal (trigger DB membuat nomor e-sertifikat saat hadir jika e_sertifikat aktif). */
     public function ubahPeserta(Request $request, int $id)
     {
         $p = DB::table('peserta_kegiatan')->find($id) ?? abort(404);
-        $v = $request->validate(['aksi' => ['required', Rule::in(['hadir', 'batal_hadir', 'batal'])]]);
-        $ubah = match ($v['aksi']) {
-            'hadir' => ['hadir' => true],        // status -> terverifikasi + nomor sertifikat oleh trigger DB
-            'batal_hadir' => ['hadir' => false],
-            'batal' => ['hadir' => false, 'status' => 'batal'],
-        };
-        DB::table('peserta_kegiatan')->where('id', $id)->update($ubah);
+        $v = $request->validate(['aksi' => ['required', Rule::in(['hadir', 'batal_hadir', 'tidak_hadir', 'batal'])]]);
+        $lamaBerkasId = null;
+
+        if ($v['aksi'] === 'hadir') {
+            DB::table('peserta_kegiatan')->where('id', $id)->update(['hadir' => true]);
+            $peserta = DB::table('peserta_kegiatan')->find($id);
+            $kegiatan = DB::table('kegiatan')->find($peserta->kegiatan_id);
+            if ($kegiatan?->e_sertifikat && $peserta?->nomor_sertifikat && !$peserta->sertifikat_berkas_id) {
+                $berkasId = SertifikatPdf::simpanUntukPeserta($peserta, $kegiatan, $request->user()->id);
+                DB::table('peserta_kegiatan')->where('id', $id)->update(['sertifikat_berkas_id' => $berkasId]);
+            }
+        } elseif (in_array($v['aksi'], ['batal_hadir', 'tidak_hadir'], true)) {
+            $lamaBerkasId = $p->sertifikat_berkas_id;
+            DB::table('peserta_kegiatan')->where('id', $id)->update([
+                'hadir' => false,
+                'waktu_hadir' => null,
+                'status' => $p->status === 'batal' ? 'batal' : 'terdaftar',
+                'nomor_sertifikat' => null,
+                'sertifikat_berkas_id' => null,
+            ]);
+            Berkas::hapus($lamaBerkasId);
+        } else {
+            $lamaBerkasId = $p->sertifikat_berkas_id;
+            DB::table('peserta_kegiatan')->where('id', $id)->update([
+                'hadir' => false,
+                'waktu_hadir' => null,
+                'status' => 'batal',
+                'nomor_sertifikat' => null,
+                'sertifikat_berkas_id' => null,
+            ]);
+            Berkas::hapus($lamaBerkasId);
+        }
+
         return redirect()->route('admin.kegiatan', ['tab' => 'daftar', 'peserta_kegiatan' => $p->kegiatan_id])->with('ok', "Data peserta {$p->nama} diperbarui.");
     }
 }

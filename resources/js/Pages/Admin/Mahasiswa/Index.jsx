@@ -91,7 +91,7 @@ function FormMahasiswa({ editMhs, daftarDosen, peminatan, statusPilihan, jalurPi
                 </Field>
             </div></fieldset>
             <div className="form-actions">
-                <Link className="btn btn-outline" href={`${url.dasar}#form-data`}>{editMhs ? 'Batal ubah' : 'Kosongkan'}</Link>
+                <Link className="btn btn-outline" href={url.dasar}>{editMhs ? 'Batal ubah' : 'Batal'}</Link>
                 <button className="btn" type="submit" disabled={processing}>{processing ? 'Menyimpan…' : editMhs ? 'Simpan Perubahan' : 'Simpan'}</button>
             </div>
         </form>
@@ -192,9 +192,7 @@ function FormPrestasi({ editPrestasi, daftarDosen, hariIni, url }) {
                 </Field>
             </div></fieldset>
             <div className="form-actions">
-                {editPrestasi
-                    ? <Link className="btn btn-outline" href={`${url.dasar}?tab=prestasi`}>Batal</Link>
-                    : <button className="btn btn-outline" type="button" onClick={() => form.reset()}>Batal</button>}
+                <Link className="btn btn-outline" href={`${url.dasar}?tab=prestasi`}>{editPrestasi ? 'Batal ubah' : 'Batal'}</Link>
                 <button className="btn" type="submit" disabled={processing}>{processing ? 'Menyimpan…' : 'Simpan'}</button>
             </div>
         </form>
@@ -259,22 +257,40 @@ function FormTugasAkhir({ editTa, daftarDosen, url }) {
                 </Field>
             </div></fieldset>
             <div className="form-actions">
-                {editTa
-                    ? <Link className="btn btn-outline" href={`${url.dasar}?tab=ta`}>Batal</Link>
-                    : <button className="btn btn-outline" type="button" onClick={() => form.reset()}>Batal</button>}
+                <Link className="btn btn-outline" href={`${url.dasar}?tab=ta`}>{editTa ? 'Batal ubah' : 'Batal'}</Link>
                 <button className="btn" type="submit" disabled={processing}>{processing ? 'Menyimpan…' : 'Simpan'}</button>
             </div>
         </form>
     );
 }
 
+const NON_FORM_ERRORS = new Set(['hapus', 'siakad', 'berkas', 'impor', 'keputusan', 'catatan']);
+const PRESTASI_ERROR_FIELDS = new Set(['nim_anggota', 'nama_kegiatan', 'penyelenggara', 'tingkat', 'kategori', 'peringkat', 'tanggal', 'pembimbing_id', 'bukti', 'foto', 'tautan_portofolio']);
+const TA_ERROR_FIELDS = new Set(['judul', 'pembimbing1_id', 'pembimbing2_id', 'penguji_id', 'tahap', 'tanggal_sidang', 'nilai', 'naskah']);
+
+function deteksiModeError(errors, tabAwal) {
+    const kunci = Object.keys(errors ?? {}).filter((k) => !NON_FORM_ERRORS.has(k));
+    if (kunci.length === 0) return null;
+    if (kunci.some((k) => PRESTASI_ERROR_FIELDS.has(k))) return 'prestasi';
+    if (kunci.some((k) => TA_ERROR_FIELDS.has(k))) return 'ta';
+    if (tabAwal === 'prestasi' || tabAwal === 'ta') return tabAwal;
+    return 'data';
+}
+
 export default function MahasiswaAdmin({
     kpi = {}, mahasiswa = [], prestasi = [], tugasAkhir = [], peminatan = [], daftarDosen = [], angkatan = [],
     filter = {}, paginasi = {}, editMhs = null, riwayatImpor = [], editPrestasi = null, filterTa = {}, editTa = null,
-    daftarNim = [], statusPilihan = [], jalurPilihan = [], tabAwal = 'data', hariIni = '', url = {},
+    modeTambah = null, daftarNim = [], statusPilihan = [], jalurPilihan = [], tabAwal = 'data', hariIni = '', url = {},
 }) {
     const { flash, errors } = usePage().props;
     const hasilImpor = flash?.impor_hasil;
+    const modeCrud = editMhs
+        ? 'data'
+        : editPrestasi
+            ? 'prestasi'
+            : editTa
+                ? 'ta'
+                : modeTambah ?? deteksiModeError(errors, tabAwal);
 
     const [fm, setFm] = useState({
         q: filter.q ?? '', angkatan: filter.angkatan ? String(filter.angkatan) : '',
@@ -294,7 +310,16 @@ export default function MahasiswaAdmin({
         return q ? prestasi.filter((p) => `${p.nama_mahasiswa ?? ''} ${p.nama_kegiatan ?? ''}`.toLowerCase().includes(q)) : prestasi;
     }, [cariPrestasi, prestasi]);
 
+    const [siakadProses, setSiakadProses] = useState(false);
     const formImpor = useForm({ berkas: null });
+
+    function sinkronSiakad() {
+        setSiakadProses(true);
+        router.post(url.sinkron_siakad, {}, {
+            preserveScroll: true,
+            onFinish: () => setSiakadProses(false),
+        });
+    }
 
     function filterMhsSubmit(e) {
         e.preventDefault();
@@ -396,11 +421,15 @@ export default function MahasiswaAdmin({
                                             <td><span className="nowrap">
                                                 <Link href={x.url_edit} style={{ fontWeight: 700 }}>Edit</Link>
                                                 {' · '}
-                                                <TombolHapus href={x.url_hapus} konfirmasi={`Hapus data mahasiswa ${x.nim} ${x.nama}? Tindakan ini tidak bisa dibatalkan.`} />
+                                                <TombolHapus
+                                                    href={x.url_hapus}
+                                                    konfirmasi={`Hapus data mahasiswa ${x.nim} ${x.nama}?`}
+                                                    pesan="Tindakan ini tidak bisa dibatalkan."
+                                                />
                                             </span></td>
                                         </tr>
                                     )) : (
-                                        <Kosong kolom={10} kecil ikon={adaFilterMhs ? 'cari' : 'orang'} judul={adaFilterMhs ? 'Tidak ada mahasiswa yang cocok' : 'Belum ada data mahasiswa'} pesan={adaFilterMhs ? 'Ubah kata kunci atau filter.' : 'Tambahkan lewat formulir atau impor file CSV/Excel.'} />
+                                        <Kosong kolom={10} kecil ikon={adaFilterMhs ? 'cari' : 'orang'} judul={adaFilterMhs ? 'Tidak ada mahasiswa yang cocok' : 'Belum ada data mahasiswa'} pesan={adaFilterMhs ? 'Ubah kata kunci atau filter.' : 'Tambahkan lewat tombol "+ Tambah Mahasiswa" di atas atau impor file CSV/Excel.'} />
                                     )}
                                 </tbody>
                             </table>
@@ -415,7 +444,6 @@ export default function MahasiswaAdmin({
                             )}
                         </div>
                     </section>
-                    <FormMahasiswa key={editMhs?.id ?? 'baru'} editMhs={editMhs} daftarDosen={daftarDosen} peminatan={peminatan} statusPilihan={statusPilihan} jalurPilihan={jalurPilihan} tahunSekarang={new Date().getFullYear()} url={url} />
                 </>
             ),
         },
@@ -428,6 +456,7 @@ export default function MahasiswaAdmin({
                         <div className="table-toolbar">
                             <label className="field-grow"><span className="sr-only">Cari</span><input className="input" type="search" placeholder="Cari nama atau lomba" value={cariPrestasi} onChange={(e) => setCariPrestasi(e.target.value)} /></label>
                             <span className="muted" style={{ fontSize: 13 }}>{prestasi.filter((p) => p.status === 'menunggu').length} menunggu persetujuan</span>
+                            <Link className="btn btn-sm" href={url.tambah_prestasi}>+ Tambah Prestasi</Link>
                         </div>
                         <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
                             <table className="data" id="mhs-prestasi" style={{ minWidth: 1040 }}>
@@ -466,14 +495,13 @@ export default function MahasiswaAdmin({
                                             {x.status === 'menunggu' && <VerifikasiBarisPrestasi p={x} />}
                                         </Fragment>
                                     )) : (
-                                        <Kosong kolom={9} kecil ikon={cariPrestasi ? 'cari' : 'inbox'} judul={cariPrestasi ? 'Prestasi tidak ditemukan' : 'Belum ada data prestasi'} pesan={cariPrestasi ? 'Ubah kata kunci pencarian.' : 'Catat prestasi lewat formulir di bawah. Prestasi baru menunggu persetujuan sebelum tampil di situs.'} />
+                                        <Kosong kolom={9} kecil ikon={cariPrestasi ? 'cari' : 'inbox'} judul={cariPrestasi ? 'Prestasi tidak ditemukan' : 'Belum ada data prestasi'} pesan={cariPrestasi ? 'Ubah kata kunci pencarian.' : 'Catat prestasi lewat tombol "+ Tambah Prestasi" di atas. Prestasi baru menunggu persetujuan sebelum tampil di situs.'} />
                                     )}
                                 </tbody>
                             </table>
                         </div>
                         <div className="table-foot"><span>{prestasiTampil.length} data</span></div>
                     </section>
-                    <FormPrestasi key={editPrestasi?.id ?? 'baru'} editPrestasi={editPrestasi} daftarDosen={daftarDosen} hariIni={hariIni} url={url} />
                 </>
             ),
         },
@@ -504,6 +532,7 @@ export default function MahasiswaAdmin({
                                 </select>
                             </label>
                             <button className="btn btn-outline" type="submit">Terapkan</button>
+                            <Link className="btn btn-sm" href={url.tambah_ta}>+ Tambah Tugas Akhir</Link>
                         </form>
                         <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
                             <table className="data" id="mhs-ta" style={{ minWidth: 1040 }}>
@@ -523,39 +552,75 @@ export default function MahasiswaAdmin({
                                             </span></td>
                                         </tr>
                                     )) : (
-                                        <Kosong kolom={10} kecil ikon="dokumen" judul={adaFilterTa ? 'Tidak ada tugas akhir yang cocok' : 'Belum ada data tugas akhir'} pesan="Ubah kata kunci/filter, atau tambahkan lewat formulir di bawah." />
+                                        <Kosong kolom={10} kecil ikon="dokumen" judul={adaFilterTa ? 'Tidak ada tugas akhir yang cocok' : 'Belum ada data tugas akhir'} pesan="Ubah kata kunci/filter, atau tambahkan lewat tombol '+ Tambah Tugas Akhir' di atas." />
                                     )}
                                 </tbody>
                             </table>
                         </div>
                         <div className="table-foot"><span>{tugasAkhir.length} data</span></div>
                     </section>
-                    <FormTugasAkhir key={editTa?.id ?? 'baru'} editTa={editTa} daftarDosen={daftarDosen} url={url} />
                 </>
             ),
         },
     ];
 
+    const infoCrud = {
+        data: {
+            subjudul: editMhs ? `Ubah data mahasiswa ${editMhs.nim}` : 'Tambah data mahasiswa baru',
+            kembaliLabel: 'Daftar Mahasiswa',
+            kembaliHref: url.dasar,
+        },
+        prestasi: {
+            subjudul: editPrestasi ? 'Ubah data prestasi mahasiswa' : 'Tambah data prestasi mahasiswa',
+            kembaliLabel: 'Daftar Prestasi',
+            kembaliHref: `${url.dasar}?tab=prestasi`,
+        },
+        ta: {
+            subjudul: editTa ? `Ubah tugas akhir ${editTa.nim}` : 'Tambah data tugas akhir baru',
+            kembaliLabel: 'Daftar Tugas Akhir',
+            kembaliHref: `${url.dasar}?tab=ta`,
+        },
+    }[modeCrud];
+
     return (
         <LayoutAdmin
             judul="Data Mahasiswa"
-            subjudul="Data mahasiswa, prestasi, dan tugas akhir"
+            subjudul={infoCrud ? infoCrud.subjudul : 'Data mahasiswa, prestasi, dan tugas akhir'}
             aksi={
-                <>
-                    <a className="btn btn-outline" href="#">Sinkron SIAKAD</a>
-                    <a className="btn btn-outline" href="#impor">Impor CSV / Excel</a>
-                    <a className="btn btn-outline" href="#">Ekspor</a>
-                </>
+                infoCrud ? (
+                    <Link className="btn btn-outline" href={infoCrud.kembaliHref}>← Kembali ke {infoCrud.kembaliLabel}</Link>
+                ) : (
+                    <>
+                        <button className="btn btn-outline" type="button" disabled={siakadProses} onClick={sinkronSiakad}>{siakadProses ? 'Menyinkronkan…' : 'Sinkron SIAKAD'}</button>
+                        <a className="btn btn-outline" href="#impor">Impor CSV / Excel</a>
+                        <a className="btn btn-outline" href={url.templat}>Templat CSV</a>
+                        <Link className="btn" href={url.tambah_mhs}>+ Tambah Mahasiswa</Link>
+                    </>
+                )
             }
         >
-            <div className="grid-auto-sm">
-                <div className="kpi"><span className="l">Aktif</span><span className="n">{kpi.aktif}</span></div>
-                <div className="kpi"><span className="l">Cuti</span><span className="n">{kpi.cuti}</span></div>
-                <div className="kpi"><span className="l">Non-aktif</span><span className="n">{kpi.nonaktif}</span></div>
-                <div className="kpi"><span className="l">Sedang TA</span><span className="n">{kpi.ta}</span></div>
-                <div className="kpi"><span className="l">Prestasi tahun ini</span><span className="n">{kpi.prestasi}</span></div>
-            </div>
-            <Tabs id="mhs" label="Bagian data" tabs={tabs} awal={tabAwal === 'impor' ? 'data' : tabAwal} />
+            {modeCrud === 'data' && (
+                <FormMahasiswa key={editMhs?.id ?? 'baru'} editMhs={editMhs} daftarDosen={daftarDosen} peminatan={peminatan} statusPilihan={statusPilihan} jalurPilihan={jalurPilihan} tahunSekarang={new Date().getFullYear()} url={url} />
+            )}
+            {modeCrud === 'prestasi' && (
+                <FormPrestasi key={editPrestasi?.id ?? 'baru'} editPrestasi={editPrestasi} daftarDosen={daftarDosen} hariIni={hariIni} url={url} />
+            )}
+            {modeCrud === 'ta' && (
+                <FormTugasAkhir key={editTa?.id ?? 'baru'} editTa={editTa} daftarDosen={daftarDosen} url={url} />
+            )}
+            {!modeCrud && (
+                <>
+                    {errors.siakad && <p className="alert alert-error" role="alert">{errors.siakad}</p>}
+                    <div className="grid-auto-sm">
+                        <div className="kpi"><span className="l">Aktif</span><span className="n">{kpi.aktif}</span></div>
+                        <div className="kpi"><span className="l">Cuti</span><span className="n">{kpi.cuti}</span></div>
+                        <div className="kpi"><span className="l">Non-aktif</span><span className="n">{kpi.nonaktif}</span></div>
+                        <div className="kpi"><span className="l">Sedang TA</span><span className="n">{kpi.ta}</span></div>
+                        <div className="kpi"><span className="l">Prestasi tahun ini</span><span className="n">{kpi.prestasi}</span></div>
+                    </div>
+                    <Tabs id="mhs" label="Bagian data" tabs={tabs} awal={tabAwal === 'impor' ? 'data' : tabAwal} />
+                </>
+            )}
             <datalist id="daftar-nim">{daftarNim.map((n) => <option key={n.nim} value={n.nim}>{n.nama}</option>)}</datalist>
         </LayoutAdmin>
     );

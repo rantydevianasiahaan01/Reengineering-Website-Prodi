@@ -1,5 +1,5 @@
 // PB-20/21/22 · Kegiatan, Pendaftar & Galeri (padanan admin/kegiatan.blade.php).
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import Badge from '../../../Components/Badge';
 import Field from '../../../Components/Field';
@@ -82,6 +82,16 @@ function FormKegiatan({ editKeg, hak, daftarDosen, kategoriPilihan, sasaranPilih
     const sasaranAwal = editKeg?.sasaran ? String(editKeg.sasaran).replace(/[{}]/g, '').split(',').filter(Boolean) : [];
     const kv = (k, d = '') => editKeg?.[k] ?? d;
 
+    const [lokasiHibrida, tautanHibrida] = useMemo(() => {
+        if (editKeg?.mode === 'hibrida' && editKeg?.lokasi_tautan?.includes(' | ')) {
+            const [l, t] = editKeg.lokasi_tautan.split(' | ', 2);
+            return [l ?? '', t ?? ''];
+        }
+        return ['', ''];
+    }, [editKeg]);
+    const [lokasiBagian, setLokasiBagian] = useState(lokasiHibrida);
+    const [tautanBagian, setTautanBagian] = useState(tautanHibrida);
+
     const form = useForm({
         id: editKeg?.id ?? '',
         judul: kv('judul'),
@@ -108,6 +118,22 @@ function FormKegiatan({ editKeg, hak, daftarDosen, kategoriPilihan, sasaranPilih
     const { data, setData, errors, processing } = form;
     const isi = (k) => (e) => setData(k, e.target.value);
 
+    function ubahMode(e) {
+        const modeBaru = e.target.value;
+        setData('mode', modeBaru);
+        if (modeBaru !== 'hibrida') {
+            setLokasiBagian('');
+            setTautanBagian('');
+        }
+    }
+
+    function ubahHibrida(l, t) {
+        setLokasiBagian(l);
+        setTautanBagian(t);
+        const gabungan = [l.trim(), t.trim()].filter(Boolean).join(' | ');
+        setData('lokasi_tautan', gabungan);
+    }
+
     function toggleSasaran(k) {
         setData('sasaran', data.sasaran.includes(k) ? data.sasaran.filter((x) => x !== k) : [...data.sasaran, k]);
     }
@@ -133,14 +159,35 @@ function FormKegiatan({ editKeg, hak, daftarDosen, kategoriPilihan, sasaranPilih
                         </select>
                     </Field>
                     <Field label="Mode" error={errors.mode}>
-                        <select className="input" value={data.mode} onChange={isi('mode')}>
+                        <select className="input" name="mode" value={data.mode} onChange={ubahMode}>
                             <option value="">–</option>
                             {MODE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                         </select>
                     </Field>
                     <Field label="Mulai *" error={errors.mulai}><input className="input" type="datetime-local" value={data.mulai} onChange={isi('mulai')} required /></Field>
                     <Field label="Selesai" error={errors.selesai}><input className="input" type="datetime-local" value={data.selesai} onChange={isi('selesai')} /></Field>
-                    <Field label="Lokasi / tautan" error={errors.lokasi_tautan}><input className="input" type="text" value={data.lokasi_tautan} onChange={isi('lokasi_tautan')} maxLength={255} /></Field>
+                    {data.mode === 'daring' ? (
+                        <Field label="Tautan daring" error={errors.lokasi_tautan}>
+                            <input className="input" type="url" name="lokasi_tautan" value={data.lokasi_tautan} onChange={isi('lokasi_tautan')} maxLength={255} placeholder="https://zoom.us/j/..." />
+                        </Field>
+                    ) : data.mode === 'luring' ? (
+                        <Field label="Lokasi luring" error={errors.lokasi_tautan}>
+                            <input className="input" type="text" name="lokasi_tautan" value={data.lokasi_tautan} onChange={isi('lokasi_tautan')} maxLength={255} placeholder="Ruang GD 515 / Auditorium" />
+                        </Field>
+                    ) : data.mode === 'hibrida' ? (
+                        <>
+                            <Field label="Lokasi luring" error={errors.lokasi_tautan}>
+                                <input className="input" type="text" name="lokasi_luring" value={lokasiBagian} onChange={(e) => ubahHibrida(e.target.value, tautanBagian)} maxLength={120} placeholder="Ruang GD 515 / Auditorium" />
+                            </Field>
+                            <Field label="Tautan daring" error={errors.lokasi_tautan}>
+                                <input className="input" type="url" name="tautan_daring" value={tautanBagian} onChange={(e) => ubahHibrida(lokasiBagian, e.target.value)} maxLength={120} placeholder="https://zoom.us/j/..." />
+                            </Field>
+                        </>
+                    ) : (
+                        <Field label="Lokasi / tautan" error={errors.lokasi_tautan}>
+                            <input className="input" type="text" name="lokasi_tautan" value={data.lokasi_tautan} onChange={isi('lokasi_tautan')} maxLength={255} />
+                        </Field>
+                    )}
                     <Field label="Penyelenggara" error={errors.penyelenggara}><input className="input" type="text" value={data.penyelenggara} onChange={isi('penyelenggara')} maxLength={190} /></Field>
                     <Field label="Penanggung jawab" error={errors.penanggung_jawab_id}>
                         <select className="input" value={data.penanggung_jawab_id} onChange={isi('penanggung_jawab_id')}>
@@ -178,9 +225,7 @@ function FormKegiatan({ editKeg, hak, daftarDosen, kategoriPilihan, sasaranPilih
             </fieldset>
             {bolehUbah ? (
                 <div className="form-actions">
-                    {editKeg
-                        ? <Link className="btn btn-outline" href={url.dasar}>Tutup</Link>
-                        : <button className="btn btn-outline" type="button" onClick={() => form.reset()}>Batal</button>}
+                    <Link className="btn btn-outline" href={url.dasar}>{editKeg ? 'Tutup' : 'Batal'}</Link>
                     <button className="btn" type="submit" disabled={processing}>{processing ? 'Menyimpan…' : editKeg ? 'Simpan perubahan' : 'Simpan sebagai Draf'}</button>
                 </div>
             ) : editKeg ? <p className="muted" style={{ margin: 0 }}>Isi kegiatan tidak dapat diubah pada status ini.</p> : null}
@@ -275,20 +320,32 @@ function FormGaleri({ albumAktif, daftarKegiatan, maksFoto, url }) {
                 </Field>
             </div>
             <div className="form-actions">
-                {albumAktif && <Link className="btn btn-outline" href={`${url.dasar}?tab=galeri`}>Album baru</Link>}
+                <Link className="btn btn-outline" href={`${url.dasar}?tab=galeri`}>{albumAktif ? 'Selesai / Kembali' : 'Batal'}</Link>
                 <button className="btn" type="submit" disabled={processing}>{processing ? 'Mengunggah…' : albumAktif ? 'Simpan & unggah' : 'Buat album'}</button>
             </div>
         </form>
     );
 }
 
+const NON_FORM_ERRORS = new Set(['hapus', 'aksi', 'catatan']);
+const GALERI_ERROR_FIELDS = new Set(['nama', 'alt_text_umum', 'foto', 'kredit']);
+
+function deteksiModeErrorKegiatan(errors) {
+    const kunci = Object.keys(errors ?? {}).filter((k) => !NON_FORM_ERRORS.has(k));
+    if (kunci.length === 0) return null;
+    if (kunci.some((k) => GALERI_ERROR_FIELDS.has(k))) return 'galeri';
+    return 'keg';
+}
+
 export default function KegiatanAdmin({
     kpi = {}, kegiatan = [], peserta = [], album = [], daftarKegiatan = [], daftarDosen = [], hak = {},
     filterStatus = null, editKeg = null, riwayat = [], pesertaKeg = null, albumAktif = null, fotoAlbum = [],
-    kategoriPilihan = {}, sasaranPilihan = {}, maksFoto = 20, tabAwal = 'keg', tahunSekarang = new Date().getFullYear(), url = {},
+    modeTambah = null, kategoriPilihan = {}, sasaranPilihan = {}, maksFoto = 20, tabAwal = 'keg', tahunSekarang = new Date().getFullYear(), url = {},
 }) {
+    const { errors } = usePage().props;
     const [cariKeg, setCariKeg] = useState('');
     const [pilihKegPeserta, setPilihKegPeserta] = useState(pesertaKeg ? String(pesertaKeg) : '');
+    const modeCrud = editKeg ? 'keg' : albumAktif ? 'galeri' : modeTambah ?? deteksiModeErrorKegiatan(errors);
 
     const kegiatanTampil = useMemo(() => {
         const q = cariKeg.trim().toLowerCase();
@@ -306,61 +363,54 @@ export default function KegiatanAdmin({
             kunci: 'keg',
             judul: 'Kegiatan',
             isi: (
-                <>
-                    <section className="panel panel-flush">
-                        <div className="table-toolbar">
-                            <label className="field-grow"><span className="sr-only">Cari</span><input className="input" type="search" placeholder="Cari judul" value={cariKeg} onChange={(e) => setCariKeg(e.target.value)} /></label>
-                            <nav className="chips" aria-label="Saring status">
-                                <Link className="chip" href={`${url.dasar}?status=`} aria-current={!filterStatus ? 'true' : undefined}>Semua</Link>
-                                {Object.entries(STATUS).map(([sk, sl]) => (
-                                    <Link key={sk} className="chip" href={`${url.dasar}?status=${sk}`} aria-current={filterStatus === sk ? 'true' : undefined}>{sl}</Link>
-                                ))}
-                            </nav>
-                        </div>
-                        <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
-                            <table className="data" id="keg-tabel" style={{ minWidth: 960 }}>
-                                <thead><tr><th scope="col">Judul</th><th scope="col">Kategori</th><th scope="col">Waktu</th><th scope="col">Pembuat</th><th scope="col">Pendaftar</th><th scope="col">Foto</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
-                                <tbody>
-                                    {kegiatanTampil.length > 0 ? kegiatanTampil.map((x) => (
-                                        <tr key={x.id}>
-                                            <td>
-                                                {x.judul}
-                                                {x.status === 'draf' && x.catatan_review && (
-                                                    <><br /><span style={{ fontSize: 12, color: 'var(--danger,#b42318)' }}><b>Catatan reviewer:</b> {x.catatan_review}</span></>
-                                                )}
-                                            </td>
-                                            <td>{kategoriPilihan[x.kategori] ?? teksStatus(x.kategori)}</td>
-                                            <td>{tanggalJam(x.mulai)}</td>
-                                            <td>{x.pembuat}</td>
-                                            <td>
-                                                {x.peserta > 0
-                                                    ? <Link href={x.url_peserta}>{x.peserta}{x.kuota ? ` / ${x.kuota}` : ''}</Link>
-                                                    : <>0{x.kuota ? ` / ${x.kuota}` : ''}</>}
-                                            </td>
-                                            <td>{x.foto}</td>
-                                            <td><Badge nilai={x.status} /></td>
-                                            <td><Link href={x.url_edit} style={{ fontWeight: 700 }}>{x.status === 'review' && hak.review ? 'Tinjau' : 'Buka'}</Link></td>
-                                        </tr>
-                                    )) : (
-                                        <Kosong
-                                            kolom={8}
-                                            kecil
-                                            ikon="kalender"
-                                            judul={filterStatus ? `Tidak ada kegiatan berstatus ${STATUS[filterStatus]}` : 'Belum ada kegiatan'}
-                                            pesan={hak.tulis ? 'Buat kegiatan lewat formulir di bawah.' : 'Kegiatan yang diajukan editor akan muncul di sini.'}
-                                        />
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                        <div className="table-foot"><span>{kegiatanTampil.length} data</span></div>
-                    </section>
-
-                    {editKeg && <PanelAlurKegiatan key={`alur-${editKeg.id}`} editKeg={editKeg} riwayat={riwayat} hak={hak} />}
-                    {(hak.tulis || editKeg) && (
-                        <FormKegiatan key={editKeg?.id ?? 'baru'} editKeg={editKeg} hak={hak} daftarDosen={daftarDosen} kategoriPilihan={kategoriPilihan} sasaranPilihan={sasaranPilihan} url={url} />
-                    )}
-                </>
+                <section className="panel panel-flush">
+                    <div className="table-toolbar">
+                        <label className="field-grow"><span className="sr-only">Cari</span><input className="input" type="search" placeholder="Cari judul" value={cariKeg} onChange={(e) => setCariKeg(e.target.value)} /></label>
+                        <nav className="chips" aria-label="Saring status">
+                            <Link className="chip" href={`${url.dasar}?status=`} aria-current={!filterStatus ? 'true' : undefined}>Semua</Link>
+                            {Object.entries(STATUS).map(([sk, sl]) => (
+                                <Link key={sk} className="chip" href={`${url.dasar}?status=${sk}`} aria-current={filterStatus === sk ? 'true' : undefined}>{sl}</Link>
+                            ))}
+                        </nav>
+                    </div>
+                    <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
+                        <table className="data" id="keg-tabel" style={{ minWidth: 960 }}>
+                            <thead><tr><th scope="col">Judul</th><th scope="col">Kategori</th><th scope="col">Waktu</th><th scope="col">Pembuat</th><th scope="col">Pendaftar</th><th scope="col">Foto</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
+                            <tbody>
+                                {kegiatanTampil.length > 0 ? kegiatanTampil.map((x) => (
+                                    <tr key={x.id}>
+                                        <td>
+                                            {x.judul}
+                                            {x.status === 'draf' && x.catatan_review && (
+                                                <><br /><span style={{ fontSize: 12, color: 'var(--danger,#b42318)' }}><b>Catatan reviewer:</b> {x.catatan_review}</span></>
+                                            )}
+                                        </td>
+                                        <td>{kategoriPilihan[x.kategori] ?? teksStatus(x.kategori)}</td>
+                                        <td>{tanggalJam(x.mulai)}</td>
+                                        <td>{x.pembuat}</td>
+                                        <td>
+                                            {x.peserta > 0
+                                                ? <Link href={x.url_peserta}>{x.peserta}{x.kuota ? ` / ${x.kuota}` : ''}</Link>
+                                                : <>0{x.kuota ? ` / ${x.kuota}` : ''}</>}
+                                        </td>
+                                        <td>{x.foto}</td>
+                                        <td><Badge nilai={x.status} /></td>
+                                        <td><Link href={x.url_edit} style={{ fontWeight: 700 }}>{x.status === 'review' && hak.review ? 'Tinjau' : 'Buka'}</Link></td>
+                                    </tr>
+                                )) : (
+                                    <Kosong
+                                        kolom={8}
+                                        kecil
+                                        ikon="kalender"
+                                        judul={filterStatus ? `Tidak ada kegiatan berstatus ${STATUS[filterStatus]}` : 'Belum ada kegiatan'}
+                                        pesan={hak.tulis ? 'Buat kegiatan melalui tombol "+ Tambah Kegiatan" di atas.' : 'Kegiatan yang diajukan editor akan muncul di sini.'}
+                                    />
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div className="table-foot"><span>{kegiatanTampil.length} data</span></div>
+                </section>
             ),
         },
         {
@@ -393,9 +443,9 @@ export default function KegiatanAdmin({
                                                     className="link"
                                                     type="button"
                                                     style={{ background: 'none', border: 0, color: 'var(--link,#1d4ed8)', fontWeight: 700, cursor: 'pointer' }}
-                                                    onClick={() => router.post(p.url_ubah, { aksi: p.hadir ? 'batal_hadir' : 'hadir' }, { preserveScroll: true })}
+                                                    onClick={() => router.post(p.url_ubah, { aksi: p.hadir ? 'tidak_hadir' : 'hadir' }, { preserveScroll: true })}
                                                 >
-                                                    {p.hadir ? 'Batal hadir' : 'Tandai hadir'}
+                                                    {p.hadir ? 'Tandai tidak hadir' : 'Tandai hadir'}
                                                 </button>
                                             )}
                                         </td>
@@ -412,27 +462,56 @@ export default function KegiatanAdmin({
             kunci: 'galeri',
             judul: 'Galeri',
             isi: (
-                <>
-                    <section className="panel panel-flush">
-                        <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
-                            <table className="data" style={{ minWidth: 820 }}>
-                                <thead><tr><th scope="col">Album</th><th scope="col">Kegiatan</th><th scope="col">Foto</th><th scope="col">Pengunggah</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
-                                <tbody>
-                                    {album.length > 0 ? album.map((a) => (
-                                        <tr key={a.id} aria-current={albumAktif?.id === a.id ? 'true' : undefined} style={albumAktif?.id === a.id ? { background: 'var(--surface-2,#f6f7f9)' } : undefined}>
-                                            <td>{a.nama}</td><td>{a.kegiatan ?? '–'}</td><td>{a.jumlah_foto}</td><td>{a.pengunggah}</td><td><Badge nilai={a.status} /></td>
-                                            <td><span className="nowrap">
-                                                <Link href={a.url_kelola} style={{ fontWeight: 700 }}>Kelola foto</Link>
-                                                {' · '}
-                                                <TombolHapus href={a.url_hapus} konfirmasi={`Hapus album "${a.nama}" beserta ${a.jumlah_foto} foto?`} />
-                                            </span></td>
-                                        </tr>
-                                    )) : <Kosong kolom={6} kecil ikon="inbox" judul="Belum ada album" pesan="Buat album dan unggah foto lewat formulir di bawah." />}
-                                </tbody>
-                            </table>
-                        </div>
-                    </section>
+                <section className="panel panel-flush">
+                    <div className="table-toolbar">
+                        <span className="muted field-grow" style={{ fontSize: 13 }}>Kelola album dan dokumentasi foto kegiatan</span>
+                        <Link className="btn btn-sm" href={url.tambah_album}>+ Buat Album</Link>
+                    </div>
+                    <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
+                        <table className="data" style={{ minWidth: 820 }}>
+                            <thead><tr><th scope="col">Album</th><th scope="col">Kegiatan</th><th scope="col">Foto</th><th scope="col">Pengunggah</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
+                            <tbody>
+                                {album.length > 0 ? album.map((a) => (
+                                    <tr key={a.id} aria-current={albumAktif?.id === a.id ? 'true' : undefined} style={albumAktif?.id === a.id ? { background: 'var(--surface-2,#f6f7f9)' } : undefined}>
+                                        <td>{a.nama}</td><td>{a.kegiatan ?? '–'}</td><td>{a.jumlah_foto}</td><td>{a.pengunggah}</td><td><Badge nilai={a.status} /></td>
+                                        <td><span className="nowrap">
+                                            <Link href={a.url_kelola} style={{ fontWeight: 700 }}>Kelola foto</Link>
+                                            {' · '}
+                                            <TombolHapus href={a.url_hapus} konfirmasi={`Hapus album "${a.nama}" beserta ${a.jumlah_foto} foto?`} />
+                                        </span></td>
+                                    </tr>
+                                )) : <Kosong kolom={6} kecil ikon="inbox" judul="Belum ada album" pesan='Buat album dan unggah foto melalui tombol "+ Buat Album" di atas.' />}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            ),
+        },
+    ];
 
+    return (
+        <LayoutAdmin
+            judul="Kegiatan"
+            subjudul={modeCrud === 'galeri' ? (albumAktif ? `Kelola album “${albumAktif.nama}”` : 'Buat album galeri baru') : modeCrud === 'keg' ? (editKeg ? `Kelola kegiatan: ${editKeg.judul}` : 'Tambah kegiatan baru') : 'Alur: Draf → Review → Terbit. Hanya kegiatan Terbit yang tampil di situs.'}
+            aksi={
+                modeCrud ? (
+                    <Link className="btn btn-outline" href={modeCrud === 'galeri' ? `${url.dasar}?tab=galeri` : url.dasar}>
+                        ← Kembali ke {modeCrud === 'galeri' ? 'Daftar Galeri' : 'Daftar Kegiatan'}
+                    </Link>
+                ) : (hak.tulis ? (
+                    <Link className="btn" href={url.tambah_kegiatan}>+ Tambah Kegiatan</Link>
+                ) : null)
+            }
+        >
+            {modeCrud === 'keg' ? (
+                <>
+                    {editKeg && <PanelAlurKegiatan key={`alur-${editKeg.id}`} editKeg={editKeg} riwayat={riwayat} hak={hak} />}
+                    {(hak.tulis || editKeg) && (
+                        <FormKegiatan key={editKeg?.id ?? 'baru'} editKeg={editKeg} hak={hak} daftarDosen={daftarDosen} kategoriPilihan={kategoriPilihan} sasaranPilihan={sasaranPilihan} url={url} />
+                    )}
+                </>
+            ) : modeCrud === 'galeri' ? (
+                <>
                     {albumAktif && (
                         <section className="panel stack" id="album-foto">
                             <h2 style={{ margin: 0 }}>Foto di album “{albumAktif.nama}” ({fotoAlbum.length})</h2>
@@ -441,23 +520,20 @@ export default function KegiatanAdmin({
                             </div>
                         </section>
                     )}
-
                     <FormGaleri key={albumAktif?.id ?? 'baru'} albumAktif={albumAktif} daftarKegiatan={daftarKegiatan} maksFoto={maksFoto} url={url} />
                 </>
-            ),
-        },
-    ];
-
-    return (
-        <LayoutAdmin judul="Kegiatan" subjudul="Alur: Draf → Review → Terbit. Hanya kegiatan Terbit yang tampil di situs.">
-            <div className="grid-auto-sm">
-                <div className="kpi"><span className="l">Kegiatan {tahunSekarang}</span><span className="n">{kpi.tahun_ini}</span></div>
-                <div className="kpi"><span className="l">Akan datang</span><span className="n">{kpi.mendatang}</span></div>
-                <div className="kpi"><span className="l">Menunggu review</span><span className="n">{kpi.review}</span></div>
-                <div className="kpi"><span className="l">Pendaftar</span><span className="n">{kpi.peserta}</span></div>
-                <div className="kpi"><span className="l">Foto galeri</span><span className="n">{kpi.foto}</span></div>
-            </div>
-            <Tabs id="keg" label="Bagian kegiatan" tabs={tabs} awal={tabAwal} />
+            ) : (
+                <>
+                    <div className="grid-auto-sm">
+                        <div className="kpi"><span className="l">Kegiatan {tahunSekarang}</span><span className="n">{kpi.tahun_ini}</span></div>
+                        <div className="kpi"><span className="l">Akan datang</span><span className="n">{kpi.mendatang}</span></div>
+                        <div className="kpi"><span className="l">Menunggu review</span><span className="n">{kpi.review}</span></div>
+                        <div className="kpi"><span className="l">Pendaftar</span><span className="n">{kpi.peserta}</span></div>
+                        <div className="kpi"><span className="l">Foto galeri</span><span className="n">{kpi.foto}</span></div>
+                    </div>
+                    <Tabs id="keg" label="Bagian kegiatan" tabs={tabs} awal={tabAwal} />
+                </>
+            )}
         </LayoutAdmin>
     );
 }

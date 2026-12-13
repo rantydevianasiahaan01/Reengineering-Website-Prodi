@@ -107,7 +107,10 @@ class PublikController extends Controller
      */
     public function riset(\Illuminate\Http\Request $request)
     {
-        $filter = ['tahun' => $request->integer('tahun') ?: null, 'kk' => $request->integer('kk') ?: null];
+        $jenis = in_array($request->query('jenis'), ['jurnal', 'prosiding', 'majalah', 'lainnya'], true)
+            ? $request->query('jenis')
+            : null;
+        $filter = ['tahun' => $request->integer('tahun') ?: null, 'kk' => $request->integer('kk') ?: null, 'jenis' => $jenis];
         $syarat = ' WHERE TRUE';
         $ikat = [];
         if ($filter['tahun']) {
@@ -122,7 +125,8 @@ class PublikController extends Controller
             JOIN dosen d ON d.id = x.dosen_id{$syarat} ORDER BY {$urut}", $ikat);
 
         $penelitian = $ambil('v_penelitian_publik', 'x.tahun DESC, x.judul');
-        $publikasi = $ambil('v_publikasi_publik', 'x.tahun DESC, x.judul');
+        $publikasi = $ambil('v_publikasi_publik', 'x.tahun DESC, x.judul')
+            ->when($jenis, fn ($c) => $c->where('jenis', $jenis)->values());
         $pkm = $ambil('v_pkm_publik', 'x.tahun DESC, x.judul');
         $hki = $this->q("SELECT h.id, h.judul, h.jenis, h.tahun, d.nama AS nama_dosen FROM hki h JOIN dosen d ON d.id = h.dosen_id
             WHERE h.status = 'disetujui'" . str_replace(['WHERE TRUE', 'x.'], ['', 'h.'], $syarat) . ' ORDER BY h.tahun DESC', $ikat);
@@ -134,7 +138,10 @@ class PublikController extends Controller
         $stat = (array) DB::selectOne("SELECT
               (SELECT count(*) FROM v_penelitian_publik) AS penelitian, (SELECT count(*) FROM v_publikasi_publik) AS publikasi,
               (SELECT count(*) FROM v_publikasi_publik WHERE indeksasi = 'scopus') AS scopus,
-              (SELECT count(*) FROM v_pkm_publik) AS pkm, (SELECT count(*) FROM hki WHERE status = 'disetujui') AS hki");
+              (SELECT count(*) FROM v_pkm_publik) AS pkm, (SELECT count(*) FROM hki WHERE status = 'disetujui') AS hki,
+              (COALESCE((SELECT sum(jumlah_dana) FROM penelitian WHERE status = 'disetujui'), 0)
+               + COALESCE((SELECT sum(jumlah_dana) FROM pkm WHERE status = 'disetujui'), 0)) AS dana_hibah");
+        $stat['dana_hibah'] = (float) ($stat['dana_hibah'] ?? 0);
         $daftarTahun = $this->q("SELECT DISTINCT tahun FROM (SELECT tahun FROM v_penelitian_publik UNION SELECT tahun FROM v_publikasi_publik
             UNION SELECT tahun FROM v_pkm_publik) t ORDER BY tahun DESC")->pluck('tahun');
         $kelompokKeahlian = $this->q('SELECT id, nama FROM kelompok_keahlian ORDER BY nama');
@@ -160,6 +167,7 @@ class PublikController extends Controller
         $KAT = \App\Http\Controllers\Admin\KegiatanController::KATEGORI;
         $semua = $this->q('SELECT v.*, k.jumlah_hadir FROM v_kegiatan_publik v JOIN kegiatan k ON k.id = v.id ORDER BY v.mulai')
             ->map(function ($k) use ($KAT) {
+                $k->kategori_kode = $k->kategori;
                 $k->kategori = $KAT[$k->kategori] ?? $k->kategori;
                 $k->poster = $this->foto($k->poster_path);
                 $k->buka_pendaftaran = (bool) $k->pendaftaran_dibuka && ($k->sisa_kuota === null || $k->sisa_kuota > 0);
@@ -178,6 +186,82 @@ class PublikController extends Controller
             'agenda' => $agenda->values(),
             'kegiatan' => $kegiatan->values(),
             'foto' => $foto->values(),
+            'kategoriPilihan' => array_values($KAT),
+            'urlEkspor' => route('public.kegiatan_ekspor'),
+            'urlSertifikat' => route('public.kegiatan_sertifikat'),
+        ]);
+    }
+
+    /** Ekspor daftar kegiatan publik terbit (CSV atau ICS) sesuai filter kategori opsional. */
+    public function kegiatanEkspor(\Illuminate\Http\Request $request)
+    {
+        $KAT = \App\Http\Controllers\Admin\KegiatanController::KATEGORI;
+        $filter = trim((string) $request->query('kategori', ''));
+        $format = strtolower((string) $request->query('format', 'csv')) === 'ics' ? 'ics' : 'csv';
+
+        $semua = $this->q('SELECT v.* FROM v_kegiatan_publik v ORDER BY v.mulai')
+            ->filter(function ($k) use ($KAT, $filter) {
+                if ($filter === '' || $filter === 'semua') {
+                    return true;
+                }
+                $label = $KAT[$k->kategori] ?? $k->kategori;
+                return $k->kategori === $filter || \Illuminate\Support\Str::slug($label) === \Illuminate\Support\Str::slug($filter);
+            })
+            ->values();
+
+        $akhiran = ($filter !== '' && $filter !== 'semua') ? '-' . \Illuminate\Support\Str::slug($filter) : '';
+
+        if ($format === 'ics') {
+            $esc = fn (?string $s) => str_replace(["\\", "\r\n", "\n", "\r", ',', ';'], ["\\\\", '\n', '\n', '\n', '\,', '\;'], (string) $s);
+            $baris = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Prodi S1 Informatika IT Del//Kegiatan//ID', 'CALSCALE:GREGORIAN'];
+            $nowUtc = now('UTC')->format('Ymd\THis\Z');
+            foreach ($semua as $k) {
+                $mulai = \Illuminate\Support\Carbon::parse($k->mulai)->utc()->format('Ymd\THis\Z');
+                $selesai = \Illuminate\Support\Carbon::parse($k->selesai ?? $k->mulai)->utc()->format('Ymd\THis\Z');
+                $katLabel = $KAT[$k->kategori] ?? $k->kategori;
+                $baris[] = 'BEGIN:VEVENT';
+                $baris[] = "UID:kegiatan-{$k->id}@if.del.ac.id";
+                $baris[] = "DTSTAMP:{$nowUtc}";
+                $baris[] = "DTSTART:{$mulai}";
+                $baris[] = "DTEND:{$selesai}";
+                $baris[] = 'SUMMARY:' . $esc($k->judul);
+                $baris[] = 'CATEGORIES:' . $esc($katLabel);
+                if (!empty($k->lokasi_tautan)) {
+                    $baris[] = 'LOCATION:' . $esc($k->lokasi_tautan);
+                }
+                if (!empty($k->deskripsi)) {
+                    $baris[] = 'DESCRIPTION:' . $esc(\Illuminate\Support\Str::limit($k->deskripsi, 300));
+                }
+                $baris[] = 'END:VEVENT';
+            }
+            $baris[] = 'END:VCALENDAR';
+
+            return response(implode("\r\n", $baris) . "\r\n", 200, [
+                'Content-Type' => 'text/calendar; charset=UTF-8',
+                'Content-Disposition' => 'attachment; filename="kegiatan-prodi' . $akhiran . '.ics"',
+            ]);
+        }
+
+        $f = fopen('php://temp', 'r+');
+        fwrite($f, "\xEF\xBB\xBF");
+        fputcsv($f, ['Judul', 'Kategori', 'Mulai', 'Selesai', 'Mode', 'Lokasi / Tautan', 'Pembicara', 'Penyelenggara'], ';', '"', '');
+        foreach ($semua as $k) {
+            fputcsv($f, [
+                $k->judul,
+                $KAT[$k->kategori] ?? $k->kategori,
+                $k->mulai,
+                $k->selesai ?? '',
+                $k->mode ?? '',
+                $k->lokasi_tautan ?? '',
+                $k->pembicara ?? '',
+                $k->penyelenggara ?? '',
+            ], ';', '"', '');
+        }
+        rewind($f);
+
+        return response(stream_get_contents($f), 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="kegiatan-prodi' . $akhiran . '.csv"',
         ]);
     }
 
@@ -200,6 +284,69 @@ class PublikController extends Controller
             'fotoKegiatan' => $fotoKegiatan->values(),
             'urlDaftar' => route('public.kegiatan_daftar', $k->id),
             'urlSemua' => route('public.kegiatan'),
+            'urlSertifikat' => route('public.kegiatan_sertifikat'),
+        ]);
+    }
+
+    /** Halaman cek & unduh e-sertifikat kegiatan berdasarkan kode pendaftaran. */
+    public function sertifikat(\Illuminate\Http\Request $request)
+    {
+        return \Inertia\Inertia::render('Publik/Kegiatan/Sertifikat', [
+            'kodeAwal' => (string) $request->query('kode', ''),
+            'urlUnduh' => route('public.kegiatan_sertifikat_unduh'),
+            'urlKegiatan' => route('public.kegiatan'),
+        ]);
+    }
+
+    /** Unduh e-sertifikat PDF berdasarkan kode pendaftaran (hanya jika peserta hadir & e-sertifikat aktif). */
+    public function unduhSertifikat(\Illuminate\Http\Request $request)
+    {
+        $v = $request->validate([
+            'kode' => ['required', 'string', 'max:40'],
+        ], ['kode.required' => 'Masukkan kode pendaftaran terlebih dahulu.']);
+
+        $kode = strtoupper(trim($v['kode']));
+        $p = DB::selectOne(
+            'SELECT pk.id, pk.kode_pendaftaran, pk.nama, pk.status, pk.hadir, pk.nomor_sertifikat,
+                    pk.sertifikat_berkas_id, k.judul AS judul_kegiatan, k.mulai, k.e_sertifikat,
+                    b.path_penyimpanan AS sertifikat_path, b.jenis AS berkas_jenis
+               FROM peserta_kegiatan pk
+               JOIN kegiatan k ON k.id = pk.kegiatan_id
+               LEFT JOIN berkas b ON b.id = pk.sertifikat_berkas_id
+              WHERE upper(pk.kode_pendaftaran) = ?',
+            [$kode]
+        );
+
+        if (!$p) {
+            return redirect()->route('public.kegiatan_sertifikat')
+                ->withInput()
+                ->withErrors(['kode' => 'Kode pendaftaran tidak ditemukan.']);
+        }
+
+        if (!$p->e_sertifikat) {
+            return redirect()->route('public.kegiatan_sertifikat')
+                ->withInput()
+                ->withErrors(['kode' => 'Kegiatan ini tidak menerbitkan e-sertifikat.']);
+        }
+
+        if (!$p->hadir || $p->status === 'batal' || !$p->nomor_sertifikat) {
+            return redirect()->route('public.kegiatan_sertifikat')
+                ->withInput()
+                ->withErrors(['kode' => 'Peserta belum terverifikasi hadir; e-sertifikat tidak tersedia.']);
+        }
+
+        $pdf = null;
+        if ($p->sertifikat_path) {
+            $disk = \App\Support\Berkas::disk($p->berkas_jenis ?? 'dokumen', $p->sertifikat_path);
+            if (\Illuminate\Support\Facades\Storage::disk($disk)->exists($p->sertifikat_path)) {
+                $pdf = \Illuminate\Support\Facades\Storage::disk($disk)->get($p->sertifikat_path);
+            }
+        }
+        $pdf ??= \App\Support\SertifikatPdf::buat($p->nama, $p->nomor_sertifikat, $p->judul_kegiatan, $p->mulai);
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="e-sertifikat-' . \Illuminate\Support\Str::slug($p->kode_pendaftaran) . '.pdf"',
         ]);
     }
 
@@ -239,6 +386,25 @@ class PublikController extends Controller
             return back()->withInput()->withErrors(['daftar' => $pesan]);
         }
         $kode = DB::table('peserta_kegiatan')->where('id', $pid)->value('kode_pendaftaran');
+        $keg = DB::table('v_kegiatan_publik')->where('id', $id)->first();
+        if ($keg) {
+            try {
+                \Illuminate\Support\Facades\Mail::to($data['email'])->send(
+                    new \App\Mail\KonfirmasiPendaftaranKegiatanMail(
+                        $data['nama'],
+                        (string) $kode,
+                        $keg->judul,
+                        \Illuminate\Support\Carbon::parse($keg->mulai)->locale('id')->translatedFormat('j F Y, H.i') . ' WIB',
+                        $keg->lokasi_tautan,
+                    )
+                );
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Gagal mengirim email konfirmasi pendaftaran kegiatan', [
+                    'peserta_id' => $pid,
+                    'pesan' => $e->getMessage(),
+                ]);
+            }
+        }
 
         return redirect()->route('public.kegiatan_lihat', $id)->with('pendaftaran', ['kode' => $kode, 'nama' => $data['nama'], 'email' => $data['email']]);
     }
@@ -252,15 +418,48 @@ class PublikController extends Controller
         if ($r && $r->jumlah_responden > 0) {
             $n = (int) $r->jumlah_responden;
             $laporan = $r->laporan_berkas_id ? DB::selectOne('SELECT path_penyimpanan FROM berkas WHERE id = ?', [$r->laporan_berkas_id])?->path_penyimpanan : null;
+            $T = \App\Http\Controllers\Admin\TracerController::class;
+
+            $avgKepuasan = DB::scalar(
+                'SELECT round(avg(n.skor), 1)
+                   FROM survei_pengguna_nilai n
+                   JOIN survei_pengguna s ON s.id = n.survei_id'
+            );
+
+            $instansiRows = $this->q(
+                'SELECT a.jenis_instansi, count(*) AS jumlah
+                   FROM tracer_respons tr
+                   JOIN alumni a ON a.id = tr.alumni_id
+                  WHERE tr.periode_id = ? AND a.jenis_instansi IS NOT NULL
+                  GROUP BY a.jenis_instansi',
+                [$r->periode_id]
+            );
+            if ($instansiRows->isEmpty()) {
+                $instansiRows = $this->q(
+                    'SELECT jenis_instansi, count(*) AS jumlah
+                       FROM alumni
+                      WHERE jenis_instansi IS NOT NULL
+                      GROUP BY jenis_instansi'
+                );
+            }
+            $totalInstansi = max(1, (int) $instansiRows->sum('jumlah'));
+            $instansiMap = $instansiRows->mapWithKeys(fn ($x) => [
+                ($T::JENIS_INSTANSI[$x->jenis_instansi] ?? $x->jenis_instansi) => (int) round(100 * $x->jumlah / $totalInstansi),
+            ])->all();
+
             $tracer = [
                 'periode' => $r->periode, 'responden' => $n, 'angkatan' => "{$r->tahun_lulus_dari}–{$r->tahun_lulus_sampai}",
                 'masa_tunggu' => $r->rata_masa_tunggu_bulan !== null ? str_replace('.', ',', (string) $r->rata_masa_tunggu_bulan) : null,
                 'sesuai' => (int) round(100 * $r->sesuai_bidang / $n),
                 'bekerja' => (int) round(100 * ($r->bekerja + $r->wirausaha + $r->studi_lanjut) / $n),
-                'bidang' => collect(\App\Http\Controllers\Admin\TracerController::STATUS_KERJA)
+                'bidang' => collect($T::STATUS_KERJA)
                     ->mapWithKeys(fn ($l, $k) => [$l => (int) round(100 * $r->$k / $n)])->filter()->all(),
+                'instansi' => $instansiMap,
                 'laporan' => $laporan && str_starts_with($laporan, 'publik/') ? $laporan : null,
             ];
+            if ($avgKepuasan !== null) {
+                $tracer['kepuasan'] = str_replace('.', ',', (string) $avgKepuasan);
+            }
         }
         $cerita = $this->q('SELECT * FROM v_alumni_publik ORDER BY tahun_lulus DESC LIMIT 6')
             ->map(function ($c) {
@@ -287,6 +486,7 @@ class PublikController extends Controller
             'tracerAktif' => $tracerAktif,
             'urlTracer' => route('public.tracer'),
             'urlJaringanAlumni' => route('public.formulir_isi', 'jaringan-alumni'),
+            'urlSurveiPengguna' => route('public.survei_pengguna'),
         ]);
     }
 
@@ -304,14 +504,48 @@ class PublikController extends Controller
             'kesesuaian' => $T::KESESUAIAN,
             'gaji' => $T::GAJI,
             'tahunSekarang' => (int) date('Y'),
+            'urlCek' => route('public.tracer.cek'),
             'urlKirim' => route('public.tracer.kirim'),
             'urlAlumni' => route('public.alumni'),
         ]);
     }
 
+    /** Verifikasi identitas alumni & muat jawaban sebelumnya bila sudah mengisi (TC-M15-05). */
+    public function cekTracer(\Illuminate\Http\Request $request)
+    {
+        $periode = DB::selectOne('SELECT * FROM v_tracer_aktif WHERE id = ?', [$request->integer('periode_id')]);
+        if (!$periode) {
+            return redirect()->route('public.tracer')->withErrors(['tracer' => 'Periode tracer study sedang tidak dibuka.']);
+        }
+        $data = $request->validate([
+            'nim' => ['required', 'string', 'max:20'],
+            'tahun_lulus' => ['required', 'integer', 'between:2000,2100'],
+        ], ['required' => ':attribute wajib diisi.'], ['nim' => 'NIM', 'tahun_lulus' => 'Tahun lulus']);
+
+        $alumniId = DB::selectOne('SELECT fn_cari_alumni_tracer(?, ?::smallint) AS id', [strtoupper(trim($data['nim'])), $data['tahun_lulus']])->id;
+        if (!$alumniId) {
+            return back()->withInput()->withErrors(['nim' => 'Data alumni dengan NIM dan tahun lulus tersebut tidak ditemukan.']);
+        }
+        $sudah = DB::selectOne('SELECT * FROM tracer_respons WHERE periode_id = ? AND alumni_id = ?', [$periode->id, $alumniId]);
+        if ($sudah) {
+            $jawaban = DB::table('tracer_jawaban')->where('respons_id', $sudah->id)->pluck('nilai', 'pertanyaan_id')->all();
+            return back()->withInput()->with('tracer_sudah_isi', [
+                'nim' => strtoupper(trim($data['nim'])),
+                'tahun_lulus' => (string) $data['tahun_lulus'],
+                'status_kerja' => $sudah->status_kerja ?? '',
+                'masa_tunggu_bulan' => $sudah->masa_tunggu_bulan !== null ? (string) $sudah->masa_tunggu_bulan : '',
+                'kesesuaian_bidang' => $sudah->kesesuaian_bidang ?? '',
+                'rentang_gaji' => $sudah->rentang_gaji ?? '',
+                'jawaban' => $jawaban,
+            ]);
+        }
+
+        return back()->withInput()->with('ok', 'Identitas terverifikasi. Silakan lengkapi kuesioner di bawah ini.');
+    }
+
     /**
-     * Simpan jawaban tracer. Alumni diverifikasi dengan NIM + tahun lulus (fn_cari_alumni_tracer).
-     * Sekali per periode: UNIQUE (periode_id, alumni_id). Periode/ sasaran dijaga trigger TR001/TR002.
+     * Simpan atau perbarui jawaban tracer. Alumni diverifikasi dengan NIM + tahun lulus (fn_cari_alumni_tracer).
+     * Sekali per periode: UNIQUE (periode_id, alumni_id), namun bisa diperbarui jika flag perbarui dikirim.
      */
     public function kirimTracer(\Illuminate\Http\Request $request)
     {
@@ -351,8 +585,53 @@ class PublikController extends Controller
         if (!$alumniId) {
             return back()->withInput()->withErrors(['nim' => 'Data alumni dengan NIM dan tahun lulus tersebut tidak ditemukan. Periksa kembali atau hubungi admin prodi.']);
         }
-        if (DB::selectOne('SELECT 1 AS ada FROM tracer_respons WHERE periode_id = ? AND alumni_id = ?', [$periode->id, $alumniId])) {
-            return back()->withInput()->withErrors(['nim' => 'Anda sudah mengisi tracer study untuk periode ini. Terima kasih!']);
+
+        $sudah = DB::selectOne('SELECT * FROM tracer_respons WHERE periode_id = ? AND alumni_id = ?', [$periode->id, $alumniId]);
+        if ($sudah && !$request->boolean('perbarui')) {
+            $jawabanLama = DB::table('tracer_jawaban')->where('respons_id', $sudah->id)->pluck('nilai', 'pertanyaan_id')->all();
+            return back()->withInput()
+                ->withErrors(['nim' => 'Anda sudah mengisi tracer study untuk periode ini. Terima kasih!'])
+                ->with('tracer_sudah_isi', [
+                    'nim' => strtoupper(trim($data['nim'])),
+                    'tahun_lulus' => (string) $data['tahun_lulus'],
+                    'status_kerja' => $sudah->status_kerja ?? '',
+                    'masa_tunggu_bulan' => $sudah->masa_tunggu_bulan !== null ? (string) $sudah->masa_tunggu_bulan : '',
+                    'kesesuaian_bidang' => $sudah->kesesuaian_bidang ?? '',
+                    'rentang_gaji' => $sudah->rentang_gaji ?? '',
+                    'jawaban' => $jawabanLama,
+                ]);
+        }
+
+        if ($sudah && $request->boolean('perbarui')) {
+            DB::transaction(function () use ($sudah, $alumniId, $data, $pertanyaan) {
+                DB::table('tracer_respons')->where('id', $sudah->id)->update([
+                    'status_kerja' => $data['status_kerja'],
+                    'masa_tunggu_bulan' => $data['masa_tunggu_bulan'] ?? null,
+                    'kesesuaian_bidang' => $data['kesesuaian_bidang'] ?? null,
+                    'rentang_gaji' => $data['rentang_gaji'] ?? null,
+                    'diisi_pada' => now(),
+                ]);
+                foreach ($pertanyaan as $q) {
+                    $v = $data['jawaban'][$q->id] ?? null;
+                    if ($v !== null && $v !== '') {
+                        DB::table('tracer_jawaban')->upsert(
+                            [['respons_id' => $sudah->id, 'pertanyaan_id' => $q->id, 'nilai' => (string) $v]],
+                            ['respons_id', 'pertanyaan_id'],
+                            ['nilai']
+                        );
+                    }
+                }
+                DB::table('alumni')->where('id', $alumniId)->update([
+                    'status_kerja' => $data['status_kerja'],
+                    'masa_tunggu_bulan' => $data['masa_tunggu_bulan'] ?? null,
+                    'kesesuaian_bidang' => $data['kesesuaian_bidang'] ?? null,
+                    'terakhir_isi_tracer' => now(),
+                ]);
+            });
+
+            return redirect()->route('public.tracer')
+                ->with('tracer_ok', true)
+                ->with('ok', 'Jawaban tracer study Anda berhasil diperbarui.');
         }
 
         try {
@@ -382,14 +661,99 @@ class PublikController extends Controller
         return redirect()->route('public.tracer')->with('tracer_ok', true);
     }
 
+    /** Halaman publik Survei Pengguna Lulusan oleh instansi/perusahaan (TC-M15-06). */
+    public function surveiPengguna()
+    {
+        $T = \App\Http\Controllers\Admin\TracerController::class;
+        $aspek = [
+            'etika' => 'Etika dan integritas',
+            'keahlian_bidang' => 'Keahlian pada bidang ilmu (kompetensi utama)',
+            'bahasa_asing' => 'Kemampuan berbahasa asing',
+            'teknologi_informasi' => 'Penggunaan teknologi informasi',
+            'komunikasi' => 'Kemampuan berkomunikasi',
+            'kerja_sama' => 'Kerja sama tim',
+            'pengembangan_diri' => 'Pengembangan diri',
+        ];
+
+        return \Inertia\Inertia::render('Publik/SurveiPengguna', [
+            'jenisInstansi' => $T::JENIS_INSTANSI,
+            'aspek' => $aspek,
+            'urlKirim' => route('public.survei_pengguna.kirim'),
+            'urlAlumni' => route('public.alumni'),
+        ]);
+    }
+
+    public function kirimSurveiPengguna(\Illuminate\Http\Request $request)
+    {
+        $T = \App\Http\Controllers\Admin\TracerController::class;
+        $aspekKeys = ['etika', 'keahlian_bidang', 'bahasa_asing', 'teknologi_informasi', 'komunikasi', 'kerja_sama', 'pengembangan_diri'];
+        $aturan = [
+            'nama_instansi' => ['required', 'string', 'max:190'],
+            'jenis_instansi' => ['required', \Illuminate\Validation\Rule::in(array_keys($T::JENIS_INSTANSI))],
+            'nama_penilai' => ['required', 'string', 'max:150'],
+            'jabatan_penilai' => ['nullable', 'string', 'max:150'],
+            'email_penilai' => ['required', 'email', 'max:190'],
+            'nama_alumni' => ['required', 'string', 'max:150'],
+            'saran' => ['nullable', 'string', 'max:3000'],
+        ];
+        foreach ($aspekKeys as $a) {
+            $aturan["nilai.{$a}"] = ['required', 'integer', 'between:1,4'];
+        }
+        $data = $request->validate($aturan, [
+            'required' => ':attribute wajib diisi.',
+            'email' => 'Format email tidak valid.',
+            'between' => 'Skor penilaian harus antara 1 dan 4.',
+        ], [
+            'nama_instansi' => 'Nama instansi / perusahaan',
+            'jenis_instansi' => 'Jenis instansi',
+            'nama_penilai' => 'Nama penilai',
+            'email_penilai' => 'Email penilai',
+            'nama_alumni' => 'Nama lulusan yang dinilai',
+        ]);
+
+        $periode = DB::selectOne("SELECT id FROM tracer_periode WHERE status IN ('aktif', 'diterbitkan') ORDER BY tahun_lulus_sampai DESC, id DESC LIMIT 1")
+            ?? DB::selectOne('SELECT id FROM tracer_periode ORDER BY id DESC LIMIT 1');
+
+        if (!$periode) {
+            return back()->withInput()->withErrors(['survei' => 'Belum ada periode tracer study yang tersedia untuk menampung survei pengguna.']);
+        }
+
+        DB::transaction(function () use ($periode, $data, $aspekKeys) {
+            $surveiId = DB::table('survei_pengguna')->insertGetId([
+                'periode_id' => $periode->id,
+                'nama_alumni' => trim($data['nama_alumni']),
+                'nama_instansi' => trim($data['nama_instansi']),
+                'jenis_instansi' => $data['jenis_instansi'],
+                'nama_penilai' => trim($data['nama_penilai']),
+                'jabatan_penilai' => $data['jabatan_penilai'] ?? null,
+                'email_penilai' => strtolower(trim($data['email_penilai'])),
+                'saran' => $data['saran'] ?? null,
+            ]);
+            foreach ($aspekKeys as $a) {
+                DB::table('survei_pengguna_nilai')->insert([
+                    'survei_id' => $surveiId,
+                    'aspek' => $a,
+                    'skor' => (int) $data['nilai'][$a],
+                ]);
+            }
+        });
+
+        return redirect()->route('public.survei_pengguna')->with('ok', 'Terima kasih! Penilaian survei pengguna lulusan Anda telah tersimpan.');
+    }
+
     /* ------------------------------------------------------------------ */
     /** PB-10 · Profil prodi dari versi VMTS yang AKTIF (draf tidak pernah tampil). */
     public function profil()
     {
-        $v = DB::selectOne('SELECT * FROM v_vmts_aktif');
+        $v = DB::selectOne('SELECT v.*, b.path_penyimpanan AS sk_visi_path
+                              FROM v_vmts_aktif v
+                              LEFT JOIN berkas b ON b.id = v.sk_visi_berkas_id');
+        $skVisiUrl = ($v && $v->sk_visi_path && str_starts_with($v->sk_visi_path, 'publik/'))
+            ? $this->foto($v->sk_visi_path)
+            : null;
         $profil = $v ? (object) [
-            'visi' => $v->visi, 'sk_visi' => $v->sk_visi_nomor, 'tujuan' => $v->tujuan,
-            'sejarah' => $v->sejarah, 'sambutan_kaprodi' => $v->sambutan_kaprodi,
+            'visi' => $v->visi, 'sk_visi' => $v->sk_visi_nomor, 'sk_visi_url' => $skVisiUrl,
+            'tujuan' => $v->tujuan, 'sejarah' => $v->sejarah, 'sambutan_kaprodi' => $v->sambutan_kaprodi,
         ] : null;
         $misi = $v ? $this->q('SELECT urutan, teks FROM vmts_misi WHERE versi_id = ? ORDER BY urutan', [$v->id]) : collect();
         $sasaran = $v ? $this->q('SELECT sasaran, indikator, target FROM vmts_sasaran WHERE versi_id = ? ORDER BY urutan', [$v->id]) : collect();
@@ -477,8 +841,17 @@ class PublikController extends Controller
         })->values();
 
         // React (Inertia) -> resources/js/Pages/Publik/Dosen/Index.jsx.
-        // Statistik dihitung di server dari SEMUA dosen; ke browser hanya dikirim dosen hasil filter.
-        $jafung = fn ($j) => $semua->where('jabatan_fungsional', $j)->count();
+        // Statistik dihitung di server dari SEMUA dosen aktif (termasuk tampil_publik=false),
+        // sementara kartu direktori hanya menampilkan dosen publik (v_dosen_publik).
+        $semuaAktif = $this->q("
+            SELECT d.id, d.status_kepegawaian,
+                   (SELECT j.jabatan FROM riwayat_jabatan_fungsional j
+                     WHERE j.dosen_id = d.id ORDER BY j.tmt DESC, j.id DESC LIMIT 1) AS jafung,
+                   EXISTS (SELECT 1 FROM riwayat_pendidikan_dosen r
+                            WHERE r.dosen_id = d.id AND r.jenjang = 'S3') AS punya_s3
+              FROM dosen d
+             WHERE d.aktif = true");
+        $hitungJafung = fn ($j) => $semuaAktif->filter(fn ($x) => $this->jafung($x->jafung) === $j)->count();
         return \Inertia\Inertia::render('Publik/Dosen/Index', [
             'dosen' => $dosen->map(fn ($d) => [
                 'id' => $d->id,
@@ -495,12 +868,12 @@ class PublikController extends Controller
                 'url' => route('public.dosen_profil', $d->id),
             ])->values(),
             'statistik' => [
-                'total' => $semua->count(),
-                'tetap' => $semua->where('status_kepegawaian', 'tetap')->count(),
-                'guru_besar' => $jafung('Guru Besar'),
-                'lektor_kepala' => $jafung('Lektor Kepala'),
-                'lektor' => $jafung('Lektor'),
-                's3' => $semua->filter(fn ($d) => collect($d->pendidikan)->contains('jenjang', 'S3'))->count(),
+                'total' => $semuaAktif->count(),
+                'tetap' => $semuaAktif->where('status_kepegawaian', 'tetap')->count(),
+                'guru_besar' => $hitungJafung('Guru Besar'),
+                'lektor_kepala' => $hitungJafung('Lektor Kepala'),
+                'lektor' => $hitungJafung('Lektor'),
+                's3' => $semuaAktif->where('punya_s3', true)->count(),
             ],
             'kelompokKeahlian' => $kelompokKeahlian->map(fn ($k) => ['kode' => strtolower($k->kode), 'nama' => $k->nama])->values(),
             'tendik' => $tendik->values(),
@@ -601,6 +974,7 @@ class PublikController extends Controller
             ['Jabatan', $dosen->jabatan_struktural, false],
             ['Jabatan fungsional', $dosen->jabatan_fungsional, false],
             ['Email', $dosen->tampil_email ? $dosen->email : null, false],
+            ['Kontak Prodi', !$dosen->tampil_email ? config('prodi.site.kontak') : null, false],
             ['Serdos', $dosen->serdos ? 'Ya' : null, false],
             ['SINTA ID', $dosen->sinta_id, true],
             ['Scopus ID', $dosen->scopus_id, true],
@@ -636,19 +1010,19 @@ class PublikController extends Controller
             ],
             'info' => $info,
             'tautan' => $tautan,
-            // PB-31 · metrik terbaru hasil pembaruan SINTA & Scopus (beserta tanggal pembaruan)
+            // PB-31 · metrik terbaru hasil pembaruan SINTA & Scopus (nilai default 0 bila belum disinkronkan)
             'metrik' => [
-                'sinta' => $r->sinta_diperbarui_pada ? [
-                    'skor' => $r->skor_sinta_keseluruhan !== null ? (float) $r->skor_sinta_keseluruhan : null,
-                    'skor_3_tahun' => $r->skor_sinta_3_tahun !== null ? (float) $r->skor_sinta_3_tahun : null,
+                'sinta' => [
+                    'skor' => $r->skor_sinta_keseluruhan !== null ? (float) $r->skor_sinta_keseluruhan : 0,
+                    'skor_3_tahun' => $r->skor_sinta_3_tahun !== null ? (float) $r->skor_sinta_3_tahun : 0,
                     'diperbarui_pada' => $r->sinta_diperbarui_pada,
-                ] : null,
-                'scopus' => $r->scopus_diperbarui_pada ? [
-                    'h_index' => $r->scopus_h_index,
-                    'dokumen' => $r->scopus_jumlah_dokumen,
-                    'sitasi' => $r->scopus_jumlah_sitasi,
+                ],
+                'scopus' => [
+                    'h_index' => $r->scopus_h_index ?? 0,
+                    'dokumen' => $r->scopus_jumlah_dokumen ?? 0,
+                    'sitasi' => $r->scopus_jumlah_sitasi ?? 0,
                     'diperbarui_pada' => $r->scopus_diperbarui_pada,
-                ] : null,
+                ],
             ],
             'urlDaftar' => route('public.dosen'),
         ]);

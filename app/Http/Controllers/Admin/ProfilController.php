@@ -30,7 +30,11 @@ class ProfilController extends Controller
             'visi' => ['required', 'string', 'max:2000'],
             'sk_visi_nomor' => ['nullable', 'string', 'max:100'],
             'sk_visi' => Berkas::aturan('dokumen'),
-            'misi' => ['required', 'array', 'min:1'],
+            'misi' => ['required', 'array', 'min:1', function (string $attr, mixed $val, \Closure $fail): void {
+                if (collect(is_array($val) ? $val : [])->map(fn ($m) => trim((string) $m))->filter()->isEmpty()) {
+                    $fail('Minimal satu butir misi wajib diisi.');
+                }
+            }],
             'misi.*' => ['nullable', 'string', 'max:1000'],
             'tujuan' => ['required', 'string', 'max:5000'],
             'sasaran.sasaran.*' => ['nullable', 'string', 'max:500'],

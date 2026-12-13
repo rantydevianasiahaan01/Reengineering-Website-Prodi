@@ -1,100 +1,295 @@
 // PB-10 · Profil & Visi Misi publik (padanan public/profil.blade.php).
 import { Link } from '@inertiajs/react';
+import { useLayoutEffect, useRef } from 'react';
 import { gayaHeroFoto } from '../../Components/PageHero';
 import Kosong from '../../Components/Kosong';
 import LayoutPublik from '../../Layouts/LayoutPublik';
+import { kurangiGerak } from '../../lib/animasi';
 import { baris, namaDosen, tahun, tanggalPanjang } from '../../lib/format';
+import { useI18n } from '../../lib/i18n';
 
 const namaPejabat = (s) => (s.dosen ? namaDosen(s.dosen) : (s.tendik_nama || '–'));
 
+const POLA_SOROT = new RegExp(
+    `(${[
+        'MarTuhan,\\s*Marroha,\\s*Marbisuk',
+        'SK\\s+(?:[A-Za-z]+\\s+){1,4}No\\.\\s*[A-Za-z0-9/.-]*[A-Za-z0-9/-]',
+        'rekayasa perangkat lunak,\\s*kecerdasan buatan,\\s*dan keamanan siber',
+        'akreditasi unggul(?:/baik)?',
+        'nilai kebaruan dan manfaat nyata',
+        'Politeknik Informatika Del\\s*\\(PI Del\\)',
+        'Diploma IV\\s*\\(D4\\)\\s*Teknik Informatika',
+        'Fakultas Informatika dan Teknik Elektro\\s*\\(FITE\\)',
+    ].join('|')})`,
+    'gi',
+);
+
+export function sorotTeks(teks) {
+    const str = String(teks ?? '');
+    if (!str) return str;
+    const hasil = [];
+    let last = 0;
+    let key = 0;
+    for (const m of str.matchAll(POLA_SOROT)) {
+        if (m.index > last) hasil.push(str.slice(last, m.index));
+        hasil.push(<mark key={key++} className="prf-hl">{m[0]}</mark>);
+        last = m.index + m[0].length;
+    }
+    if (last === 0) return str;
+    if (last < str.length) hasil.push(str.slice(last));
+    return hasil;
+}
+
+export function parseSejarahParagraf(teks) {
+    const str = String(teks ?? '').trim();
+    const m = str.match(/^(\d{4}(?:\s*[–—-]\s*(?:\d{4}|[A-Za-z]+))?)\s*\(([^)]+)\)\s*[.:–—-]?\s*(.+)$/s);
+    if (!m) return { tahun: null, judul: null, isi: str };
+    return { tahun: m[1].trim(), judul: m[2].trim(), isi: m[3].trim() };
+}
+
+export function parseSambutan(teks, kaprodiNama = null, kaprodiJabatan = null) {
+    const bersih = String(teks ?? '').trim().replace(/^[“"]\s*|\s*[”"]$/g, '').trim();
+    if (!bersih) return { isi: '', nama: kaprodiNama, jabatan: kaprodiJabatan };
+
+    const mJabatan = bersih.match(/^(.*?)\s+(\bKetua Program Studi[^\r\n]*)$/s);
+    if (!mJabatan) return { isi: bersih, nama: kaprodiNama, jabatan: kaprodiJabatan };
+
+    const sebelumJabatan = mJabatan[1].trim();
+    const jabatan = mJabatan[2].trim();
+    const mNama = sebelumJabatan.match(
+        /^(.*(?:\r?\n|(?<!\b(?:Prof|Dr|Ir|Drs|Dra|H|Hj))[.!?]))(?:\s*[—–-]\s*|\s+)((?:(?:Prof|Dr|Ir|Drs|Dra|H|Hj)\.\s+)*[A-Z][A-Za-z'’-]+(?:\s+(?:[A-Z]\.|[A-Za-z'’-]+)){0,5}(?:,\s*[A-Za-z0-9.\s-]+)*)\s*$/,
+    );
+
+    if (!mNama || !mNama[1].trim()) {
+        return { isi: sebelumJabatan || bersih, nama: kaprodiNama, jabatan };
+    }
+    return { isi: mNama[1].trim(), nama: mNama[2].trim(), jabatan };
+}
+
+export function parseButirBerjudul(teks) {
+    const str = String(teks ?? '').trim();
+    const m = str.match(/^([^.:—–-]{2,55}?)\s*(?:\.|:|—|–)\s+(.+)$/s);
+    if (!m) return { judul: null, isi: str };
+    return { judul: m[1].trim(), isi: m[2].trim() };
+}
+
+export function bangunTonggak(sejarahItems, akreditasiAktif, labelAkreditasi = 'Akreditasi') {
+    const items = (sejarahItems ?? [])
+        .filter((item) => item?.tahun && item?.judul)
+        .map((item) => ({
+            tahun: item.tahun,
+            judul: item.judul,
+            href: `#${item.id}`,
+            sorot: false,
+        }));
+
+    if (akreditasiAktif?.peringkat && !items.some((item) => /akreditasi/i.test(item.judul))) {
+        items.push({
+            tahun: tahun(akreditasiAktif.berlaku_mulai) || 'Aktif',
+            judul: `${labelAkreditasi} ${akreditasiAktif.peringkat}${akreditasiAktif.lembaga ? ` (${akreditasiAktif.lembaga})` : ''}`,
+            href: '#akreditasi',
+            sorot: true,
+        });
+    }
+
+    return items;
+}
+
 export default function Profil({ profil = null, misi = [], sasaran = [], struktur = [], akreditasi = [] }) {
+    const { t } = useI18n();
+    const wadahRef = useRef(null);
     const misiUrut = [...misi].sort((a, b) => (a.urutan ?? 0) - (b.urutan ?? 0));
     const strukturUrut = [...struktur].sort((a, b) => (a.urutan ?? 0) - (b.urutan ?? 0));
     const akreditasiUrut = [...akreditasi].sort((a, b) => String(b.berlaku_mulai ?? '').localeCompare(String(a.berlaku_mulai ?? '')));
     const akreditasiAktif = akreditasiUrut.find((a) => a.aktif);
     const kaprodi = strukturUrut.find((s) => String(s.jabatan ?? '').toLowerCase().includes('ketua'));
+    const kaprodiNama = kaprodi ? namaPejabat(kaprodi) : null;
     const tujuanBaris = baris(profil?.tujuan);
+    const sejarahParagraf = profil?.sejarah
+        ? profil.sejarah.split(/\r?\n\s*\r?\n/).map((p) => p.trim()).filter(Boolean)
+        : [];
+    const sejarahItems = sejarahParagraf.map((p, i) => ({
+        ...parseSejarahParagraf(p),
+        id: `sejarah-item-${i}`,
+    }));
+    const tonggakItems = bangunTonggak(sejarahItems, akreditasiAktif, t('Akreditasi', 'Accreditation'));
+    const sambutan = profil?.sambutan_kaprodi
+        ? parseSambutan(profil.sambutan_kaprodi, kaprodiNama, kaprodi?.jabatan ?? null)
+        : null;
+    const sambutanParagraf = sambutan?.isi
+        ? sambutan.isi.split(/\r?\n\s*\r?\n/).map((p) => p.trim()).filter(Boolean)
+        : [];
+
+    useLayoutEffect(() => {
+        const wadah = wadahRef.current;
+        if (!wadah || kurangiGerak() || !('IntersectionObserver' in window)) return () => {};
+        wadah.classList.add('prf-js');
+        const observer = new IntersectionObserver(
+            (entri) => {
+                const terlihat = entri
+                    .filter((e) => e.isIntersecting)
+                    .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+                terlihat.forEach((e, idx) => {
+                    if (idx) e.target.style.setProperty('--prf-delay', `${Math.min(idx, 6) * 130}ms`);
+                    e.target.classList.add('prf-terlihat');
+                    observer.unobserve(e.target);
+                });
+            },
+            { threshold: 0.05, rootMargin: '0px 0px -40px 0px' },
+        );
+        wadah.querySelectorAll('[data-prf-reveal]').forEach((el) => observer.observe(el));
+        return () => {
+            observer.disconnect();
+            wadah.classList.remove('prf-js');
+        };
+    }, []);
 
     return (
-        <LayoutPublik judul="Profil & Visi Misi" deskripsi="Sejarah, visi, misi, tujuan, struktur organisasi, dan akreditasi prodi">
+        <LayoutPublik judul={t('Profil & Visi Misi', 'Profile & Vision Mission')} deskripsi={t('Sejarah, visi, misi, tujuan, struktur organisasi, dan akreditasi prodi', 'History, vision, mission, objectives, organization structure, and accreditation')}>
             <section className="page-hero ph-foto" style={gayaHeroFoto('profil')}>
                 <div className="container">
-                    <div className="breadcrumb"><Link href="/">Beranda</Link> / Profil</div>
-                    <h1>Profil Program Studi</h1>
-                    <p className="lead">Identitas, arah pengembangan, dan tata kelola Program Studi S1 Informatika Institut Teknologi Del.</p>
-                    <nav className="anchor-nav" aria-label="Bagian halaman">
-                        <a href="#sejarah">Sejarah</a><a href="#vmts">Visi &amp; Misi</a><a href="#tujuan">Tujuan &amp; Sasaran</a><a href="#struktur">Struktur Organisasi</a><a href="#akreditasi">Akreditasi</a>
+                    <div className="breadcrumb"><Link href="/">{t('Beranda', 'Home')}</Link> / {t('Profil', 'Profile')}</div>
+                    <h1>{t('Profil Program Studi', 'Study Program Profile')}</h1>
+                    <p className="lead">{t('Identitas, arah pengembangan, dan tata kelola Program Studi S1 Informatika Institut Teknologi Del.', 'Identity, strategic direction, and governance of the Bachelor of Informatics Program at Institut Teknologi Del.')}</p>
+                    <nav className="anchor-nav" aria-label={t('Bagian halaman', 'Page sections')}>
+                        <a href="#sejarah">{t('Sejarah', 'History')}</a><a href="#vmts">{t('Visi & Misi', 'Vision & Mission')}</a><a href="#tujuan">{t('Tujuan & Sasaran', 'Objectives & Targets')}</a><a href="#struktur">{t('Struktur Organisasi', 'Organization')}</a><a href="#akreditasi">{t('Akreditasi', 'Accreditation')}</a>
                     </nav>
                 </div>
             </section>
-            <div className="container stack" style={{ gap: 48, paddingTop: 40, paddingBottom: 56 }}>
-                <section id="sejarah" className="split">
+            <div ref={wadahRef} className="container stack" style={{ gap: 48, paddingTop: 40, paddingBottom: 56 }}>
+                <section id="sejarah" className="split prf-sejarah-split">
                     <div className="stack">
-                        <h2>Sejarah Singkat</h2>
-                        {profil?.sejarah ? (
-                            profil.sejarah.split(/\r?\n\s*\r?\n/).map((p, i) => <p key={i}>{p}</p>)
-                        ) : (
-                            <Kosong judul="Sejarah prodi belum diisi" ikon="dokumen" kecil />
-                        )}
-                        {profil?.sambutan_kaprodi && (
-                            <div className="card" style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>
-                                <span className="avatar" aria-hidden="true">KP</span>
-                                <div>
-                                    <strong style={{ color: 'var(--ink)' }}>Sambutan Ketua Program Studi</strong>
-                                    <p style={{ fontSize: 15 }}>“{profil.sambutan_kaprodi}”</p>
-                                    {kaprodi && <span className="muted" style={{ fontSize: 13 }}>{namaPejabat(kaprodi)}</span>}
-                                </div>
+                        <h2 className="prf-heading">{t('Sejarah Singkat', 'Brief History')}</h2>
+                        {sejarahItems.length > 0 ? (
+                            <div className="prf-sejarah-list">
+                                {sejarahItems.map((item, i) => (
+                                    <article key={i} id={item.id} className="prf-sejarah-item prf-reveal" data-prf-reveal>
+                                        {(item.tahun || item.judul) && (
+                                            <div className="prf-sejarah-head">
+                                                {item.tahun && <span className="prf-sejarah-tahun">{item.tahun}</span>}
+                                                {item.judul && <strong className="prf-sejarah-judul">{item.judul}</strong>}
+                                            </div>
+                                        )}
+                                        <p className="prf-teks-rata">{sorotTeks(item.isi)}</p>
+                                    </article>
+                                ))}
                             </div>
+                        ) : (
+                            <Kosong judul={t('Sejarah prodi belum diisi', 'Program history not yet available')} ikon="dokumen" kecil />
+                        )}
+                        {sambutan && (
+                            <figure className="card prf-sambutan">
+                                <div className="prf-sambutan-head prf-reveal" data-prf-reveal>
+                                    <span className="prf-sambutan-avatar" aria-hidden="true">KP</span>
+                                    <div>
+                                        <span className="prf-sambutan-badge">{t('Kata Sambutan', 'Welcome Remarks')}</span>
+                                        <strong className="prf-sambutan-title">{t('Sambutan Ketua Program Studi', 'Head of Program Remarks')}</strong>
+                                    </div>
+                                </div>
+                                <blockquote className="prf-sambutan-isi">
+                                    {sambutanParagraf.map((p, i) => (
+                                        <p key={i} className="prf-teks-rata prf-reveal" data-prf-reveal>
+                                            {i === 0 ? '“' : ''}
+                                            {sorotTeks(p)}
+                                            {i === sambutanParagraf.length - 1 ? '”' : ''}
+                                        </p>
+                                    ))}
+                                </blockquote>
+                                {(sambutan.nama || sambutan.jabatan) && (
+                                    <figcaption className="prf-sambutan-ttd prf-reveal" data-prf-reveal>
+                                        {sambutan.nama && <span className="prf-sambutan-nama">{sambutan.nama}</span>}
+                                        {sambutan.jabatan && <span className="prf-sambutan-jabatan">{sambutan.jabatan}</span>}
+                                    </figcaption>
+                                )}
+                            </figure>
                         )}
                     </div>
-                    <div className="card">
-                        <strong style={{ color: 'var(--ink)' }}>Tonggak penting</strong>
-                        <ul className="list-plain">
-                            {['Pendirian program studi', 'Akreditasi pertama', 'Pembukaan bidang peminatan baru', 'Akreditasi [peringkat]'].map((item, i) => (
-                                <li key={i} style={{ display: 'flex', gap: 14 }}>
-                                    <span className="mono" style={{ color: 'var(--accent)', width: 64, flex: 'none', fontSize: 13 }}>[20xx]</span>
-                                    <span>{item}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
+                    <aside className="card prf-tonggak">
+                        <div className="prf-tonggak-head">
+                            <span className="prf-sambutan-badge">{t('Linimasa', 'Timeline')}</span>
+                            <strong className="prf-tonggak-title">{t('Tonggak Penting', 'Key Milestones')}</strong>
+                        </div>
+                        {tonggakItems.length > 0 ? (
+                            <ul className="prf-tonggak-list">
+                                {tonggakItems.map((item, i) => (
+                                    <li key={i} className={`prf-tonggak-item prf-reveal${item.sorot ? ' is-sorot' : ''}`} data-prf-reveal>
+                                        <a className="prf-tonggak-link" href={item.href}>
+                                            <span className="prf-tonggak-tahun">{item.tahun}</span>
+                                            <span className="prf-tonggak-judul">{item.judul}</span>
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <Kosong judul={t('Tonggak penting belum tersedia', 'Key milestones not yet available')} ikon="dokumen" kecil />
+                        )}
+                    </aside>
                 </section>
 
                 <section id="vmts" className="stack">
-                    <h2>Visi &amp; Misi</h2>
+                    <h2>{t('Visi & Misi', 'Vision & Mission')}</h2>
                     <div className="card">
-                        <span className="eyebrow">Visi</span>
+                        <span className="eyebrow">{t('Visi', 'Vision')}</span>
                         {profil?.visi ? (
                             <>
                                 <p className="vision">“{profil.visi}”</p>
-                                {profil.sk_visi && <span className="muted" style={{ fontSize: 13 }}>Ditetapkan melalui SK {profil.sk_visi}</span>}
+                                {profil.sk_visi && <span className="muted" style={{ fontSize: 13 }}>{t('Ditetapkan melalui SK', 'Established by Decree')} {profil.sk_visi}</span>}
+                                {profil.sk_visi_url && (
+                                    <div style={{ marginTop: 8 }}>
+                                        <a href={`/storage/${profil.sk_visi_url}`} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700 }}>
+                                            {t('Unduh SK VMTS (PDF)', 'Download VMTS Decree (PDF)')}
+                                        </a>
+                                    </div>
+                                )}
                             </>
-                        ) : <Kosong judul="Visi belum diisi" ikon="dokumen" kecil />}
+                        ) : <Kosong judul={t('Visi belum diisi', 'Vision not yet set')} ikon="dokumen" kecil />}
                     </div>
                     <div className="card">
-                        <span className="eyebrow">Misi</span>
+                        <span className="eyebrow">{t('Misi', 'Mission')}</span>
                         {misiUrut.length > 0 ? (
-                            <ol style={{ margin: 0, paddingLeft: 22, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                {misiUrut.map((m, i) => <li key={i}>{m.teks}</li>)}
+                            <ol className="prf-tujuan-list">
+                                {misiUrut.map((m, i) => {
+                                    const butir = parseButirBerjudul(m.teks);
+                                    return (
+                                        <li key={i} className="prf-tujuan-item prf-reveal" data-prf-reveal>
+                                            <span className="prf-tujuan-no" aria-hidden="true">{i + 1}</span>
+                                            <div className="prf-tujuan-body">
+                                                {butir.judul && <strong className="prf-tujuan-judul">{butir.judul}</strong>}
+                                                <p className="prf-teks-rata">{sorotTeks(butir.isi)}</p>
+                                            </div>
+                                        </li>
+                                    );
+                                })}
                             </ol>
-                        ) : <Kosong judul="Misi belum diisi" ikon="dokumen" kecil />}
+                        ) : <Kosong judul={t('Misi belum diisi', 'Mission not yet set')} ikon="dokumen" kecil />}
                     </div>
                 </section>
 
                 <section id="tujuan" className="split">
                     <div className="card">
-                        <h2 style={{ fontSize: 24 }}>Tujuan</h2>
+                        <h2 className="prf-heading" style={{ fontSize: 24 }}>{t('Tujuan', 'Objectives')}</h2>
                         {tujuanBaris.length > 0 ? (
-                            <ol style={{ margin: 0, paddingLeft: 22, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                                {tujuanBaris.map((t, i) => <li key={i}>{t}</li>)}
+                            <ol className="prf-tujuan-list">
+                                {tujuanBaris.map((item, i) => {
+                                    const butir = parseButirBerjudul(item);
+                                    return (
+                                        <li key={i} className="prf-tujuan-item prf-reveal" data-prf-reveal>
+                                            <span className="prf-tujuan-no" aria-hidden="true">{i + 1}</span>
+                                            <div className="prf-tujuan-body">
+                                                {butir.judul && <strong className="prf-tujuan-judul">{butir.judul}</strong>}
+                                                <p className="prf-teks-rata">{sorotTeks(butir.isi)}</p>
+                                            </div>
+                                        </li>
+                                    );
+                                })}
                             </ol>
-                        ) : <Kosong judul="Tujuan belum diisi" ikon="dokumen" kecil />}
+                        ) : <Kosong judul={t('Tujuan belum diisi', 'Objectives not yet set')} ikon="dokumen" kecil />}
                     </div>
                     <div className="card">
-                        <h2 style={{ fontSize: 24 }}>Sasaran &amp; Indikator</h2>
+                        <h2 style={{ fontSize: 24 }}>{t('Sasaran & Indikator', 'Targets & Indicators')}</h2>
                         <div className="table-wrap" style={{ border: 'none' }}>
                             <table className="data" style={{ minWidth: 460 }}>
-                                <thead><tr><th scope="col">Sasaran</th><th scope="col">Indikator</th><th scope="col">Target</th></tr></thead>
+                                <thead><tr><th scope="col">{t('Sasaran', 'Goal')}</th><th scope="col">{t('Indikator', 'Indicator')}</th><th scope="col">{t('Target', 'Target')}</th></tr></thead>
                                 <tbody>
                                     {sasaran.length > 0 ? sasaran.map((s, i) => (
                                         <tr key={i}>
@@ -102,7 +297,7 @@ export default function Profil({ profil = null, misi = [], sasaran = [], struktu
                                             <td>{s.indikator}</td>
                                             <td><span className="mono">{s.target || '–'}</span></td>
                                         </tr>
-                                    )) : <Kosong judul="Sasaran belum diisi" ikon="dokumen" kecil kolom={3} />}
+                                    )) : <Kosong judul={t('Sasaran belum diisi', 'Targets not yet set')} ikon="dokumen" kecil kolom={3} />}
                                 </tbody>
                             </table>
                         </div>
@@ -110,10 +305,10 @@ export default function Profil({ profil = null, misi = [], sasaran = [], struktu
                 </section>
 
                 <section id="struktur" className="stack">
-                    <h2>Struktur Organisasi</h2>
+                    <h2>{t('Struktur Organisasi', 'Organization Structure')}</h2>
                     <div className="card">
                         {strukturUrut.length === 0 ? (
-                            <Kosong judul="Struktur organisasi belum diisi" ikon="orang" kecil />
+                            <Kosong judul={t('Struktur organisasi belum diisi', 'Organization structure not yet set')} ikon="orang" kecil />
                         ) : (
                             <div className="org">
                                 {strukturUrut.slice(0, 2).map((s, idx) => (
@@ -141,20 +336,20 @@ export default function Profil({ profil = null, misi = [], sasaran = [], struktu
                 <section id="akreditasi" className="split">
                     {akreditasiAktif ? (
                         <div className="note stack" style={{ gap: 8 }}>
-                            <span className="eyebrow" style={{ color: '#8A4B00' }}>Akreditasi saat ini</span>
+                            <span className="eyebrow" style={{ color: '#8A4B00' }}>{t('Akreditasi saat ini', 'Current accreditation')}</span>
                             <span style={{ fontSize: 40, fontWeight: 800, color: 'var(--ink)' }}>{akreditasiAktif.peringkat}</span>
-                            <span>Lembaga: {akreditasiAktif.lembaga}</span>
-                            <span>SK: {akreditasiAktif.nomor_sk} · Berlaku s.d. {tanggalPanjang(akreditasiAktif.berlaku_sampai)}</span>
-                            {akreditasiAktif.file_sertifikat && <a href={`/storage/${akreditasiAktif.file_sertifikat}`} style={{ fontWeight: 700 }}>Unduh sertifikat (PDF)</a>}
+                            <span>{t('Lembaga', 'Agency')}: {akreditasiAktif.lembaga}</span>
+                            <span>{t('SK', 'Decree')}: {akreditasiAktif.nomor_sk} · {t('Berlaku s.d.', 'Valid until')} {tanggalPanjang(akreditasiAktif.berlaku_sampai)}</span>
+                            {akreditasiAktif.file_sertifikat && <a href={`/storage/${akreditasiAktif.file_sertifikat}`} style={{ fontWeight: 700 }}>{t('Unduh sertifikat (PDF)', 'Download certificate (PDF)')}</a>}
                         </div>
                     ) : (
-                        <Kosong judul="Data akreditasi belum diisi" pesan="Peringkat akreditasi aktif akan tampil di sini." ikon="dokumen" />
+                        <Kosong judul={t('Data akreditasi belum diisi', 'Accreditation data not yet set')} pesan={t('Peringkat akreditasi aktif akan tampil di sini.', 'Active accreditation rank will appear here.')} ikon="dokumen" />
                     )}
                     <div className="card">
-                        <h2 style={{ fontSize: 22 }}>Riwayat Akreditasi</h2>
+                        <h2 style={{ fontSize: 22 }}>{t('Riwayat Akreditasi', 'Accreditation History')}</h2>
                         <div className="table-wrap" style={{ border: 'none' }}>
                             <table className="data" style={{ minWidth: 420 }}>
-                                <thead><tr><th scope="col">Periode</th><th scope="col">Peringkat</th><th scope="col">Lembaga</th><th scope="col">Dokumen</th></tr></thead>
+                                <thead><tr><th scope="col">{t('Periode', 'Period')}</th><th scope="col">{t('Peringkat', 'Rank')}</th><th scope="col">{t('Lembaga', 'Agency')}</th><th scope="col">{t('Dokumen', 'Document')}</th></tr></thead>
                                 <tbody>
                                     {akreditasiUrut.length > 0 ? akreditasiUrut.map((a, i) => (
                                         <tr key={i}>

@@ -5,16 +5,18 @@ import { gayaHeroFoto } from '../../Components/PageHero';
 import Kosong from '../../Components/Kosong';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 import { angka, gabung, namaDosen, tahun, teksStatus } from '../../lib/format';
+import { useI18n } from '../../lib/i18n';
 
 const TINGKAT = [
-    ['semua', 'Semua'],
-    ['internasional', 'Internasional'],
-    ['nasional', 'Nasional'],
-    ['regional', 'Regional'],
-    ['internal', 'Internal'],
+    ['semua', 'Semua', 'All'],
+    ['internasional', 'Internasional', 'International'],
+    ['nasional', 'Nasional', 'National'],
+    ['regional', 'Regional', 'Regional'],
+    ['internal', 'Internal', 'Internal'],
 ];
 
 export default function Mahasiswa({ statMahasiswa = {}, perAngkatan = [], prestasi = [], karya = [] }) {
+    const { t } = useI18n();
     const [filterTingkat, setFilterTingkat] = useState('semua');
     const angkatanUrut = [...perAngkatan].sort((a, b) => Number(b.angkatan) - Number(a.angkatan));
     const maksDiterima = Math.max(1, ...angkatanUrut.map((r) => Number(r.diterima ?? 0)));
@@ -24,30 +26,30 @@ export default function Mahasiswa({ statMahasiswa = {}, perAngkatan = [], presta
         : prestasiUrut.filter((p) => String(p.tingkat ?? '').toLowerCase() === filterTingkat);
 
     return (
-        <LayoutPublik judul="Mahasiswa" deskripsi="Statistik, prestasi, dan karya mahasiswa Informatika">
+        <LayoutPublik judul={t('Mahasiswa', 'Students')} deskripsi={t('Statistik, prestasi, dan karya mahasiswa Informatika', 'Informatics student statistics, achievements, and projects')}>
             <section className="page-hero ph-foto" style={gayaHeroFoto('mahasiswa')}>
                 <div className="container">
-                    <div className="breadcrumb"><Link href="/">Beranda</Link> / Mahasiswa</div>
-                    <h1>Mahasiswa Informatika</h1>
-                    <p className="lead">Statistik mahasiswa, prestasi, karya, dan wadah pengembangan diri. Data pribadi seperti IPK per mahasiswa hanya tersedia di SIAKAD.</p>
+                    <div className="breadcrumb"><Link href="/">{t('Beranda', 'Home')}</Link> / {t('Mahasiswa', 'Students')}</div>
+                    <h1>{t('Mahasiswa Informatika', 'Informatics Students')}</h1>
+                    <p className="lead">{t('Statistik mahasiswa, prestasi, karya, dan wadah pengembangan diri. Data pribadi seperti IPK per mahasiswa hanya tersedia di SIAKAD.', 'Student statistics, achievements, projects, and student development. Personal data such as individual GPA is only available in SIAKAD.')}</p>
                     <div className="grid-auto-sm" style={{ marginTop: 24 }}>
-                        <div className="stat stat-dark"><div className="n">{statMahasiswa.aktif ?? '–'}</div><div className="l">Mahasiswa aktif</div></div>
-                        <div className="stat stat-dark"><div className="n">{statMahasiswa.ipk ?? '–'}</div><div className="l">Rata-rata IPK prodi</div></div>
-                        <div className="stat stat-dark"><div className="n">{statMahasiswa.rasio !== undefined ? `1 : ${statMahasiswa.rasio}` : '–'}</div><div className="l">Rasio dosen : mahasiswa</div></div>
-                        <div className="stat stat-dark"><div className="n">{statMahasiswa.prestasi ?? '–'}</div><div className="l">Prestasi tahun ini</div></div>
-                        <div className="stat stat-dark"><div className="n">{statMahasiswa.masa_studi !== undefined ? `${statMahasiswa.masa_studi} bln` : '–'}</div><div className="l">Rata-rata masa studi</div></div>
+                        <div className="stat stat-dark"><div className="n">{statMahasiswa.aktif ?? '–'}</div><div className="l">{t('Mahasiswa aktif', 'Active students')}</div></div>
+                        <div className="stat stat-dark"><div className="n">{statMahasiswa.ipk ?? '–'}</div><div className="l">{t('Rata-rata IPK prodi', 'Program average GPA')}</div></div>
+                        <div className="stat stat-dark"><div className="n">{statMahasiswa.rasio !== undefined ? `1 : ${statMahasiswa.rasio}` : '–'}</div><div className="l">{t('Rasio dosen : mahasiswa', 'Lecturer : student ratio')}</div></div>
+                        <div className="stat stat-dark"><div className="n">{statMahasiswa.prestasi ?? '–'}</div><div className="l">{t('Prestasi tahun ini', 'Achievements this year')}</div></div>
+                        <div className="stat stat-dark"><div className="n">{statMahasiswa.masa_studi !== undefined ? `${statMahasiswa.masa_studi} ${t('bln', 'mos')}` : '–'}</div><div className="l">{t('Rata-rata masa studi', 'Average study duration')}</div></div>
                     </div>
                 </div>
             </section>
             <div className="container stack" style={{ gap: 48, paddingTop: 40, paddingBottom: 56 }}>
                 <section>
                     <div className="section-head">
-                        <h2 style={{ fontSize: 26 }}>Data Mahasiswa per Angkatan</h2>
-                        <p className="muted">Dihitung otomatis dari data mahasiswa prodi. Hanya angka rekap — tanpa data pribadi.</p>
+                        <h2 style={{ fontSize: 26 }}>{t('Data Mahasiswa per Angkatan', 'Student Data by Cohort')}</h2>
+                        <p className="muted">{t('Dihitung otomatis dari data mahasiswa prodi. Hanya angka rekap — tanpa data pribadi.', 'Automatically calculated from student records. Aggregate numbers only — no personal data.')}</p>
                     </div>
                     {angkatanUrut.length > 0 && (
                         <div className="card" style={{ marginBottom: 16 }} aria-hidden="true">
-                            <strong style={{ color: 'var(--ink)' }}>Jumlah mahasiswa per angkatan</strong>
+                            <strong style={{ color: 'var(--ink)' }}>{t('Jumlah mahasiswa per angkatan', 'Number of students per cohort')}</strong>
                             {angkatanUrut.map((r) => (
                                 <div key={r.angkatan} style={{ display: 'grid', gridTemplateColumns: '64px 1fr 48px', gap: 10, alignItems: 'center', fontSize: 14 }}>
                                     <span>{r.angkatan}</span>
@@ -61,8 +63,8 @@ export default function Mahasiswa({ statMahasiswa = {}, perAngkatan = [], presta
                     )}
                     <div className="table-wrap">
                         <table className="data" style={{ minWidth: 620 }}>
-                            <caption className="sr-only">Rekap mahasiswa per angkatan</caption>
-                            <thead><tr><th scope="col">Angkatan</th><th scope="col">Diterima</th><th scope="col">Aktif</th><th scope="col">Cuti</th><th scope="col">Lulus</th><th scope="col">Rata-rata IPK</th></tr></thead>
+                            <caption className="sr-only">{t('Rekap mahasiswa per angkatan', 'Student summary by cohort')}</caption>
+                            <thead><tr><th scope="col">{t('Angkatan', 'Cohort')}</th><th scope="col">{t('Diterima', 'Admitted')}</th><th scope="col">{t('Aktif', 'Active')}</th><th scope="col">{t('Cuti', 'On Leave')}</th><th scope="col">{t('Lulus', 'Graduated')}</th><th scope="col">{t('Rata-rata IPK', 'Avg GPA')}</th></tr></thead>
                             <tbody>
                                 {angkatanUrut.length > 0 ? angkatanUrut.map((r) => (
                                     <tr key={r.angkatan}>
@@ -70,7 +72,7 @@ export default function Mahasiswa({ statMahasiswa = {}, perAngkatan = [], presta
                                         <td>{r.diterima ?? '–'}</td><td>{r.aktif ?? '–'}</td><td>{r.cuti ?? '–'}</td><td>{r.lulus ?? '–'}</td>
                                         <td>{r.rata_ipk !== null && r.rata_ipk !== undefined ? angka(r.rata_ipk, 2) : '–'}</td>
                                     </tr>
-                                )) : <Kosong judul="Belum ada data mahasiswa" pesan="Rekap per angkatan akan tampil di sini setelah data mahasiswa diisi." ikon="orang" kecil kolom={6} />}
+                                )) : <Kosong judul={t('Belum ada data mahasiswa', 'No student data yet')} pesan={t('Rekap per angkatan akan tampil di sini setelah data mahasiswa diisi.', 'Cohort summary will appear here once student data is entered.')} ikon="orang" kecil kolom={6} />}
                             </tbody>
                         </table>
                     </div>
@@ -78,11 +80,11 @@ export default function Mahasiswa({ statMahasiswa = {}, perAngkatan = [], presta
 
                 <section>
                     <div className="row-between section-head">
-                        <h2 style={{ fontSize: 26 }}>Prestasi Mahasiswa</h2>
-                        <div className="chips" role="group" aria-label="Filter tingkat prestasi">
-                            {TINGKAT.map(([val, lbl]) => (
+                        <h2 style={{ fontSize: 26 }}>{t('Prestasi Mahasiswa', 'Student Achievements')}</h2>
+                        <div className="chips" role="group" aria-label={t('Filter tingkat prestasi', 'Filter achievement level')}>
+                            {TINGKAT.map(([val, lblId, lblEn]) => (
                                 <button key={val} className="chip" type="button" aria-pressed={filterTingkat === val} onClick={() => setFilterTingkat(val)}>
-                                    {lbl}
+                                    {t(lblId, lblEn)}
                                 </button>
                             ))}
                         </div>
@@ -98,7 +100,7 @@ export default function Mahasiswa({ statMahasiswa = {}, perAngkatan = [], presta
                                     </span>
                                     {p.tautan_portofolio && (
                                         <a href={p.tautan_portofolio} target="_blank" rel="noopener" style={{ fontSize: 14, fontWeight: 700 }}>
-                                            Lihat portofolio<span className="sr-only"> (tab baru)</span>
+                                            {t('Lihat portofolio', 'View portfolio')}<span className="sr-only"> {t('(tab baru)', '(new tab)')}</span>
                                         </a>
                                     )}
                                 </>
@@ -113,27 +115,27 @@ export default function Mahasiswa({ statMahasiswa = {}, perAngkatan = [], presta
                                     ) : isi}
                                 </div>
                             );
-                        }) : <Kosong judul="Belum ada data prestasi" pesan="Prestasi yang sudah disetujui akan tampil di sini." ikon="inbox" />}
+                        }) : <Kosong judul={t('Belum ada data prestasi', 'No achievements yet')} pesan={t('Prestasi yang sudah disetujui akan tampil di sini.', 'Approved achievements will appear here.')} ikon="inbox" />}
                     </div>
                 </section>
 
                 <section>
-                    <h2 style={{ fontSize: 26, marginBottom: 18 }}>Karya &amp; Proyek Mahasiswa</h2>
+                    <h2 style={{ fontSize: 26, marginBottom: 18 }}>{t('Karya & Proyek Mahasiswa', 'Student Works & Projects')}</h2>
                     <div className="grid-3">
                         {karya.length > 0 ? karya.map((k, i) => (
                             <div key={i} className="card">
                                 {k.jenis && <span className="eyebrow" style={{ fontSize: 12 }}>{k.jenis}</span>}
                                 <strong style={{ color: 'var(--ink)', fontSize: 17 }}>{k.judul}</strong>
                                 {k.deskripsi && <span style={{ fontSize: 14 }}>{k.deskripsi}</span>}
-                                {k.pembimbing && <span className="muted" style={{ fontSize: 13 }}>Pembimbing: {namaDosen(k.pembimbing)}</span>}
+                                {k.pembimbing && <span className="muted" style={{ fontSize: 13 }}>{t('Pembimbing', 'Advisor')}: {namaDosen(k.pembimbing)}</span>}
                                 {(k.tautan_demo || k.tautan_repo) && (
                                     <span className="row" style={{ fontWeight: 700, fontSize: 14 }}>
-                                        {k.tautan_demo && <a href={k.tautan_demo} target="_blank" rel="noopener">Demo<span className="sr-only"> (membuka tab baru)</span></a>}
-                                        {k.tautan_repo && <a href={k.tautan_repo} target="_blank" rel="noopener">Repositori<span className="sr-only"> (membuka tab baru)</span></a>}
+                                        {k.tautan_demo && <a href={k.tautan_demo} target="_blank" rel="noopener">Demo<span className="sr-only"> {t('(membuka tab baru)', '(opens in new tab)')}</span></a>}
+                                        {k.tautan_repo && <a href={k.tautan_repo} target="_blank" rel="noopener">{t('Repositori', 'Repository')}<span className="sr-only"> {t('(membuka tab baru)', '(opens in new tab)')}</span></a>}
                                     </span>
                                 )}
                             </div>
-                        )) : <Kosong judul="Belum ada karya mahasiswa" ikon="dokumen" />}
+                        )) : <Kosong judul={t('Belum ada karya mahasiswa', 'No student works yet')} ikon="dokumen" />}
                     </div>
                 </section>
 
