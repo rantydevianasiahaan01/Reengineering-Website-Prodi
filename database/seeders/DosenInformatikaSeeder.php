@@ -523,6 +523,51 @@ class DosenInformatikaSeeder extends Seeder
                 ['judul' => 'Analisis Kinerja CNN MobileNetV3 untuk Klasifikasi Gangguan Kulit Wajah', 'skema' => 'internal', 'sumber_dana' => 'LPPM IT Del', 'jumlah_dana' => 9500000, 'tahun' => 2024],
             ],
         ],
+        [
+            'nidn' => '0118097802',
+            'nama' => 'Lit Malem Ginting',
+            'gelar_depan' => null,
+            'gelar_belakang' => 'S.Si., M.T.',
+            'jenis_kelamin' => null,
+            'email' => 'litmalem.ginting@del.ac.id',
+            'bidang_keahlian' => null,
+            'sinta_id' => null,
+            'scopus_id' => null,
+            'orcid' => null,
+            'google_scholar' => null,
+            'jabatan_fungsional' => [
+                'jabatan' => 'Asisten Ahli',
+                'tmt' => '2014-01-07',
+            ],
+            'pendidikan' => [
+                [
+                    'jenjang' => 'S1',
+                    'institusi' => 'Institut Teknologi Bandung',
+                    'program_studi' => 'Fisika',
+                    'negara' => 'Indonesia',
+                    'tahun_masuk' => 1999,
+                    'tahun_lulus' => 2005,
+                    'judul_tugas_akhir' => 'Simulasi Reservoir Panas Bumi Fasa tunggal',
+                ],
+                [
+                    'jenjang' => 'S2',
+                    'institusi' => 'Institut Teknologi Bandung',
+                    'program_studi' => 'Informatika',
+                    'negara' => 'Indonesia',
+                    'tahun_masuk' => 2010,
+                    'tahun_lulus' => 2012,
+                    'judul_tugas_akhir' => 'Optimasi Pendapatan Operator Telekomunikasi',
+                ],
+            ],
+            'publikasi' => [
+                [
+                    'judul' => 'Kajian Algoritma Craig Raynold pada Kerumunan (Flocking)',
+                    'jenis' => 'prosiding',
+                    'nama_media' => 'Seminar Nasional Teknologi Informasi dan Komunikasi di Daerah Rural (SNaTIKRa) 2017',
+                    'tahun' => 2017,
+                ],
+            ],
+        ],
     ];
 
     public function run(): void
