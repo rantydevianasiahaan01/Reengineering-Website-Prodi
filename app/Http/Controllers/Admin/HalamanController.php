@@ -653,7 +653,11 @@ class HalamanController extends Controller
 
         $jenisConfig = collect(RisetController::JENIS)->map(fn ($j, $jenis) => $j + [
             'url_simpan' => route('admin.riset.simpan', $jenis),
+            'url_tambah' => route('admin.riset', ['tab' => $jenis, 'tambah' => $jenis]),
         ])->all();
+        $tambahParam = (string) $req->query('tambah', '');
+        $validTambah = array_merge(array_keys(RisetController::JENIS), $modeDosen ? [] : ['roadmap']);
+        $modeTambah = !$edit && !$editRoadmap && in_array($tambahParam, $validTambah, true) ? $tambahParam : null;
         $tabAwal = (string) $req->query('tab', $modeDosen ? 'penelitian' : ($antrean->isNotEmpty() ? 'antrean' : 'penelitian'));
 
         return \Inertia\Inertia::render('Admin/Riset/Index', [
@@ -663,6 +667,7 @@ class HalamanController extends Controller
             'antrean' => $antrean->values(),
             'roadmap' => $roadmap->values(),
             'editRoadmap' => $editRoadmap,
+            'modeTambah' => $modeTambah,
             'kelompokKeahlian' => $kelompokKeahlian->values(),
             'daftarDosen' => $daftarDosen->values(),
             'modeDosen' => $modeDosen,
@@ -673,6 +678,7 @@ class HalamanController extends Controller
             'url' => [
                 'dasar' => route('admin.riset'),
                 'simpan_roadmap' => route('admin.riset.roadmap.simpan'),
+                'tambah_roadmap' => route('admin.riset', ['tab' => 'roadmap', 'tambah' => 'roadmap']),
                 'ekspor_akreditasi' => route('admin.riset.ekspor_akreditasi'),
                 'sinkronisasi' => route('admin.sinkronisasi.jalankan'),
             ],
@@ -763,6 +769,9 @@ class HalamanController extends Controller
 
         $daftarKegiatan = $this->q("SELECT id, judul FROM kegiatan WHERE status <> 'arsip' ORDER BY mulai DESC");
         $daftarDosen = $this->daftarDosen();
+        $tambahParam = (string) $req->query('tambah', '');
+        $validTambah = array_values(array_filter([$hak['tulis'] ? 'keg' : null, 'galeri']));
+        $modeTambah = !$editKeg && !$albumAktif && in_array($tambahParam, $validTambah, true) ? $tambahParam : null;
 
         return \Inertia\Inertia::render('Admin/Kegiatan/Index', [
             'kpi' => $kpi,
@@ -778,6 +787,7 @@ class HalamanController extends Controller
             'pesertaKeg' => $pesertaKeg,
             'albumAktif' => $albumAktif,
             'fotoAlbum' => $fotoAlbum->values(),
+            'modeTambah' => $modeTambah,
             'kategoriPilihan' => KegiatanController::KATEGORI,
             'sasaranPilihan' => KegiatanController::SASARAN,
             'maksFoto' => GaleriController::MAKS_FOTO,
@@ -786,8 +796,10 @@ class HalamanController extends Controller
             'url' => [
                 'dasar' => route('admin.kegiatan'),
                 'simpan_kegiatan' => route('admin.kegiatan.simpan'),
+                'tambah_kegiatan' => route('admin.kegiatan', ['tambah' => 'keg']),
                 'ekspor_peserta' => $pesertaKeg ? route('admin.kegiatan.peserta.ekspor', $pesertaKeg) : null,
                 'simpan_album' => route('admin.galeri.album.simpan'),
+                'tambah_album' => route('admin.kegiatan', ['tab' => 'galeri', 'tambah' => 'galeri']),
             ],
         ]);
     }
@@ -868,6 +880,10 @@ class HalamanController extends Controller
         abort_if($req->integer('edit_loker') && !$editLoker, 404);
 
         $tahunLulus = $this->q('SELECT DISTINCT tahun_lulus FROM alumni ORDER BY tahun_lulus DESC')->pluck('tahun_lulus');
+        $tambahParam = (string) $req->query('tambah', '');
+        $modeTambah = !$editAlumni && !$editKegiatan && !$periodeAktif && !$editLoker && in_array($tambahParam, ['keg', 'tracer', 'loker'], true)
+            ? $tambahParam
+            : null;
 
         return \Inertia\Inertia::render('Admin/Alumni/Index', [
             'kpi' => $kpi,
@@ -884,6 +900,7 @@ class HalamanController extends Controller
             'editAlumni' => $editAlumni,
             'editKegiatan' => $editKegiatan,
             'editLoker' => $editLoker,
+            'modeTambah' => $modeTambah,
             'statusKerja' => TracerController::STATUS_KERJA,
             'kesesuaianPilihan' => TracerController::KESESUAIAN,
             'jenisInstansiPilihan' => TracerController::JENIS_INSTANSI,
@@ -900,10 +917,13 @@ class HalamanController extends Controller
                 'templat_kelulusan' => route('admin.alumni.templat_kelulusan'),
                 'impor_kelulusan' => route('admin.alumni.impor_kelulusan'),
                 'simpan_kegiatan' => route('admin.alumni.kegiatan.simpan'),
+                'tambah_kegiatan' => route('admin.alumni', ['tab' => 'keg', 'tambah' => 'keg']),
                 'simpan_tracer' => route('admin.tracer.simpan'),
+                'tambah_tracer' => route('admin.alumni', ['tab' => 'tracer', 'tambah' => 'tracer']),
                 'kirim_undangan' => route('admin.tracer.undangan'),
                 'impor_tracer' => route('admin.tracer.impor'),
                 'simpan_lowongan' => route('admin.lowongan.simpan'),
+                'tambah_loker' => route('admin.alumni', ['tab' => 'loker', 'tambah' => 'loker']),
                 'tracer_publik' => route('public.tracer'),
             ],
         ]);

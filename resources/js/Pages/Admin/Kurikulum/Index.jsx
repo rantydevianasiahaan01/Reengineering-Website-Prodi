@@ -27,7 +27,7 @@ function FormKurikulum({ edit, url, selesai }) {
                 <label className="check" style={{ alignSelf: 'center' }}><input type="checkbox" checked={data.aktif} onChange={(e) => setData('aktif', e.target.checked)} /> Jadikan kurikulum aktif (tampil di situs)</label>
             </div>
             <div className="form-actions">
-                {edit && <button className="btn btn-outline" type="button" onClick={selesai}>Batal</button>}
+                <button className="btn btn-outline" type="button" onClick={selesai}>Batal</button>
                 <button className="btn btn-solid" type="submit" disabled={processing}>{processing ? 'Menyimpan…' : 'Simpan kurikulum'}</button>
             </div>
         </form>
@@ -62,7 +62,7 @@ function FormMk({ kurikulum, edit, url, selesai }) {
                 <Field label="Deskripsi singkat" error={errors.deskripsi} lebar="1 / -1"><textarea className="input" rows={2} value={data.deskripsi} onChange={isi('deskripsi')} /></Field>
             </div>
             <div className="form-actions">
-                {edit && <button className="btn btn-outline" type="button" onClick={selesai}>Batal</button>}
+                <button className="btn btn-outline" type="button" onClick={selesai}>Batal</button>
                 <button className="btn btn-solid" type="submit" disabled={processing}>{processing ? 'Menyimpan…' : 'Simpan mata kuliah'}</button>
             </div>
         </form>
@@ -70,69 +70,87 @@ function FormMk({ kurikulum, edit, url, selesai }) {
 }
 
 export default function KurikulumIndex({ daftar = [], pilih = null, mataKuliah = [], url = {} }) {
+    const [modeForm, setModeForm] = useState(null);
     const [editK, setEditK] = useState(null);
     const [editMk, setEditMk] = useState(null);
     const [versi, setVersi] = useState(0);      // memaksa formulir kosong lagi setelah simpan
-    const segar = () => { setEditK(null); setEditMk(null); setVersi((v) => v + 1); };
+    const segar = () => { setModeForm(null); setEditK(null); setEditMk(null); setVersi((v) => v + 1); };
     const semester = [...new Set(mataKuliah.map((m) => m.semester))].sort((a, b) => a - b);
 
     return (
-        <LayoutAdmin judul="Kurikulum & RPS" subjudul="Kurikulum aktif tampil di halaman publik per semester"
-            aksi={<a className="btn btn-outline" href={url.publik} target="_blank" rel="noopener">Lihat halaman publik<span className="sr-only"> (membuka tab baru)</span></a>}>
-            <section className="panel panel-flush">
-                <div className="table-wrap" style={{ border: 'none' }}><table className="data" style={{ minWidth: 640 }}>
-                    <caption className="sr-only">Daftar kurikulum</caption>
-                    <thead><tr><th scope="col">Kurikulum</th><th scope="col">Tahun</th><th scope="col">Mata kuliah</th><th scope="col">Total SKS</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
-                    <tbody>
-                        {daftar.length > 0 ? daftar.map((k) => (
-                            <tr key={k.id} aria-current={pilih?.id === k.id ? 'true' : undefined} style={pilih?.id === k.id ? { background: 'var(--info-bg)' } : undefined}>
-                                <td><Link href={`${url.index}?k=${k.id}`}><strong>{k.nama}</strong></Link>{k.url_sk && <> · <a href={k.url_sk} target="_blank" rel="noopener">SK<span className="sr-only"> (membuka tab baru)</span></a></>}</td>
-                                <td>{k.tahun_berlaku}</td><td>{k.jumlah_mk}</td><td>{k.total_sks ?? 0}</td>
-                                <td>{k.aktif ? <span className="badge badge-ok">Aktif</span> : <span className="badge badge-outline">Tidak aktif</span>}</td>
-                                <td className="row" style={{ gap: 12, flexWrap: 'nowrap' }}>
-                                    <button type="button" className="link-btn" onClick={() => setEditK(k)}>Ubah<span className="sr-only"> {k.nama}</span></button>
-                                    {!k.aktif && <TombolHapus href={`/admin/kurikulum/${k.id}`} konfirmasi={`Hapus ${k.nama} beserta sebaran mata kuliahnya?`} />}
-                                </td>
-                            </tr>
-                        )) : <Kosong judul="Belum ada kurikulum" pesan="Buat kurikulum pertama melalui formulir di bawah." ikon="dokumen" kecil kolom={6} />}
-                    </tbody>
-                </table></div>
-            </section>
-
-            <FormKurikulum key={`k-${editK?.id ?? 'baru'}-${versi}`} edit={editK} url={url} selesai={segar} />
-
-            {pilih && (
+        <LayoutAdmin
+            judul="Kurikulum & RPS"
+            subjudul={modeForm === 'kurikulum' ? (editK ? `Ubah kurikulum ${editK.nama}` : 'Tambah kurikulum baru') : modeForm === 'mk' ? (editMk ? `Ubah mata kuliah ${editMk.kode}` : `Tambah mata kuliah · ${pilih?.nama ?? ''}`) : 'Kurikulum aktif tampil di halaman publik per semester'}
+            aksi={
+                modeForm ? (
+                    <button className="btn btn-outline" type="button" onClick={segar}>← Kembali ke Daftar Kurikulum</button>
+                ) : (
+                    <>
+                        <a className="btn btn-outline" href={url.publik} target="_blank" rel="noopener">Lihat halaman publik<span className="sr-only"> (membuka tab baru)</span></a>
+                        <button className="btn" type="button" onClick={() => { setEditK(null); setModeForm('kurikulum'); }}>+ Tambah Kurikulum</button>
+                    </>
+                )
+            }>
+            {modeForm === 'kurikulum' ? (
+                <FormKurikulum key={`k-${editK?.id ?? 'baru'}-${versi}`} edit={editK} url={url} selesai={segar} />
+            ) : modeForm === 'mk' && pilih ? (
+                <FormMk key={`mk-${editMk?.id ?? 'baru'}-${versi}`} kurikulum={pilih} edit={editMk} url={url} selesai={segar} />
+            ) : (
                 <>
-                    <section className="panel stack">
-                        <div className="row-between">
-                            <h2 style={{ margin: 0 }}>Sebaran Mata Kuliah · {pilih.nama}</h2>
-                            <span className="muted" style={{ fontSize: 13 }}>{mataKuliah.length} mata kuliah · {pilih.total_sks ?? 0} SKS</span>
-                        </div>
-                        {semester.length === 0 ? <Kosong judul="Belum ada mata kuliah" pesan="Tambahkan mata kuliah melalui formulir di bawah." ikon="dokumen" kecil /> : semester.map((s) => {
-                            const daftarMk = mataKuliah.filter((m) => m.semester === s);
-                            return (
-                                <div key={s} className="table-wrap">
-                                    <table className="data" style={{ minWidth: 640 }}>
-                                        <caption style={{ textAlign: 'left', fontWeight: 800, padding: '10px 14px' }}>Semester {s} · {daftarMk.reduce((t, m) => t + Number(m.sks), 0)} SKS</caption>
-                                        <thead><tr><th scope="col">Kode</th><th scope="col">Mata kuliah</th><th scope="col">SKS</th><th scope="col">Sifat</th><th scope="col">RPS</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
-                                        <tbody>
-                                            {daftarMk.map((m) => (
-                                                <tr key={m.id}>
-                                                    <td className="mono">{m.kode}</td><td>{m.nama}</td><td>{m.sks}</td><td>{m.sifat === 'pilihan' ? 'Pilihan' : 'Wajib'}</td>
-                                                    <td>{m.url_rps ? <a href={m.url_rps} target="_blank" rel="noopener">PDF<span className="sr-only"> (membuka tab baru)</span></a> : <span className="muted">Belum ada</span>}</td>
-                                                    <td className="row" style={{ gap: 12, flexWrap: 'nowrap' }}>
-                                                        <button type="button" className="link-btn" onClick={() => { setEditMk(m); document.getElementById('form-mk')?.scrollIntoView({ behavior: 'smooth' }); }}>Ubah<span className="sr-only"> {m.kode}</span></button>
-                                                        <TombolHapus href={`/admin/kurikulum/${pilih.id}/mk/${m.id}`} konfirmasi={`Keluarkan ${m.kode} ${m.nama} dari kurikulum ini?`}>Keluarkan</TombolHapus>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            );
-                        })}
+                    <section className="panel panel-flush">
+                        <div className="table-wrap" style={{ border: 'none' }}><table className="data" style={{ minWidth: 640 }}>
+                            <caption className="sr-only">Daftar kurikulum</caption>
+                            <thead><tr><th scope="col">Kurikulum</th><th scope="col">Tahun</th><th scope="col">Mata kuliah</th><th scope="col">Total SKS</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
+                            <tbody>
+                                {daftar.length > 0 ? daftar.map((k) => (
+                                    <tr key={k.id} aria-current={pilih?.id === k.id ? 'true' : undefined} style={pilih?.id === k.id ? { background: 'var(--info-bg)' } : undefined}>
+                                        <td><Link href={`${url.index}?k=${k.id}`}><strong>{k.nama}</strong></Link>{k.url_sk && <> · <a href={k.url_sk} target="_blank" rel="noopener">SK<span className="sr-only"> (membuka tab baru)</span></a></>}</td>
+                                        <td>{k.tahun_berlaku}</td><td>{k.jumlah_mk}</td><td>{k.total_sks ?? 0}</td>
+                                        <td>{k.aktif ? <span className="badge badge-ok">Aktif</span> : <span className="badge badge-outline">Tidak aktif</span>}</td>
+                                        <td className="row" style={{ gap: 12, flexWrap: 'nowrap' }}>
+                                            <button type="button" className="link-btn" onClick={() => { setEditK(k); setModeForm('kurikulum'); }}>Ubah<span className="sr-only"> {k.nama}</span></button>
+                                            {!k.aktif && <TombolHapus href={`/admin/kurikulum/${k.id}`} konfirmasi={`Hapus ${k.nama} beserta sebaran mata kuliahnya?`} />}
+                                        </td>
+                                    </tr>
+                                )) : <Kosong judul="Belum ada kurikulum" pesan='Buat kurikulum pertama melalui tombol "+ Tambah Kurikulum" di atas.' ikon="dokumen" kecil kolom={6} />}
+                            </tbody>
+                        </table></div>
                     </section>
-                    <FormMk key={`mk-${editMk?.id ?? 'baru'}-${versi}`} kurikulum={pilih} edit={editMk} url={url} selesai={segar} />
+
+                    {pilih && (
+                        <section className="panel stack">
+                            <div className="row-between">
+                                <div>
+                                    <h2 style={{ margin: 0 }}>Sebaran Mata Kuliah · {pilih.nama}</h2>
+                                    <span className="muted" style={{ fontSize: 13 }}>{mataKuliah.length} mata kuliah · {pilih.total_sks ?? 0} SKS</span>
+                                </div>
+                                <button className="btn btn-sm" type="button" onClick={() => { setEditMk(null); setModeForm('mk'); }}>+ Tambah Mata Kuliah</button>
+                            </div>
+                            {semester.length === 0 ? <Kosong judul="Belum ada mata kuliah" pesan='Tambahkan mata kuliah melalui tombol "+ Tambah Mata Kuliah" di atas.' ikon="dokumen" kecil /> : semester.map((s) => {
+                                const daftarMk = mataKuliah.filter((m) => m.semester === s);
+                                return (
+                                    <div key={s} className="table-wrap">
+                                        <table className="data" style={{ minWidth: 640 }}>
+                                            <caption style={{ textAlign: 'left', fontWeight: 800, padding: '10px 14px' }}>Semester {s} · {daftarMk.reduce((t, m) => t + Number(m.sks), 0)} SKS</caption>
+                                            <thead><tr><th scope="col">Kode</th><th scope="col">Mata kuliah</th><th scope="col">SKS</th><th scope="col">Sifat</th><th scope="col">RPS</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
+                                            <tbody>
+                                                {daftarMk.map((m) => (
+                                                    <tr key={m.id}>
+                                                        <td className="mono">{m.kode}</td><td>{m.nama}</td><td>{m.sks}</td><td>{m.sifat === 'pilihan' ? 'Pilihan' : 'Wajib'}</td>
+                                                        <td>{m.url_rps ? <a href={m.url_rps} target="_blank" rel="noopener">PDF<span className="sr-only"> (membuka tab baru)</span></a> : <span className="muted">Belum ada</span>}</td>
+                                                        <td className="row" style={{ gap: 12, flexWrap: 'nowrap' }}>
+                                                            <button type="button" className="link-btn" onClick={() => { setEditMk(m); setModeForm('mk'); }}>Ubah<span className="sr-only"> {m.kode}</span></button>
+                                                            <TombolHapus href={`/admin/kurikulum/${pilih.id}/mk/${m.id}`} konfirmasi={`Keluarkan ${m.kode} ${m.nama} dari kurikulum ini?`}>Keluarkan</TombolHapus>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                );
+                            })}
+                        </section>
+                    )}
                 </>
             )}
         </LayoutAdmin>

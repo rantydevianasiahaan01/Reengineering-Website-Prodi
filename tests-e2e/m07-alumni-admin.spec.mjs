@@ -81,6 +81,7 @@ test.describe('M07 Alumni & Tracer Study (Admin)', () => {
     test('TC-M07-12 Mengelola dan menerbitkan kegiatan alumni', async ({ page }) => {
         await loginAdmin(page);
         await page.goto('/admin/alumni?tab=keg');
+        await page.getByRole('link', { name: '+ Tambah Kegiatan Alumni' }).click();
 
         const form = page.locator('#form-keg');
         await form.getByLabel('Judul *').fill('Alumni Tech Talk Microservices 2026');

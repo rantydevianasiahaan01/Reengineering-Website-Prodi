@@ -78,9 +78,7 @@ function FormTracer({ periodeAktif, pertanyaanBawaanCount, tahunSekarang, url })
                 </p>
             )}
             <div className="form-actions">
-                {periodeAktif
-                    ? <Link className="btn btn-outline" href={`${url.dasar}?tab=tracer`}>Periode baru</Link>
-                    : <button className="btn btn-outline" type="button" onClick={() => form.reset()}>Batal</button>}
+                <Link className="btn btn-outline" href={`${url.dasar}?tab=tracer`}>{periodeAktif ? 'Batal ubah' : 'Batal'}</Link>
                 <button className="btn" type="submit" disabled={processing}>{processing ? 'Menyimpan…' : 'Simpan'}</button>
             </div>
         </form>
@@ -135,9 +133,7 @@ function FormLowongan({ editLoker, jenisLoker, sumberLoker, url }) {
             </div></fieldset>
             <Field label="Deskripsi & persyaratan" error={errors.deskripsi}><textarea className="input" rows={4} maxLength={5000} value={data.deskripsi} onChange={isi('deskripsi')} /></Field>
             <div className="form-actions">
-                {editLoker
-                    ? <Link className="btn btn-outline" href={`${url.dasar}?tab=loker`}>Batal</Link>
-                    : <button className="btn btn-outline" type="button" onClick={() => form.reset()}>Batal</button>}
+                <Link className="btn btn-outline" href={`${url.dasar}?tab=loker`}>{editLoker ? 'Batal ubah' : 'Batal'}</Link>
                 <button className="btn" type="submit" disabled={processing}>{processing ? 'Menyimpan…' : 'Simpan'}</button>
             </div>
         </form>
@@ -262,15 +258,39 @@ function FormKegiatanAlumni({ editKegiatan, jenisKegiatanAlumni, url }) {
     );
 }
 
+const NON_FORM_ERRORS = new Set(['undangan', 'berkas_lulus', 'berkas', 'impor_tracer', 'hapus']);
+const LOKER_ERROR_FIELDS = new Set(['posisi', 'perusahaan', 'tautan_lamaran']);
+const TRACER_ERROR_FIELDS = new Set(['tahun_lulus_dari', 'tahun_lulus_sampai', 'tanggal_buka', 'tanggal_tutup']);
+const KEG_ALUMNI_ERROR_FIELDS = new Set(['judul', 'tanggal', 'jenis']);
+
+function deteksiModeErrorAlumni(errors, tabAwal) {
+    const kunci = Object.keys(errors ?? {}).filter((k) => !NON_FORM_ERRORS.has(k));
+    if (kunci.length === 0) return null;
+    if (kunci.some((k) => LOKER_ERROR_FIELDS.has(k))) return 'loker';
+    if (kunci.some((k) => TRACER_ERROR_FIELDS.has(k))) return 'tracer';
+    if (kunci.some((k) => KEG_ALUMNI_ERROR_FIELDS.has(k))) return 'keg';
+    if (['data', 'keg', 'tracer', 'loker'].includes(tabAwal)) return tabAwal;
+    return 'data';
+}
+
 export default function AlumniAdmin({
     kpi = {}, alumni = [], kegiatanAlumni = [], tracer = [], lowongan = [], tahunLulus = [],
     periodeAktif = null, rekap = null, rekapGaji = {}, responTerbaru = [], lokerStatus = null,
-    editAlumni = null, editKegiatan = null, editLoker = null,
+    editAlumni = null, editKegiatan = null, editLoker = null, modeTambah = null,
     statusKerja = {}, kesesuaianPilihan = {}, jenisInstansiPilihan = {}, jenisKegiatanAlumni = {},
     gajiPilihan = {}, pertanyaanBawaanCount = 4, jenisLoker = {}, sumberLoker = {},
     tabAwal = 'data', tahunSekarang = new Date().getFullYear(), url = {},
 }) {
     const { flash = {}, errors = {} } = usePage().props;
+    const modeCrud = editAlumni
+        ? 'data'
+        : editKegiatan
+            ? 'keg'
+            : periodeAktif
+                ? 'tracer'
+                : editLoker
+                    ? 'loker'
+                    : modeTambah ?? deteksiModeErrorAlumni(errors, tabAwal);
     const [cariAlumni, setCariAlumni] = useState('');
     const [tahunFilter, setTahunFilter] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
@@ -363,7 +383,6 @@ export default function AlumniAdmin({
                             </div>
                         )}
                     </section>
-                    <FormDataAlumni key={editAlumni?.id ?? 'none'} editAlumni={editAlumni} statusKerja={statusKerja} kesesuaianPilihan={kesesuaianPilihan} jenisInstansiPilihan={jenisInstansiPilihan} url={url} />
                 </>
             ),
         },
@@ -371,30 +390,28 @@ export default function AlumniAdmin({
             kunci: 'keg',
             judul: 'Kegiatan Alumni',
             isi: (
-                <>
-                    <section className="panel panel-flush">
-                        <div className="table-toolbar">
-                            <label className="field-grow"><span className="sr-only">Cari</span><input className="input" type="search" placeholder="Cari judul kegiatan" value={cariKeg} onChange={(e) => setCariKeg(e.target.value)} /></label>
-                            <label><span className="sr-only">Jenis</span><select className="input" style={{ width: 'auto' }} value={jenisKegFilter} onChange={(e) => setJenisKegFilter(e.target.value)}><option value="">Semua jenis</option>{Object.entries(jenisKegiatanAlumni).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-                        </div>
-                        <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
-                            <table className="data" id="alm-keg" style={{ minWidth: 980 }}>
-                                <thead><tr><th scope="col">Judul</th><th scope="col">Jenis</th><th scope="col">Tanggal</th><th scope="col">Lokasi</th><th scope="col">Alumni terlibat</th><th scope="col">Peserta</th><th scope="col">Dokumentasi</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
-                                <tbody>
-                                    {kegTampil.length > 0 ? kegTampil.map((x) => (
-                                        <tr key={x.id}>
-                                            <td>{x.judul}</td><td>{teksStatus(x.jenis)}</td><td>{tanggal(x.tanggal)}</td><td>{x.lokasi_tautan ?? '–'}</td>
-                                            <td>{x.alumni_terlibat} alumni</td><td>{x.jumlah_peserta ?? '–'}</td><td>{x.foto} foto</td>
-                                            <td><Badge nilai={x.status} /></td><td><span className="nowrap"><Link href={x.url_edit} style={{ fontWeight: 700 }}>Edit</Link>{' · '}<TombolHapus href={x.url_hapus} konfirmasi={`Hapus kegiatan "${x.judul}"?`} /></span></td>
-                                        </tr>
-                                    )) : <Kosong kolom={9} kecil ikon="kalender" judul="Belum ada kegiatan alumni" pesan="Reuni, alumni mengajar, dan kegiatan lain akan muncul di sini." />}
-                                </tbody>
-                            </table>
-                        </div>
-                        <div className="table-foot"><span>{kegTampil.length} data</span></div>
-                    </section>
-                    <FormKegiatanAlumni key={editKegiatan?.id ?? 'baru'} editKegiatan={editKegiatan} jenisKegiatanAlumni={jenisKegiatanAlumni} url={url} />
-                </>
+                <section className="panel panel-flush">
+                    <div className="table-toolbar">
+                        <label className="field-grow"><span className="sr-only">Cari</span><input className="input" type="search" placeholder="Cari judul kegiatan" value={cariKeg} onChange={(e) => setCariKeg(e.target.value)} /></label>
+                        <label><span className="sr-only">Jenis</span><select className="input" style={{ width: 'auto' }} value={jenisKegFilter} onChange={(e) => setJenisKegFilter(e.target.value)}><option value="">Semua jenis</option>{Object.entries(jenisKegiatanAlumni).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+                        <Link className="btn btn-sm" href={url.tambah_kegiatan}>+ Tambah Kegiatan Alumni</Link>
+                    </div>
+                    <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
+                        <table className="data" id="alm-keg" style={{ minWidth: 980 }}>
+                            <thead><tr><th scope="col">Judul</th><th scope="col">Jenis</th><th scope="col">Tanggal</th><th scope="col">Lokasi</th><th scope="col">Alumni terlibat</th><th scope="col">Peserta</th><th scope="col">Dokumentasi</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
+                            <tbody>
+                                {kegTampil.length > 0 ? kegTampil.map((x) => (
+                                    <tr key={x.id}>
+                                        <td>{x.judul}</td><td>{teksStatus(x.jenis)}</td><td>{tanggal(x.tanggal)}</td><td>{x.lokasi_tautan ?? '–'}</td>
+                                        <td>{x.alumni_terlibat} alumni</td><td>{x.jumlah_peserta ?? '–'}</td><td>{x.foto} foto</td>
+                                        <td><Badge nilai={x.status} /></td><td><span className="nowrap"><Link href={x.url_edit} style={{ fontWeight: 700 }}>Edit</Link>{' · '}<TombolHapus href={x.url_hapus} konfirmasi={`Hapus kegiatan "${x.judul}"?`} /></span></td>
+                                    </tr>
+                                )) : <Kosong kolom={9} kecil ikon="kalender" judul="Belum ada kegiatan alumni" pesan='Tambahkan kegiatan melalui tombol "+ Tambah Kegiatan Alumni" di atas.' />}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div className="table-foot"><span>{kegTampil.length} data</span></div>
+                </section>
             ),
         },
         {
@@ -403,6 +420,10 @@ export default function AlumniAdmin({
             isi: (
                 <>
                     <section className="panel panel-flush">
+                        <div className="table-toolbar">
+                            <span className="muted field-grow" style={{ fontSize: 13 }}>Kelola periode tracer study dan rekap hasil survei alumni</span>
+                            <Link className="btn btn-sm" href={url.tambah_tracer}>+ Buat Periode Tracer</Link>
+                        </div>
                         <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
                             <table className="data" id="alm-tracer" style={{ minWidth: 980 }}>
                                 <caption className="sr-only">Periode tracer study</caption>
@@ -424,13 +445,110 @@ export default function AlumniAdmin({
                                                     : <> · <TombolHapus href={x.url_hapus} konfirmasi={`Hapus periode "${x.periode}"?`} /></>}
                                             </span></td>
                                         </tr>
-                                    )) : <Kosong kolom={8} kecil ikon="dokumen" judul="Belum ada periode tracer study" pesan="Buat periode baru melalui formulir di bawah." />}
+                                    )) : <Kosong kolom={8} kecil ikon="dokumen" judul="Belum ada periode tracer study" pesan='Buat periode baru melalui tombol "+ Buat Periode Tracer" di atas.' />}
                                 </tbody>
                             </table>
                         </div>
                         <div className="table-foot"><span>{tracer.length} periode</span></div>
                     </section>
 
+                    <section className="panel stack" id="impor-tracer">
+                        <h2 style={{ margin: 0 }}>Impor Hasil Tracer (Excel / CSV)</h2>
+                        <form className="row" style={{ alignItems: 'end', gap: 12 }} onSubmit={(e) => { e.preventDefault(); imporTracerForm.post(url.impor_tracer, { forceFormData: true, preserveScroll: true }); }}>
+                            <Field label="Berkas hasil tracer BPK (Excel .xlsx / CSV)" error={imporTracerForm.errors.berkas || errors.impor_tracer} style={{ flex: 1 }}>
+                                <input className="input" type="file" name="berkas_tracer" accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required onChange={(e) => imporTracerForm.setData('berkas', e.target.files[0] ?? null)} />
+                            </Field>
+                            <button className="btn" type="submit" disabled={imporTracerForm.processing}>Impor Hasil Tracer</button>
+                        </form>
+                    </section>
+                </>
+            ),
+        },
+        {
+            kunci: 'loker',
+            judul: 'Lowongan Kerja',
+            isi: (
+                <section className="panel panel-flush">
+                    <div className="table-toolbar">
+                        <label className="field-grow"><span className="sr-only">Cari</span><input className="input" type="search" placeholder="Cari posisi atau perusahaan" value={cariLoker} onChange={(e) => setCariLoker(e.target.value)} /></label>
+                        <nav className="chips" aria-label="Saring status lowongan">
+                            <Link className="chip" href={`${url.dasar}?tab=loker`} aria-current={!lokerStatus ? 'true' : undefined}>Semua</Link>
+                            <Link className="chip" href={`${url.dasar}?tab=loker&loker_status=tayang`} aria-current={lokerStatus === 'tayang' ? 'true' : undefined}>Tayang</Link>
+                            <Link className="chip" href={`${url.dasar}?tab=loker&loker_status=arsip`} aria-current={lokerStatus === 'arsip' ? 'true' : undefined}>Arsip</Link>
+                        </nav>
+                        <Link className="btn btn-sm" href={url.tambah_loker}>+ Tambah Lowongan</Link>
+                    </div>
+                    <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
+                        <table className="data" id="alm-loker" style={{ minWidth: 980 }}>
+                            <thead><tr><th scope="col">Posisi</th><th scope="col">Perusahaan</th><th scope="col">Jenis</th><th scope="col">Lokasi</th><th scope="col">Tutup</th><th scope="col">Sumber</th><th scope="col">Klik lamar</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
+                            <tbody>
+                                {lokerTampil.length > 0 ? lokerTampil.map((x) => (
+                                    <tr key={x.id}>
+                                        <td>{x.posisi}</td><td>{x.perusahaan}</td>
+                                        <td>{jenisLoker[x.jenis] ?? x.jenis}</td>
+                                        <td>{x.lokasi ?? '–'}</td><td>{tanggal(x.tanggal_tutup)}</td>
+                                        <td>{sumberLoker[x.sumber] ?? x.sumber}</td>
+                                        <td>{x.jumlah_klik}</td><td><Badge nilai={x.status} /></td>
+                                        <td><span className="nowrap">
+                                            <Link href={x.url_edit} style={{ fontWeight: 700 }}>Edit</Link>
+                                            {' · '}
+                                            <TombolHapus href={x.url_hapus} konfirmasi={`Hapus lowongan "${x.posisi}"?`} />
+                                        </span></td>
+                                    </tr>
+                                )) : <Kosong kolom={9} kecil ikon="inbox" judul={lokerStatus ? `Tidak ada lowongan berstatus ${lokerStatus}` : 'Belum ada lowongan'} pesan='Tambahkan lowongan melalui tombol "+ Tambah Lowongan" di atas.' />}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div className="table-foot"><span>{lokerTampil.length} data</span></div>
+                </section>
+            ),
+        },
+    ];
+
+    const infoCrud = {
+        data: {
+            subjudul: editAlumni ? `Ubah profil alumni ${editAlumni.nim} ${editAlumni.nama}` : 'Ubah data alumni',
+            kembaliLabel: 'Daftar Alumni',
+            kembaliHref: `${url.dasar}?tab=data`,
+        },
+        keg: {
+            subjudul: editKegiatan ? `Ubah kegiatan alumni: ${editKegiatan.judul}` : 'Tambah kegiatan alumni baru',
+            kembaliLabel: 'Daftar Kegiatan Alumni',
+            kembaliHref: `${url.dasar}?tab=keg`,
+        },
+        tracer: {
+            subjudul: periodeAktif ? `Rekap & kelola periode: ${periodeAktif.nama}` : 'Buat periode tracer study baru',
+            kembaliLabel: 'Daftar Tracer Study',
+            kembaliHref: `${url.dasar}?tab=tracer`,
+        },
+        loker: {
+            subjudul: editLoker ? `Ubah lowongan: ${editLoker.posisi}` : 'Tambah lowongan kerja baru',
+            kembaliLabel: 'Daftar Lowongan',
+            kembaliHref: `${url.dasar}?tab=loker`,
+        },
+    }[modeCrud];
+
+    return (
+        <LayoutAdmin
+            judul="Alumni & Tracer Study"
+            subjudul={infoCrud ? infoCrud.subjudul : 'Data lulusan otomatis berpindah dari Data Mahasiswa saat status “Lulus”'}
+            aksi={
+                infoCrud ? (
+                    <Link className="btn btn-outline" href={infoCrud.kembaliHref}>← Kembali ke {infoCrud.kembaliLabel}</Link>
+                ) : (
+                    <>
+                        <button className="btn btn-outline" type="button" onClick={() => router.post(url.kirim_undangan, {}, { preserveScroll: true })}>Kirim undangan tracer</button>
+                        {tracer[0]?.url_ekspor && <a className="btn btn-outline" href={rekap?.url_ekspor ?? tracer[0].url_ekspor}>Ekspor laporan</a>}
+                    </>
+                )
+            }
+        >
+            {modeCrud === 'data' ? (
+                <FormDataAlumni key={editAlumni?.id ?? 'none'} editAlumni={editAlumni} statusKerja={statusKerja} kesesuaianPilihan={kesesuaianPilihan} jenisInstansiPilihan={jenisInstansiPilihan} url={url} />
+            ) : modeCrud === 'keg' ? (
+                <FormKegiatanAlumni key={editKegiatan?.id ?? 'baru'} editKegiatan={editKegiatan} jenisKegiatanAlumni={jenisKegiatanAlumni} url={url} />
+            ) : modeCrud === 'tracer' ? (
+                <>
                     {periodeAktif && rekap && (
                         <section className="panel stack" id="rekap-tracer">
                             <div className="row-between">
@@ -476,84 +594,23 @@ export default function AlumniAdmin({
                             )}
                         </section>
                     )}
-
-                    <section className="panel stack" id="impor-tracer">
-                        <h2 style={{ margin: 0 }}>Impor Hasil Tracer (Excel / CSV)</h2>
-                        <form className="row" style={{ alignItems: 'end', gap: 12 }} onSubmit={(e) => { e.preventDefault(); imporTracerForm.post(url.impor_tracer, { forceFormData: true, preserveScroll: true }); }}>
-                            <Field label="Berkas hasil tracer BPK (Excel .xlsx / CSV)" error={imporTracerForm.errors.berkas || errors.impor_tracer} style={{ flex: 1 }}>
-                                <input className="input" type="file" name="berkas_tracer" accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required onChange={(e) => imporTracerForm.setData('berkas', e.target.files[0] ?? null)} />
-                            </Field>
-                            <button className="btn" type="submit" disabled={imporTracerForm.processing}>Impor Hasil Tracer</button>
-                        </form>
-                    </section>
-
                     <FormTracer key={periodeAktif?.id ?? 'baru'} periodeAktif={periodeAktif} pertanyaanBawaanCount={pertanyaanBawaanCount} tahunSekarang={tahunSekarang} url={url} />
                 </>
-            ),
-        },
-        {
-            kunci: 'loker',
-            judul: 'Lowongan Kerja',
-            isi: (
+            ) : modeCrud === 'loker' ? (
+                <FormLowongan key={editLoker?.id ?? 'baru'} editLoker={editLoker} jenisLoker={jenisLoker} sumberLoker={sumberLoker} url={url} />
+            ) : (
                 <>
-                    <section className="panel panel-flush">
-                        <div className="table-toolbar">
-                            <label className="field-grow"><span className="sr-only">Cari</span><input className="input" type="search" placeholder="Cari posisi atau perusahaan" value={cariLoker} onChange={(e) => setCariLoker(e.target.value)} /></label>
-                            <nav className="chips" aria-label="Saring status lowongan">
-                                <Link className="chip" href={`${url.dasar}?tab=loker`} aria-current={!lokerStatus ? 'true' : undefined}>Semua</Link>
-                                <Link className="chip" href={`${url.dasar}?tab=loker&loker_status=tayang`} aria-current={lokerStatus === 'tayang' ? 'true' : undefined}>Tayang</Link>
-                                <Link className="chip" href={`${url.dasar}?tab=loker&loker_status=arsip`} aria-current={lokerStatus === 'arsip' ? 'true' : undefined}>Arsip</Link>
-                            </nav>
-                        </div>
-                        <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
-                            <table className="data" id="alm-loker" style={{ minWidth: 980 }}>
-                                <thead><tr><th scope="col">Posisi</th><th scope="col">Perusahaan</th><th scope="col">Jenis</th><th scope="col">Lokasi</th><th scope="col">Tutup</th><th scope="col">Sumber</th><th scope="col">Klik lamar</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
-                                <tbody>
-                                    {lokerTampil.length > 0 ? lokerTampil.map((x) => (
-                                        <tr key={x.id}>
-                                            <td>{x.posisi}</td><td>{x.perusahaan}</td>
-                                            <td>{jenisLoker[x.jenis] ?? x.jenis}</td>
-                                            <td>{x.lokasi ?? '–'}</td><td>{tanggal(x.tanggal_tutup)}</td>
-                                            <td>{sumberLoker[x.sumber] ?? x.sumber}</td>
-                                            <td>{x.jumlah_klik}</td><td><Badge nilai={x.status} /></td>
-                                            <td><span className="nowrap">
-                                                <Link href={x.url_edit} style={{ fontWeight: 700 }}>Edit</Link>
-                                                {' · '}
-                                                <TombolHapus href={x.url_hapus} konfirmasi={`Hapus lowongan "${x.posisi}"?`} />
-                                            </span></td>
-                                        </tr>
-                                    )) : <Kosong kolom={9} kecil ikon="inbox" judul={lokerStatus ? `Tidak ada lowongan berstatus ${lokerStatus}` : 'Belum ada lowongan'} pesan="Lowongan kerja dan magang akan muncul di sini." />}
-                                </tbody>
-                            </table>
-                        </div>
-                        <div className="table-foot"><span>{lokerTampil.length} data</span></div>
-                    </section>
-                    <FormLowongan key={editLoker?.id ?? 'baru'} editLoker={editLoker} jenisLoker={jenisLoker} sumberLoker={sumberLoker} url={url} />
+                    {errors?.undangan && <div className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{errors.undangan}</div>}
+                    <div className="grid-auto-sm">
+                        <div className="kpi"><span className="l">Alumni terdata</span><span className="n">{angka(kpi.alumni)}</span></div>
+                        <div className="kpi"><span className="l">Respons tracer</span><span className="n">{angka(kpi.respons)}</span></div>
+                        <div className="kpi"><span className="l">Masa tunggu rata-rata</span><span className="n">{kpi.masa_tunggu ? `${angka(kpi.masa_tunggu, 1)} bln` : '–'}</span></div>
+                        <div className="kpi"><span className="l">Sesuai bidang</span><span className="n">{kpi.sesuai ? `${kpi.sesuai}%` : '–'}</span></div>
+                        <div className="kpi"><span className="l">Lowongan tayang</span><span className="n">{kpi.lowongan}</span></div>
+                    </div>
+                    <Tabs id="alm" label="Bagian data" tabs={tabs} awal={tabAwal} />
                 </>
-            ),
-        },
-    ];
-
-    return (
-        <LayoutAdmin
-            judul="Alumni & Tracer Study"
-            subjudul="Data lulusan otomatis berpindah dari Data Mahasiswa saat status “Lulus”"
-            aksi={
-                <>
-                    <button className="btn btn-outline" type="button" onClick={() => router.post(url.kirim_undangan, {}, { preserveScroll: true })}>Kirim undangan tracer</button>
-                    {tracer[0]?.url_ekspor && <a className="btn btn-outline" href={rekap?.url_ekspor ?? tracer[0].url_ekspor}>Ekspor laporan</a>}
-                </>
-            }
-        >
-            {errors?.undangan && <div className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{errors.undangan}</div>}
-            <div className="grid-auto-sm">
-                <div className="kpi"><span className="l">Alumni terdata</span><span className="n">{angka(kpi.alumni)}</span></div>
-                <div className="kpi"><span className="l">Respons tracer</span><span className="n">{angka(kpi.respons)}</span></div>
-                <div className="kpi"><span className="l">Masa tunggu rata-rata</span><span className="n">{kpi.masa_tunggu ? `${angka(kpi.masa_tunggu, 1)} bln` : '–'}</span></div>
-                <div className="kpi"><span className="l">Sesuai bidang</span><span className="n">{kpi.sesuai ? `${kpi.sesuai}%` : '–'}</span></div>
-                <div className="kpi"><span className="l">Lowongan tayang</span><span className="n">{kpi.lowongan}</span></div>
-            </div>
-            <Tabs id="alm" label="Bagian data" tabs={tabs} awal={tabAwal} />
+            )}
         </LayoutAdmin>
     );
 }

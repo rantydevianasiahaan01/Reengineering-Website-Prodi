@@ -117,9 +117,7 @@ function FormRiset({ jenis, cfg, editData, modeDosen, dosenSaya, daftarDosen, ro
                 </div>
             </fieldset>
             <div className="form-actions">
-                {editData
-                    ? <Link className="btn btn-outline" href={`${url.dasar}?tab=${jenis}`}>Batal</Link>
-                    : <button className="btn btn-outline" type="button" onClick={() => form.reset()}>Batal</button>}
+                <Link className="btn btn-outline" href={`${url.dasar}?tab=${jenis}`}>{editData ? 'Batal ubah' : 'Batal'}</Link>
                 <button className="btn" type="submit" disabled={processing || (modeDosen && !dosenSaya)}>
                     {processing ? 'Menyimpan…' : modeDosen ? 'Ajukan' : 'Simpan'}
                 </button>
@@ -168,7 +166,7 @@ function FormRoadmap({ editRoadmap, kelompokKeahlian, tahunSekarang, url }) {
                 </label>
             </div>
             <div className="form-actions">
-                {editRoadmap && <Link className="btn btn-outline" href={`${url.dasar}?tab=roadmap`}>Batal</Link>}
+                <Link className="btn btn-outline" href={`${url.dasar}?tab=roadmap`}>{editRoadmap ? 'Batal ubah' : 'Batal'}</Link>
                 <button className="btn" type="submit" disabled={processing}>{processing ? 'Menyimpan…' : 'Simpan'}</button>
             </div>
         </form>
@@ -182,14 +180,30 @@ const KOLOM_TABEL = {
     hki: [['jenis', 'Jenis'], ['nomor_pendaftaran', 'No. pendaftaran']],
 };
 
+const NON_FORM_ERRORS = new Set(['sinkron', 'sinkron_0', 'keputusan', 'catatan', 'hapus']);
+const ROADMAP_ERROR_FIELDS = new Set(['tema', 'tahun_mulai', 'tahun_selesai']);
+
+function deteksiModeErrorRiset(errors, tabAwal, jenisConfig) {
+    const kunci = Object.keys(errors ?? {}).filter((k) => !NON_FORM_ERRORS.has(k));
+    if (kunci.length === 0) return null;
+    if (kunci.some((k) => ROADMAP_ERROR_FIELDS.has(k))) return 'roadmap';
+    if (jenisConfig[tabAwal]) return tabAwal;
+    return 'penelitian';
+}
+
 export default function RisetAdmin({
-    kpi = {}, data = {}, edit = null, antrean = [], roadmap = [], editRoadmap = null,
+    kpi = {}, data = {}, edit = null, antrean = [], roadmap = [], editRoadmap = null, modeTambah = null,
     kelompokKeahlian = [], daftarDosen = [], modeDosen = false, dosenSaya = null,
     jenisConfig = {}, tabAwal = 'penelitian', tahunSekarang = new Date().getFullYear(), url = {},
 }) {
     const { errors } = usePage().props;
     const [cariPerJenis, setCariPerJenis] = useState({ penelitian: '', publikasi: '', pkm: '', hki: '' });
     const [sinkronProses, setSinkronProses] = useState(false);
+    const modeCrud = edit?.jenis
+        ? edit.jenis
+        : editRoadmap
+            ? 'roadmap'
+            : modeTambah ?? deteksiModeErrorRiset(errors, tabAwal, jenisConfig);
 
     function sinkronPublikasi() {
         setSinkronProses(true);
@@ -235,100 +249,86 @@ export default function RisetAdmin({
         const rows = data[jenis] ?? [];
         const q = (cariPerJenis[jenis] ?? '').trim().toLowerCase();
         const tampil = q ? rows.filter((r) => `${r.judul ?? ''} ${r.nama_dosen ?? ''}`.toLowerCase().includes(q)) : rows;
-        const editData = edit?.jenis === jenis ? edit.data : null;
         const kolomExtra = KOLOM_TABEL[jenis] ?? [];
 
         tabs.push({
             kunci: jenis,
             judul: cfg.label,
             isi: (
-                <>
-                    <section className="panel panel-flush">
-                        <div className="table-toolbar">
-                            <label className="field-grow">
-                                <span className="sr-only">Cari</span>
-                                <input className="input" type="search" placeholder="Cari judul atau dosen" value={cariPerJenis[jenis] ?? ''} onChange={(e) => setCariPerJenis({ ...cariPerJenis, [jenis]: e.target.value })} />
-                            </label>
-                            {jenis === 'publikasi' && !modeDosen && url.sinkronisasi && (
-                                <button className="btn btn-outline btn-sm" type="button" disabled={sinkronProses} onClick={sinkronPublikasi}>
-                                    {sinkronProses ? 'Menyinkronkan…' : 'Sinkronkan'}
-                                </button>
-                            )}
-                        </div>
-                        <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
-                            <table className="data" id={`rst-${jenis}`} style={{ minWidth: 980 }}>
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Judul</th>
-                                        {!modeDosen && <th scope="col">Dosen</th>}
-                                        <th scope="col">Tahun</th>
-                                        {kolomExtra.map(([k, kt]) => <th key={k} scope="col">{kt}</th>)}
-                                        <th scope="col">Bukti</th>
-                                        <th scope="col">Status</th>
-                                        <th scope="col"><span className="sr-only">Aksi</span></th>
+                <section className="panel panel-flush">
+                    <div className="table-toolbar">
+                        <label className="field-grow">
+                            <span className="sr-only">Cari</span>
+                            <input className="input" type="search" placeholder="Cari judul atau dosen" value={cariPerJenis[jenis] ?? ''} onChange={(e) => setCariPerJenis({ ...cariPerJenis, [jenis]: e.target.value })} />
+                        </label>
+                        {jenis === 'publikasi' && !modeDosen && url.sinkronisasi && (
+                            <button className="btn btn-outline btn-sm" type="button" disabled={sinkronProses} onClick={sinkronPublikasi}>
+                                {sinkronProses ? 'Menyinkronkan…' : 'Sinkronkan'}
+                            </button>
+                        )}
+                        <Link className="btn btn-sm" href={cfg.url_tambah}>+ {modeDosen ? 'Ajukan' : 'Tambah'} {cfg.label}</Link>
+                    </div>
+                    <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
+                        <table className="data" id={`rst-${jenis}`} style={{ minWidth: 980 }}>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Judul</th>
+                                    {!modeDosen && <th scope="col">Dosen</th>}
+                                    <th scope="col">Tahun</th>
+                                    {kolomExtra.map(([k, kt]) => <th key={k} scope="col">{kt}</th>)}
+                                    <th scope="col">Bukti</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col"><span className="sr-only">Aksi</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {tampil.length > 0 ? tampil.map((x) => (
+                                    <tr key={x.id}>
+                                        <td>{x.judul}</td>
+                                        {!modeDosen && <td>{x.nama_dosen}</td>}
+                                        <td>{x.tahun}</td>
+                                        {kolomExtra.map(([k]) => {
+                                            let val = x[k] ?? '–';
+                                            if (k === 'jumlah_dana') {
+                                                val = x[k] !== null && x[k] !== undefined ? `Rp ${rupiahAngka(x[k])}` : '–';
+                                            } else if (cfg.kolom?.[k]?.[1] === 'select') {
+                                                val = cfg.kolom[k][3]?.[x[k]] ?? '–';
+                                            }
+                                            return <td key={k}>{val}</td>;
+                                        })}
+                                        <td>{x.url_bukti ? <a href={x.url_bukti} target="_blank" rel="noopener">Lihat<span className="sr-only"> (membuka tab baru)</span></a> : '–'}</td>
+                                        <td>
+                                            <Badge nilai={x.status} />
+                                            {x.status === 'ditolak' && x.catatan_penolakan && (
+                                                <><br /><span style={{ fontSize: 12, color: 'var(--danger,#b42318)' }}><b>Alasan:</b> {x.catatan_penolakan}</span></>
+                                            )}
+                                        </td>
+                                        <td>
+                                            <span className="nowrap">
+                                                <Link href={x.url_edit} style={{ fontWeight: 700 }}>{modeDosen && x.status === 'ditolak' ? 'Perbaiki' : 'Edit'}</Link>
+                                                {(!modeDosen || x.status !== 'disetujui') && (
+                                                    <> · <TombolHapus href={x.url_hapus} konfirmasi={`Hapus data "${potong(x.judul, 60)}"?`} /></>
+                                                )}
+                                            </span>
+                                            {!modeDosen && x.status === 'menunggu' && (
+                                                <FormVerifikasiInline href={x.url_verifikasi} idPrefix={`c-${jenis}-${x.id}`} placeholder="Catatan bila ditolak" />
+                                            )}
+                                        </td>
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    {tampil.length > 0 ? tampil.map((x) => (
-                                        <tr key={x.id}>
-                                            <td>{x.judul}</td>
-                                            {!modeDosen && <td>{x.nama_dosen}</td>}
-                                            <td>{x.tahun}</td>
-                                            {kolomExtra.map(([k]) => {
-                                                let val = x[k] ?? '–';
-                                                if (k === 'jumlah_dana') {
-                                                    val = x[k] !== null && x[k] !== undefined ? `Rp ${rupiahAngka(x[k])}` : '–';
-                                                } else if (cfg.kolom?.[k]?.[1] === 'select') {
-                                                    val = cfg.kolom[k][3]?.[x[k]] ?? '–';
-                                                }
-                                                return <td key={k}>{val}</td>;
-                                            })}
-                                            <td>{x.url_bukti ? <a href={x.url_bukti} target="_blank" rel="noopener">Lihat<span className="sr-only"> (membuka tab baru)</span></a> : '–'}</td>
-                                            <td>
-                                                <Badge nilai={x.status} />
-                                                {x.status === 'ditolak' && x.catatan_penolakan && (
-                                                    <><br /><span style={{ fontSize: 12, color: 'var(--danger,#b42318)' }}><b>Alasan:</b> {x.catatan_penolakan}</span></>
-                                                )}
-                                            </td>
-                                            <td>
-                                                <span className="nowrap">
-                                                    <Link href={x.url_edit} style={{ fontWeight: 700 }}>{modeDosen && x.status === 'ditolak' ? 'Perbaiki' : 'Edit'}</Link>
-                                                    {(!modeDosen || x.status !== 'disetujui') && (
-                                                        <> · <TombolHapus href={x.url_hapus} konfirmasi={`Hapus data "${potong(x.judul, 60)}"?`} /></>
-                                                    )}
-                                                </span>
-                                                {!modeDosen && x.status === 'menunggu' && (
-                                                    <FormVerifikasiInline href={x.url_verifikasi} idPrefix={`c-${jenis}-${x.id}`} placeholder="Catatan bila ditolak" />
-                                                )}
-                                            </td>
-                                        </tr>
-                                    )) : (
-                                        <Kosong
-                                            kolom={kolomExtra.length + (modeDosen ? 5 : 6)}
-                                            kecil
-                                            ikon="dokumen"
-                                            judul={`Belum ada data ${cfg.label.toLowerCase()}`}
-                                            pesan={modeDosen ? 'Ajukan lewat formulir di bawah.' : 'Data yang diajukan dosen atau ditambahkan admin akan muncul di sini.'}
-                                        />
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                        <div className="table-foot"><span>{tampil.length} data</span></div>
-                    </section>
-                    <FormRiset
-                        key={`${jenis}-${editData?.id ?? 'baru'}`}
-                        jenis={jenis}
-                        cfg={cfg}
-                        editData={editData}
-                        modeDosen={modeDosen}
-                        dosenSaya={dosenSaya}
-                        daftarDosen={daftarDosen}
-                        roadmap={roadmap}
-                        tahunSekarang={tahunSekarang}
-                        url={url}
-                    />
-                </>
+                                )) : (
+                                    <Kosong
+                                        kolom={kolomExtra.length + (modeDosen ? 5 : 6)}
+                                        kecil
+                                        ikon="dokumen"
+                                        judul={`Belum ada data ${cfg.label.toLowerCase()}`}
+                                        pesan={`Tambahkan melalui tombol "+ ${modeDosen ? 'Ajukan' : 'Tambah'} ${cfg.label}" di atas.`}
+                                    />
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div className="table-foot"><span>{tampil.length} data</span></div>
+                </section>
             ),
         });
     });
@@ -338,44 +338,52 @@ export default function RisetAdmin({
             kunci: 'roadmap',
             judul: 'Roadmap',
             isi: (
-                <>
-                    <section className="panel panel-flush">
-                        <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
-                            <table className="data" style={{ minWidth: 760 }}>
-                                <caption className="sr-only">Roadmap penelitian prodi</caption>
-                                <thead><tr><th scope="col">Urutan</th><th scope="col">Tema</th><th scope="col">Periode</th><th scope="col">Kelompok keahlian</th><th scope="col">Tampil</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
-                                <tbody>
-                                    {roadmap.length > 0 ? roadmap.map((r) => (
-                                        <tr key={r.id}>
-                                            <td>{r.urutan}</td>
-                                            <td><b>{r.tema}</b>{r.deskripsi && <><br /><span className="muted" style={{ fontSize: 13 }}>{potong(r.deskripsi, 120)}</span></>}</td>
-                                            <td>{r.tahun_mulai}–{r.tahun_selesai}</td>
-                                            <td>{r.kelompok ?? 'Lintas KK'}</td>
-                                            <td>{r.aktif ? 'Ya' : 'Tidak'}</td>
-                                            <td><span className="nowrap">
-                                                <Link href={r.url_edit} style={{ fontWeight: 700 }}>Edit</Link>
-                                                {' · '}
-                                                <TombolHapus href={r.url_hapus} konfirmasi={`Hapus tema roadmap "${r.tema}"?`} />
-                                            </span></td>
-                                        </tr>
-                                    )) : <Kosong kolom={6} kecil ikon="dokumen" judul="Belum ada roadmap" pesan="Tambahkan tema roadmap penelitian; tampil di halaman Riset publik." />}
-                                </tbody>
-                            </table>
-                        </div>
-                    </section>
-                    <FormRoadmap key={editRoadmap?.id ?? 'baru'} editRoadmap={editRoadmap} kelompokKeahlian={kelompokKeahlian} tahunSekarang={tahunSekarang} url={url} />
-                </>
+                <section className="panel panel-flush">
+                    <div className="table-toolbar">
+                        <span className="muted field-grow" style={{ fontSize: 13 }}>Tema roadmap penelitian program studi</span>
+                        <Link className="btn btn-sm" href={url.tambah_roadmap}>+ Tambah Roadmap</Link>
+                    </div>
+                    <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
+                        <table className="data" style={{ minWidth: 760 }}>
+                            <caption className="sr-only">Roadmap penelitian prodi</caption>
+                            <thead><tr><th scope="col">Urutan</th><th scope="col">Tema</th><th scope="col">Periode</th><th scope="col">Kelompok keahlian</th><th scope="col">Tampil</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
+                            <tbody>
+                                {roadmap.length > 0 ? roadmap.map((r) => (
+                                    <tr key={r.id}>
+                                        <td>{r.urutan}</td>
+                                        <td><b>{r.tema}</b>{r.deskripsi && <><br /><span className="muted" style={{ fontSize: 13 }}>{potong(r.deskripsi, 120)}</span></>}</td>
+                                        <td>{r.tahun_mulai}–{r.tahun_selesai}</td>
+                                        <td>{r.kelompok ?? 'Lintas KK'}</td>
+                                        <td>{r.aktif ? 'Ya' : 'Tidak'}</td>
+                                        <td><span className="nowrap">
+                                            <Link href={r.url_edit} style={{ fontWeight: 700 }}>Edit</Link>
+                                            {' · '}
+                                            <TombolHapus href={r.url_hapus} konfirmasi={`Hapus tema roadmap "${r.tema}"?`} />
+                                        </span></td>
+                                    </tr>
+                                )) : <Kosong kolom={6} kecil ikon="dokumen" judul="Belum ada roadmap" pesan='Tambahkan tema roadmap melalui tombol "+ Tambah Roadmap" di atas.' />}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
             ),
         });
     }
 
+    const labelCrud = modeCrud === 'roadmap' ? 'Roadmap' : (jenisConfig[modeCrud]?.label ?? modeCrud);
+    const editDataCrud = modeCrud && modeCrud !== 'roadmap' && edit?.jenis === modeCrud ? edit.data : null;
+
     return (
         <LayoutAdmin
             judul={modeDosen ? 'Pengajuan Riset Saya' : 'Riset, Publikasi & Pengabdian'}
-            subjudul={modeDosen ? 'Ajukan penelitian, publikasi, PkM, dan HKI. Data tampil publik setelah diverifikasi Admin Prodi.' : 'Dosen mengajukan data sendiri; admin memverifikasi sebelum tampil'}
-            aksi={!modeDosen && url.ekspor_akreditasi ? (
-                <a className="btn btn-outline" href={url.ekspor_akreditasi}>Ekspor rekap akreditasi</a>
-            ) : null}
+            subjudul={modeCrud ? (modeCrud === 'roadmap' ? (editRoadmap ? 'Ubah tema roadmap penelitian' : 'Tambah tema roadmap penelitian') : (editDataCrud ? `Ubah ${labelCrud}` : `${modeDosen ? 'Ajukan' : 'Tambah'} ${labelCrud}`)) : (modeDosen ? 'Ajukan penelitian, publikasi, PkM, dan HKI. Data tampil publik setelah diverifikasi Admin Prodi.' : 'Dosen mengajukan data sendiri; admin memverifikasi sebelum tampil')}
+            aksi={
+                modeCrud ? (
+                    <Link className="btn btn-outline" href={`${url.dasar}?tab=${modeCrud}`}>← Kembali ke Daftar {labelCrud}</Link>
+                ) : (!modeDosen && url.ekspor_akreditasi ? (
+                    <a className="btn btn-outline" href={url.ekspor_akreditasi}>Ekspor rekap akreditasi</a>
+                ) : null)
+            }
         >
             {(errors.sinkron || errors.sinkron_0) && (
                 <p className="alert alert-error" role="alert">{errors.sinkron ?? errors.sinkron_0}</p>
@@ -383,14 +391,33 @@ export default function RisetAdmin({
             {modeDosen && !dosenSaya && (
                 <p className="alert alert-error">Akun Anda belum ditautkan ke data dosen, sehingga belum bisa mengajukan. Hubungi Admin Prodi.</p>
             )}
-            <div className="grid-auto-sm">
-                <div className="kpi"><span className="l">Penelitian {tahunSekarang}</span><span className="n">{kpi.penelitian}</span></div>
-                <div className="kpi"><span className="l">Dana hibah {tahunSekarang}</span><span className="n">Rp {rupiahAngka(kpi.dana)}</span></div>
-                <div className="kpi"><span className="l">Publikasi {tahunSekarang}</span><span className="n">{kpi.publikasi}</span></div>
-                <div className="kpi"><span className="l">PkM {tahunSekarang}</span><span className="n">{kpi.pkm}</span></div>
-                <div className="kpi"><span className="l">Menunggu verifikasi</span><span className="n">{kpi.menunggu}</span></div>
-            </div>
-            <Tabs id="rst" label="Bagian riset" tabs={tabs} awal={tabAwal} />
+            {modeCrud === 'roadmap' ? (
+                <FormRoadmap key={editRoadmap?.id ?? 'baru'} editRoadmap={editRoadmap} kelompokKeahlian={kelompokKeahlian} tahunSekarang={tahunSekarang} url={url} />
+            ) : modeCrud && jenisConfig[modeCrud] ? (
+                <FormRiset
+                    key={`${modeCrud}-${editDataCrud?.id ?? 'baru'}`}
+                    jenis={modeCrud}
+                    cfg={jenisConfig[modeCrud]}
+                    editData={editDataCrud}
+                    modeDosen={modeDosen}
+                    dosenSaya={dosenSaya}
+                    daftarDosen={daftarDosen}
+                    roadmap={roadmap}
+                    tahunSekarang={tahunSekarang}
+                    url={url}
+                />
+            ) : (
+                <>
+                    <div className="grid-auto-sm">
+                        <div className="kpi"><span className="l">Penelitian {tahunSekarang}</span><span className="n">{kpi.penelitian}</span></div>
+                        <div className="kpi"><span className="l">Dana hibah {tahunSekarang}</span><span className="n">Rp {rupiahAngka(kpi.dana)}</span></div>
+                        <div className="kpi"><span className="l">Publikasi {tahunSekarang}</span><span className="n">{kpi.publikasi}</span></div>
+                        <div className="kpi"><span className="l">PkM {tahunSekarang}</span><span className="n">{kpi.pkm}</span></div>
+                        <div className="kpi"><span className="l">Menunggu verifikasi</span><span className="n">{kpi.menunggu}</span></div>
+                    </div>
+                    <Tabs id="rst" label="Bagian riset" tabs={tabs} awal={tabAwal} />
+                </>
+            )}
         </LayoutAdmin>
     );
 }
