@@ -403,6 +403,126 @@ class DosenInformatikaSeeder extends Seeder
                 ],
             ],
         ],
+        [
+            'nidn' => '0110049302',
+            'nama' => 'Jaya Santoso',
+            'gelar_depan' => null,
+            'gelar_belakang' => 'S.Si., M.Si.',
+            'jenis_kelamin' => 'L',
+            'email' => 'jaya.santoso@del.ac.id',
+            'bidang_keahlian' => 'Graph Analytics and Context-aware Recommender System, Data Science, Applied Mathematics',
+            'biografi' => "Pengalaman Kerja:\n• 2024 – sekarang: Dosen | Asisten Ahli, Institut Teknologi Del\n\nMinat Penelitian:\n• Graph Analytics and Context-aware Recommender System\n• Data Science\n• Applied Mathematics",
+            'sinta_id' => '6900520',
+            'scopus_id' => '57201687435',
+            'orcid' => '0009-0001-7329-3137',
+            'google_scholar' => 'https://scholar.google.com/citations?user=xWR55VwAAAAJ',
+            'jabatan_fungsional' => [
+                'jabatan' => 'Asisten Ahli',
+                'tmt' => '2024-03-25',
+            ],
+            'pendidikan' => [
+                [
+                    'jenjang' => 'S2',
+                    'institusi' => 'Institut Teknologi Sepuluh Nopember (ITS)',
+                    'program_studi' => 'Graph / Matematika',
+                    'negara' => 'Indonesia',
+                    'tahun_masuk' => 2016,
+                    'tahun_lulus' => 2018,
+                    'judul_tugas_akhir' => 'The Metric Dimension and Partition Dimension of Cycle Book Graphs',
+                ],
+            ],
+            'publikasi' => [
+                ['judul' => 'A Composite Centrality Framework for Evacuation Planning in Meso-Scale Spatial Networks with Semi-Structured Connectivity', 'jenis' => 'jurnal', 'nama_media' => 'Jurnal Terindeks Scopus Q3', 'indeksasi' => 'scopus', 'kuartil' => 'Q3', 'tahun' => 2026],
+                ['judul' => 'Pengembangan Sistem Informasi Desa Berbasis Web untuk Monitoring Kependudukan dan Pertanian Desa', 'jenis' => 'jurnal', 'nama_media' => 'Amal Ilmiah', 'indeksasi' => 'sinta_3', 'tahun' => 2026],
+                ['judul' => 'Fuzzy Based Evaluation of Digital Connectivity Across Countries Using Mamdani Fuzzy Inference System', 'jenis' => 'jurnal', 'nama_media' => 'Jurnal Terindeks SINTA 3', 'indeksasi' => 'sinta_3', 'tahun' => 2026],
+                ['judul' => 'Deteksi Plagiarisme Dokumen Tugas Menggunakan Algoritma Shingling dan MD5 Fingerprint', 'jenis' => 'jurnal', 'nama_media' => 'Jurnal Terindeks SINTA 2', 'indeksasi' => 'sinta_2', 'tahun' => 2026],
+                ['judul' => 'The Metric Dimension of Cycle Book Graphs Bcm,n Formed by a Common Path P2', 'jenis' => 'jurnal', 'nama_media' => 'Jurnal Terindeks Scopus Q4', 'indeksasi' => 'scopus', 'kuartil' => 'Q4', 'tahun' => 2026],
+                ['judul' => 'Analysis of High School Students’ Reasoning Ability in Solving Higher Order Thinking Skill Type Mathematics Problems', 'jenis' => 'jurnal', 'nama_media' => 'Jurnal Terindeks SINTA 3', 'indeksasi' => 'sinta_3', 'tahun' => 2025],
+                ['judul' => 'Redefining Academic Recruitment Using Fuzzy Tahani Logic: A Multi-Criteria Model for Calculus Teaching Assistants’ Selection', 'jenis' => 'jurnal', 'nama_media' => 'Jurnal Terindeks SINTA 3', 'indeksasi' => 'sinta_3', 'tahun' => 2025],
+                ['judul' => 'On the Chromatic Number of Cycle Books Graph', 'jenis' => 'jurnal', 'nama_media' => 'Jurnal Terindeks SINTA 4', 'indeksasi' => 'sinta_4', 'tahun' => 2025],
+                ['judul' => 'The Partition Dimension of Cycle Books Graph Bm,n with a Common Path P2', 'jenis' => 'jurnal', 'nama_media' => 'Jurnal Terindeks Scopus Q4', 'indeksasi' => 'scopus', 'kuartil' => 'Q4', 'tahun' => 2025],
+                ['judul' => 'Application of Tahani Fuzzy Logic in Participant Selection for ONMIPA PT: A Case Study at Institut Teknologi Del', 'jenis' => 'jurnal', 'nama_media' => 'Jurnal Terindeks SINTA 3', 'indeksasi' => 'sinta_3', 'tahun' => 2025],
+                ['judul' => 'Dari Sitoluama untuk Indonesia: Menumbuhkan Generasi Ilmuwan Melalui DMSC 2024', 'jenis' => 'jurnal', 'nama_media' => 'Jurnal Terindeks SINTA 4', 'indeksasi' => 'sinta_4', 'tahun' => 2025],
+            ],
+            'buku' => [
+                [
+                    'judul' => 'Matematika Diskrit: Teori dan Konsep',
+                    'penerbit' => 'Star Digital Publishing',
+                    'tahun' => 2025,
+                    'isbn' => '9786347265746',
+                ],
+            ],
+            'penelitian' => [
+                ['judul' => 'Analisis Titik Evakuasi dan Jalur Evakuasi Kampus dengan Pendekatan Algoritma Graph Centrality', 'skema' => 'internal', 'sumber_dana' => 'Hibah Internal', 'tahun' => 2025],
+                ['judul' => 'Optimalisasi Deteksi Objek Berbasis Deep Learning Menggunakan Teknik Structured Pruning', 'skema' => 'internal', 'sumber_dana' => 'Hibah Internal', 'tahun' => 2025],
+                ['judul' => 'Robot Klasifikasi dan Pemisahan Buah Jeruk Terinfestasi Bactrocera Dorsalis Berdasarkan Bintik Hitam Menggunakan Algoritma YOLOv5', 'skema' => 'internal', 'sumber_dana' => 'Hibah Internal', 'tahun' => 2026],
+                ['judul' => 'Optimasi Hyperparameter YOLOv12 untuk Meningkatkan Akurasi Klasifikasi Tanaman Pangan pada Citra Berlatar Kompleks', 'skema' => 'internal', 'sumber_dana' => 'Hibah Internal', 'tahun' => 2026],
+            ],
+        ],
+        [
+            'nidn' => '0124069301',
+            'nama' => 'Herimanto',
+            'gelar_depan' => null,
+            'gelar_belakang' => 'S.Kom., M.T.',
+            'jenis_kelamin' => 'L',
+            'email' => 'herimanto.pardede@del.ac.id',
+            'bidang_keahlian' => 'Efficient and Deployable Machine Learning Systems, Software Engineering for Intelligent Systems, Human-Centered Artificial Intelligence (AI + HCI)',
+            'biografi' => "Pengalaman Kerja:\n• 2022 – sekarang: Dosen (Junior Lecturer), Institut Teknologi Del\n• 2016 – 2022: Computer Laboratory Technician, Politeknik Negeri Medan\n\nProyek Riset Aktif:\n• LLM-Based Agricultural Assistant for the Lake Toba Region (Qwen3 + RAG)\n• Optimization of Lightweight CNN Models for Mobile Deployment (structured pruning + quantization)\n• HonestTestV2: Resource-Efficient Digital Examination System\n• Campus AI Agent for Academic & Administrative Automation – PUSLIT AI\n\nSupervisi Tugas Akhir:\n• 2025–2026: 4 kelompok (10 mahasiswa)\n• 2024–2025: 6 kelompok (15 mahasiswa)\n• 2023–2024: 7 kelompok (13 mahasiswa)\n• 2022–2023: 6 kelompok (12 mahasiswa)",
+            'sinta_id' => '6847715',
+            'scopus_id' => '57217872933',
+            'orcid' => '0009-0003-7400-9999',
+            'google_scholar' => 'https://scholar.google.com/citations?user=waQkmkcAAAAJ',
+            'jabatan_fungsional' => [
+                'jabatan' => 'Lektor',
+                'tmt' => '2022-08-30',
+            ],
+            'pendidikan' => [
+                [
+                    'jenjang' => 'S1',
+                    'institusi' => 'Universitas Sumatera Utara',
+                    'program_studi' => 'Ilmu Komputer',
+                    'negara' => 'Indonesia',
+                    'tahun_masuk' => 2014,
+                    'tahun_lulus' => 2017,
+                    'judul_tugas_akhir' => 'Implementasi Algoritma Backtracking dalam Penyelesaian Permainan Puzzle Sudoku Berbasis Android',
+                ],
+                [
+                    'jenjang' => 'S2',
+                    'institusi' => 'Universitas Sumatera Utara',
+                    'program_studi' => 'Teknik Informatika',
+                    'negara' => 'Indonesia',
+                    'tahun_masuk' => 2019,
+                    'tahun_lulus' => 2021,
+                    'judul_tugas_akhir' => 'Analisis Kinerja Algoritma Genetika pada Persoalan NP-Complete',
+                ],
+            ],
+            'publikasi' => [
+                ['judul' => 'Bayesian Hyperparameter Optimization of Lightweight CNNs for Facial Dermatological Classification', 'jenis' => 'jurnal', 'nama_media' => 'Jurnal RESTI', 'indeksasi' => 'scopus', 'kuartil' => 'Q3', 'tahun' => 2026],
+                ['judul' => 'Optimized CNN-NDRE Model for Detecting Diseased Regions in Potato Fields Using Drone Imagery', 'jenis' => 'jurnal', 'nama_media' => 'JOIV', 'indeksasi' => 'scopus', 'kuartil' => 'Q2', 'tahun' => 2026],
+                ['judul' => 'Pengembangan Sistem Informasi Desa Berbasis Web untuk Monitoring Kependudukan', 'jenis' => 'jurnal', 'nama_media' => 'Amal Ilmiah', 'indeksasi' => 'sinta_3', 'tahun' => 2026],
+                ['judul' => 'Performance Trade-off of Anchor-Based and Anchor-Free Faster R-CNN for Face Detection', 'jenis' => 'jurnal', 'nama_media' => 'Jurnal Sinkron', 'indeksasi' => 'sinta_3', 'tahun' => 2026],
+                ['judul' => 'HonesTest: Cross-Platform Offline Examination System with AI-Based Proctoring', 'jenis' => 'prosiding', 'nama_media' => 'GEnCITy 2025', 'penerbit' => 'IEEE', 'indeksasi' => 'scopus', 'tahun' => 2025],
+                ['judul' => 'Performance Analysis of CNN and SVM for Text-Based Emotion Classification', 'jenis' => 'prosiding', 'nama_media' => 'ICoDSE 2025', 'penerbit' => 'IEEE', 'indeksasi' => 'scopus', 'tahun' => 2025],
+                ['judul' => 'Development of Mobile-Based Batak Script Recognition Using YOLOv8', 'jenis' => 'jurnal', 'nama_media' => 'IJEECS', 'indeksasi' => 'scopus', 'kuartil' => 'Q3', 'tahun' => 2025],
+                ['judul' => 'Enhancing Real-time Herbal Plant Detection with YOLOv8', 'jenis' => 'jurnal', 'nama_media' => 'Journal of Information Systems and Informatics', 'indeksasi' => 'sinta_3', 'tahun' => 2025],
+                ['judul' => 'A Comparative Analysis of Content-Based Filtering and TF-IDF for Sports Recommendation', 'jenis' => 'jurnal', 'nama_media' => 'INNOVATICS', 'indeksasi' => 'sinta_3', 'tahun' => 2024],
+                ['judul' => 'Performance Analysis of MobileNetV3 CNN for Facial Skin Disorder Classification', 'jenis' => 'jurnal', 'nama_media' => 'Jurnal RESTI', 'indeksasi' => 'scopus', 'kuartil' => 'Q3', 'tahun' => 2024],
+                ['judul' => 'Comparison of SVR and ANN in Predicting Student Registrants', 'jenis' => 'prosiding', 'nama_media' => 'ICoDSE 2023', 'penerbit' => 'IEEE', 'indeksasi' => 'scopus', 'tahun' => 2023],
+                ['judul' => 'Perbandingan Matriks Loss Pada Model Deep Learning ResNet50 dan Xception', 'jenis' => 'jurnal', 'nama_media' => 'Jurnal Media Informatika Budidarma', 'indeksasi' => 'sinta_3', 'tahun' => 2023],
+            ],
+            'penelitian' => [
+                ['judul' => 'Sistem Desain Motif Ulos: Metaheuristik Multi-Objektif Berbasis LLM', 'skema' => 'hibah_nasional', 'sumber_dana' => 'BIMA Kemdiktisaintek', 'jumlah_dana' => 244000000, 'tahun' => 2026],
+                ['judul' => 'Adaptive Gamification pada Aplikasi Levelearn', 'skema' => 'internal', 'sumber_dana' => 'LPPM IT Del', 'jumlah_dana' => 10000000, 'tahun' => 2026],
+                ['judul' => 'Accelerating Mobile Facial Expression Detection via Structured Pruning & Quantization', 'skema' => 'internal', 'sumber_dana' => 'LPPM IT Del', 'jumlah_dana' => 10000000, 'tahun' => 2026],
+                ['judul' => 'Sistem Desain Motif Ulos: Metaheuristik Multi-Objektif Berbasis LLM', 'skema' => 'hibah_nasional', 'sumber_dana' => 'BIMA Kemdiktisaintek', 'jumlah_dana' => 198000000, 'tahun' => 2025],
+                ['judul' => 'Pengembangan Model CNN-NDRE untuk Deteksi Area Lahan Sakit pada Kentang via Drone', 'skema' => 'hibah_nasional', 'sumber_dana' => 'BIMA Kemdiktisaintek', 'jumlah_dana' => 98000000, 'tahun' => 2025],
+                ['judul' => 'Optimalisasi Deteksi Objek Berbasis Deep Learning Menggunakan Structured Pruning', 'skema' => 'internal', 'sumber_dana' => 'LPPM IT Del', 'jumlah_dana' => 10000000, 'tahun' => 2025],
+                ['judul' => 'Pengembangan Aplikasi Pembelajaran Pemrograman Mobile dengan Gamifikasi N-EGM', 'skema' => 'internal', 'sumber_dana' => 'LPPM IT Del', 'jumlah_dana' => 10000000, 'tahun' => 2025],
+                ['judul' => 'Pengenalan Tanaman Herbal Menggunakan Algoritma YOLO', 'skema' => 'internal', 'sumber_dana' => 'LPPM IT Del', 'jumlah_dana' => 9500000, 'tahun' => 2024],
+                ['judul' => 'Analisis dan Pembangunan Pengenalan Aksara Batak Berbasis Mobile (YOLOv7)', 'skema' => 'internal', 'sumber_dana' => 'LPPM IT Del', 'jumlah_dana' => 9700000, 'tahun' => 2024],
+                ['judul' => 'Analisis Kinerja CNN MobileNetV3 untuk Klasifikasi Gangguan Kulit Wajah', 'skema' => 'internal', 'sumber_dana' => 'LPPM IT Del', 'jumlah_dana' => 9500000, 'tahun' => 2024],
+            ],
+        ],
     ];
 
     public function run(): void
@@ -455,6 +575,7 @@ class DosenInformatikaSeeder extends Seeder
             $penelitian = $d['penelitian'] ?? [];
             $pkm = $d['pkm'] ?? [];
             $hki = $d['hki'] ?? [];
+            $buku = $d['buku'] ?? [];
             $waktu = now();
 
             $data = [
@@ -488,6 +609,7 @@ class DosenInformatikaSeeder extends Seeder
                 $penelitian,
                 $pkm,
                 $hki,
+                $buku,
                 $adminId,
                 $waktu,
                 &$hasil,
@@ -554,6 +676,29 @@ class DosenInformatikaSeeder extends Seeder
                     );
                 }
 
+                foreach ($buku as $bk) {
+                    $barisBuku = [
+                        'judul' => $bk['judul'],
+                        'penerbit' => $bk['penerbit'],
+                        'tahun' => $bk['tahun'],
+                        'isbn' => $bk['isbn'] ?? null,
+                        'tautan' => $bk['tautan'] ?? null,
+                        'updated_at' => $waktu,
+                    ];
+                    $idBuku = filled($bk['isbn'] ?? null)
+                        ? DB::table('buku')->where('dosen_id', $dosenId)->where('isbn', $bk['isbn'])->value('id')
+                        : DB::table('buku')->where('dosen_id', $dosenId)
+                            ->whereRaw('lower(judul) = ?', [Str::lower($bk['judul'])])
+                            ->where('tahun', $bk['tahun'])
+                            ->value('id');
+
+                    if ($idBuku) {
+                        DB::table('buku')->where('id', $idBuku)->update($barisBuku);
+                    } else {
+                        DB::table('buku')->insert($barisBuku + ['dosen_id' => $dosenId]);
+                    }
+                }
+
                 if (!$adminId && ($publikasi !== [] || $penelitian !== [] || $pkm !== [] || $hki !== [])) {
                     $this->command?->warn("Melewati rekam jejak {$d['nama']}: belum ada akun di tabel users.");
                     return;
@@ -567,6 +712,8 @@ class DosenInformatikaSeeder extends Seeder
                         'volume' => $pub['volume'] ?? null,
                         'nomor' => $pub['nomor'] ?? null,
                         'halaman' => $pub['halaman'] ?? null,
+                        'indeksasi' => $pub['indeksasi'] ?? 'tidak_terindeks',
+                        'kuartil' => $pub['kuartil'] ?? null,
                         'anggota_lain' => $pub['anggota_lain'] ?? null,
                         'status' => 'disetujui',
                         'diverifikasi_oleh' => $adminId,
@@ -586,7 +733,6 @@ class DosenInformatikaSeeder extends Seeder
                             'dosen_id' => $dosenId,
                             'judul' => $pub['judul'],
                             'tahun' => $pub['tahun'],
-                            'indeksasi' => 'tidak_terindeks',
                             'sumber' => 'manual',
                             'dibuat_oleh' => $adminId,
                         ]);
@@ -597,6 +743,7 @@ class DosenInformatikaSeeder extends Seeder
                     $barisPen = [
                         'skema' => $pen['skema'],
                         'sumber_dana' => $pen['sumber_dana'] ?? null,
+                        'jumlah_dana' => $pen['jumlah_dana'] ?? null,
                         'status' => 'disetujui',
                         'diverifikasi_oleh' => $adminId,
                         'diverifikasi_pada' => $waktu,
