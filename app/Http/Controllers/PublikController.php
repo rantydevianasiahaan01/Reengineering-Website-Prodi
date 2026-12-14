@@ -83,7 +83,7 @@ class PublikController extends Controller
             });
 
         $karya = $this->q("
-            SELECT k.judul, k.jenis, k.ringkasan AS deskripsi, k.tautan AS tautan_demo, NULL AS tautan_repo,
+            SELECT k.judul, k.jenis, k.ringkasan AS deskripsi, k.tautan AS tautan_demo, k.tautan_repo,
                    d.nama, d.gelar_depan, d.gelar_belakang, d.id AS pembimbing_id
               FROM karya_mahasiswa k LEFT JOIN dosen d ON d.id = k.pembimbing_id
              WHERE k.status = 'terbit' ORDER BY k.tahun DESC, k.id DESC LIMIT 12")
