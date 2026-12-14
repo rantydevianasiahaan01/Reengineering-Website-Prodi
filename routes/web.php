@@ -58,6 +58,7 @@ Route::get('/alumni/survei-pengguna', [PublikController::class, 'surveiPengguna'
 Route::post('/alumni/survei-pengguna', [PublikController::class, 'kirimSurveiPengguna'])->middleware('throttle:10,1')->name('public.survei_pengguna.kirim');
 // PB-30 · berita, pengumuman, kurikulum (publik, tanpa login; data dari panel admin)
 Route::get('/kurikulum', [InformasiController::class, 'kurikulum'])->name('public.kurikulum');
+Route::get('/kurikulum/rps/{id}', [InformasiController::class, 'rpsUnduh'])->whereNumber('id')->name('public.kurikulum_rps');
 Route::get('/dokumen-mutu', [InformasiController::class, 'dokumenMutu'])->name('public.dokumen_mutu');
 Route::get('/dokumen-mutu/{id}/unduh', [InformasiController::class, 'dokumenMutuUnduh'])->whereNumber('id')->name('public.dokumen_mutu_unduh');
 Route::get('/berita', [InformasiController::class, 'berita'])->name('public.berita');
@@ -200,6 +201,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     Route::delete('/kurikulum/{id}', [KurikulumController::class, 'hapus'])->whereNumber('id')->name('kurikulum.hapus');
     Route::post('/kurikulum/mk', [KurikulumController::class, 'simpanMk'])->name('kurikulum.mk.simpan');
     Route::delete('/kurikulum/{kurikulum}/mk/{mk}', [KurikulumController::class, 'hapusMk'])->whereNumber(['kurikulum', 'mk'])->name('kurikulum.mk.hapus');
+    Route::post('/kurikulum/mk/{mk}/rps', [KurikulumController::class, 'simpanRps'])->whereNumber('mk')->name('kurikulum.mk.rps.simpan');
+    Route::delete('/kurikulum/mk/{mk}/rps', [KurikulumController::class, 'hapusRps'])->whereNumber('mk')->name('kurikulum.mk.rps.hapus');
     // UC-01 · dokumen mutu / SPMI (super_admin, admin)
     Route::get('/dokumen-mutu', [DokumenMutuController::class, 'index'])->name('dokumen_mutu');
     Route::post('/dokumen-mutu', [DokumenMutuController::class, 'simpan'])->name('dokumen_mutu.simpan');

@@ -100,6 +100,8 @@ return [
         'admin.kurikulum.hapus'   => [$SUPER, $ADMIN],
         'admin.kurikulum.mk.simpan' => [$SUPER, $ADMIN],
         'admin.kurikulum.mk.hapus'  => [$SUPER, $ADMIN],
+        'admin.kurikulum.mk.rps.simpan' => [$SUPER, $ADMIN],
+        'admin.kurikulum.mk.rps.hapus'  => [$SUPER, $ADMIN],
         'admin.dokumen_mutu'        => [$SUPER, $ADMIN],
         'admin.dokumen_mutu.simpan' => [$SUPER, $ADMIN],
         'admin.dokumen_mutu.hapus'  => [$SUPER, $ADMIN],

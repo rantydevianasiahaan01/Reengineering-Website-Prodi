@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Admin\DokumenMutuController;
 use App\Http\Controllers\Admin\KontenController;
 use App\Support\Berkas;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -21,10 +22,25 @@ class InformasiController extends Controller
 {
     public const PER_HALAMAN_BERITA = 9;
     public const PER_HALAMAN_PENGUMUMAN = 10;
+    public const PER_HALAMAN_MK = 10;
 
     private function urlPublik(?string $path): ?string
     {
         return $path && Storage::disk('public')->exists($path) ? Storage::disk('public')->url($path) : null;
+    }
+
+    /** URL unduh/pratinjau berkas RPS publik bila berkas fisik tersedia. */
+    private function urlRpsPublik(object $m): ?string
+    {
+        if (empty($m->rps_berkas_id) || empty($m->rps_path)) {
+            return null;
+        }
+        $disk = Berkas::disk($m->rps_jenis ?? 'dokumen', $m->rps_path);
+        if (!Storage::disk($disk)->exists($m->rps_path)) {
+            return null;
+        }
+
+        return route('public.kurikulum_rps', $m->mata_kuliah_id);
     }
 
     private function kartuBerita(object $b): array
@@ -183,38 +199,174 @@ class InformasiController extends Controller
         ]);
     }
 
-    /** Kurikulum aktif, dikelompokkan per semester beserta mata kuliahnya. */
-    public function kurikulum()
+    /** Kurikulum aktif, dikelompokkan per semester + daftar mata kuliah berpaginasi & pencarian (REQ-FU-31). */
+    public function kurikulum(Request $request)
     {
         $k = DB::table('kurikulum')->where('aktif', true)->first();
-        $mk = collect(DB::select(
+        $semuaMk = collect(DB::select(
             "SELECT v.semester, v.mata_kuliah_id, v.kode, v.nama, v.sks, v.sifat, v.deskripsi, v.rps_path,
+                    mk.rps_berkas_id, r.nama_asli AS rps_nama, r.ukuran_byte AS rps_ukuran, r.jenis AS rps_jenis,
                     (SELECT string_agg(DISTINCT d.nama, ', ') FROM pengampu p JOIN dosen d ON d.id = p.dosen_id
                       WHERE p.mata_kuliah_id = v.mata_kuliah_id AND p.koordinator) AS koordinator
-               FROM v_kurikulum_aktif v ORDER BY v.semester, v.kode"))
-            ->map(fn ($m) => [
-                'kode' => $m->kode, 'nama' => $m->nama, 'sks' => (int) $m->sks, 'sifat' => $m->sifat,
-                'semester' => (int) $m->semester, 'deskripsi' => $m->deskripsi,
-                'koordinator' => $m->koordinator, 'rps_url' => $this->urlPublik($m->rps_path),
-            ]);
-        $semester = $mk->groupBy('semester')->map(fn ($daftar, $s) => [
+               FROM v_kurikulum_aktif v
+               JOIN mata_kuliah mk ON mk.id = v.mata_kuliah_id
+               LEFT JOIN berkas r ON r.id = mk.rps_berkas_id
+              ORDER BY v.semester, v.kode"
+        ))->map(function (object $m): array {
+            return [
+                'id' => (int) $m->mata_kuliah_id,
+                'kode' => $m->kode,
+                'nama' => $m->nama,
+                'sks' => (int) $m->sks,
+                'sifat' => $m->sifat,
+                'semester' => (int) $m->semester,
+                'deskripsi' => $m->deskripsi,
+                'koordinator' => $m->koordinator,
+                'rps_url' => $this->urlRpsPublik($m),
+                'rps_nama' => $m->rps_nama,
+                'rps_ukuran' => $m->rps_ukuran ? (int) $m->rps_ukuran : null,
+            ];
+        });
+
+        $semester = $semuaMk->groupBy('semester')->map(fn ($daftar, $s) => [
             'semester' => (int) $s,
             'sks' => $daftar->sum('sks'),
             'mataKuliah' => $daftar->values(),
         ])->sortKeys()->values();
+
+        $semesterPilihan = $semuaMk->pluck('semester')->unique()->sort()->values()->all();
+        $jumlahRps = $semuaMk->filter(fn (array $m): bool => $m['rps_url'] !== null)->count();
+
+        $q = trim(mb_substr((string) $request->query('q', ''), 0, 100));
+        $smtRaw = $request->integer('semester');
+        $filterSemester = ($smtRaw >= 1 && $smtRaw <= 14) ? $smtRaw : null;
+        $filterSifat = in_array($request->query('sifat'), ['wajib', 'pilihan'], true) ? (string) $request->query('sifat') : null;
+        $filterRps = in_array($request->query('rps'), ['ada', 'belum'], true) ? (string) $request->query('rps') : null;
+
+        $where = ['TRUE'];
+        $bindings = [];
+        if ($q !== '') {
+            $like = '%' . addcslashes($q, '%_\\') . '%';
+            $where[] = "(v.kode ILIKE ? OR v.nama ILIKE ? OR COALESCE(v.deskripsi, '') ILIKE ? OR EXISTS (SELECT 1 FROM pengampu p JOIN dosen d ON d.id = p.dosen_id WHERE p.mata_kuliah_id = v.mata_kuliah_id AND p.koordinator AND d.nama ILIKE ?))";
+            array_push($bindings, $like, $like, $like, $like);
+        }
+        if ($filterSemester !== null) {
+            $where[] = 'v.semester = ?';
+            $bindings[] = $filterSemester;
+        }
+        if ($filterSifat !== null) {
+            $where[] = 'v.sifat = ?';
+            $bindings[] = $filterSifat;
+        }
+        if ($filterRps === 'ada') {
+            $where[] = 'mk.rps_berkas_id IS NOT NULL';
+        } elseif ($filterRps === 'belum') {
+            $where[] = 'mk.rps_berkas_id IS NULL';
+        }
+        $kondisi = implode(' AND ', $where);
+
+        $perHalaman = self::PER_HALAMAN_MK;
+        $totalMk = (int) DB::scalar(
+            "SELECT count(*)
+               FROM v_kurikulum_aktif v
+               JOIN mata_kuliah mk ON mk.id = v.mata_kuliah_id
+              WHERE {$kondisi}",
+            $bindings
+        );
+        $terakhir = max(1, (int) ceil($totalMk / $perHalaman));
+        $halaman = min(max(1, $request->integer('halaman') ?: 1), $terakhir);
+        $offset = ($halaman - 1) * $perHalaman;
+        $dari = $totalMk > 0 ? ($offset + 1) : 0;
+        $sampai = $totalMk > 0 ? min($totalMk, $halaman * $perHalaman) : 0;
+
+        $mataKuliah = collect(DB::select(
+            "SELECT v.semester, v.mata_kuliah_id, v.kode, v.nama, v.sks, v.sifat, v.deskripsi, v.rps_path,
+                    mk.rps_berkas_id, r.nama_asli AS rps_nama, r.ukuran_byte AS rps_ukuran, r.jenis AS rps_jenis,
+                    (SELECT string_agg(DISTINCT d.nama, ', ') FROM pengampu p JOIN dosen d ON d.id = p.dosen_id
+                      WHERE p.mata_kuliah_id = v.mata_kuliah_id AND p.koordinator) AS koordinator
+               FROM v_kurikulum_aktif v
+               JOIN mata_kuliah mk ON mk.id = v.mata_kuliah_id
+               LEFT JOIN berkas r ON r.id = mk.rps_berkas_id
+              WHERE {$kondisi}
+              ORDER BY v.semester, v.kode
+              LIMIT {$perHalaman} OFFSET {$offset}",
+            $bindings
+        ))->map(function (object $m): array {
+            return [
+                'id' => (int) $m->mata_kuliah_id,
+                'kode' => $m->kode,
+                'nama' => $m->nama,
+                'sks' => (int) $m->sks,
+                'sifat' => $m->sifat,
+                'semester' => (int) $m->semester,
+                'deskripsi' => $m->deskripsi,
+                'koordinator' => $m->koordinator,
+                'rps_url' => $this->urlRpsPublik($m),
+                'rps_nama' => $m->rps_nama,
+                'rps_ukuran' => $m->rps_ukuran ? (int) $m->rps_ukuran : null,
+            ];
+        })->values();
+
         $sk = $k?->sk_berkas_id ? DB::table('berkas')->find($k->sk_berkas_id) : null;
 
         return Inertia::render('Publik/Kurikulum', [
             'kurikulum' => $k ? [
                 'nama' => $k->nama,
                 'tahun' => $k->tahun_berlaku,
-                'total_sks' => $mk->sum('sks'),
-                'jumlah_mk' => $mk->count(),
-                'jumlah_semester' => max(8, (int) $mk->max('semester')),
+                'total_sks' => $semuaMk->sum('sks'),
+                'jumlah_mk' => $semuaMk->count(),
+                'jumlah_semester' => max(8, (int) $semuaMk->max('semester')),
+                'jumlah_rps' => $jumlahRps,
                 'sk_url' => $this->urlPublik($sk?->path_penyimpanan),
             ] : null,
             'semester' => $semester,
+            'mataKuliah' => $mataKuliah,
+            'paginasi' => [
+                'halaman' => $halaman,
+                'total' => $totalMk,
+                'per' => $perHalaman,
+                'terakhir' => $terakhir,
+                'dari' => $dari,
+                'sampai' => $sampai,
+            ],
+            'semesterPilihan' => $semesterPilihan,
+            'filter' => [
+                'q' => $q,
+                'semester' => $filterSemester,
+                'sifat' => $filterSifat,
+                'rps' => $filterRps,
+            ],
+            'urlDasar' => route('public.kurikulum'),
         ]);
+    }
+
+    /** Unduh atau pratinjau berkas RPS mata kuliah kurikulum aktif secara publik. */
+    public function rpsUnduh(Request $request, int $id)
+    {
+        $row = DB::selectOne(
+            'SELECT v.kode, v.nama, b.jenis, b.path_penyimpanan, b.mime_type
+               FROM v_kurikulum_aktif v
+               JOIN mata_kuliah mk ON mk.id = v.mata_kuliah_id
+               JOIN berkas b ON b.id = mk.rps_berkas_id
+              WHERE v.mata_kuliah_id = ?',
+            [$id]
+        ) ?? abort(404);
+
+        $disk = Berkas::disk($row->jenis, $row->path_penyimpanan);
+        abort_unless(Storage::disk($disk)->exists($row->path_penyimpanan), 404);
+
+        $slug = Str::slug($row->nama) ?: 'mata-kuliah';
+        $namaUnduh = 'RPS-' . $row->kode . '-' . Str::limit($slug, 70, '') . '.pdf';
+
+        return Storage::disk($disk)->response(
+            $row->path_penyimpanan,
+            $namaUnduh,
+            [
+                'Content-Type' => 'application/pdf',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+            $request->boolean('unduh') ? 'attachment' : 'inline'
+        );
     }
 
     /** UC-01 · Halaman publik Dokumen Mutu / SPMI (hanya status 'terbit' dan is_publik = true). */
