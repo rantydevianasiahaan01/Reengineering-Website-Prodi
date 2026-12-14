@@ -37,6 +37,9 @@ class Label
         'diterbitkan' => ['Diterbitkan', 'badge-ok'],
         'belum_isi' => ['Belum isi tracer', 'badge-warn'],
         'sudah_isi' => ['Sudah isi tracer', 'badge-ok'],
+        // pesan kontak
+        'baru' => ['Baru', 'badge-warn'],
+        'dibaca' => ['Dibaca', 'badge-info'],
         // kepegawaian dosen
         'tetap' => ['Aktif', 'badge-ok'],
         'tidak_tetap' => ['Tidak tetap', 'badge-info'],

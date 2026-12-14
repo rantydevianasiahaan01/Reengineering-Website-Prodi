@@ -32,6 +32,7 @@ class HandleInertiaRequests extends Middleware
             'dokumen_mutu' => route('public.dokumen_mutu'),
             'kalender' => route('public.kalender'),
             'layanan' => route('public.layanan'),
+            'kontak' => route('public.kontak'),
             'berita' => route('public.berita'),
             'helpdesk' => route('public.formulir_isi', 'helpdesk'),
             'saran' => route('public.formulir_isi', 'saran-pengaduan'),
@@ -60,6 +61,7 @@ class HandleInertiaRequests extends Middleware
                 'pendaftaran' => $request->session()->get('pendaftaran'),
                 'tracer_ok' => $request->session()->get('tracer_ok'),
                 'tracer_sudah_isi' => $request->session()->get('tracer_sudah_isi'),
+                'kontak_ok' => $request->session()->get('kontak_ok'),
                 'oidc_galat' => $request->session()->get('oidc_galat'),   // OIDC · pesan gagal login SDI
             ],
             // Menu dihitung di server (hak akses per peran tetap dari config/prodi.php)

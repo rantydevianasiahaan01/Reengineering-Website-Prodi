@@ -18,7 +18,7 @@ export default function Footer() {
                 </div>
                 <div><h3>{t('Akademik', 'Academics')}</h3><Link href={url.kurikulum}>{t('Kurikulum & RPS', 'Curriculum & Syllabus')}</Link><Link href={url.kalender}>{t('Kalender Akademik', 'Academic Calendar')}</Link><Link href={`${url.layanan}#ta`}>{t('Panduan Skripsi', 'Thesis Guide')}</Link><Link href={`${url.layanan}#unduhan`}>{t('Unduhan Formulir', 'Form Downloads')}</Link></div>
                 <div><h3>{t('Tautan', 'Links')}</h3><a href="#">{t('Universitas', 'University')}</a><a href="#">{t('Fakultas', 'Faculty')}</a><a href="#">PDDikti</a>{site.himasti_url && <a href={site.himasti_url} target="_blank" rel="noopener noreferrer">HIMASTI ({t('Himpunan Mahasiswa Informatika', 'Informatics Student Association')}) ↗<span className="sr-only"> {t('(membuka tab baru)', '(opens in new tab)')}</span></a>}</div>
-                <div><h3>{t('Layanan & Aduan', 'Services & Support')}</h3><Link href={url.helpdesk}>{t('Helpdesk akademik', 'Academic helpdesk')}</Link><Link href={url.saran}>{t('Kotak saran & pengaduan', 'Suggestions & complaints')}</Link><Link href={`${url.layanan}#faq`}>FAQ</Link></div>
+                <div><h3>{t('Layanan & Aduan', 'Services & Support')}</h3><Link href={url.kontak}>{t('Kontak & Kirim Pesan', 'Contact Us')}</Link><Link href={url.helpdesk}>{t('Helpdesk akademik', 'Academic helpdesk')}</Link><Link href={url.saran}>{t('Kotak saran & pengaduan', 'Suggestions & complaints')}</Link><Link href={`${url.layanan}#faq`}>FAQ</Link></div>
             </div>
             <div className="copy">© {site.tahun} {t(`Program Studi ${site.prodi}`, 'Informatics Study Program')}, {site.universitas}</div>
         </div></footer>

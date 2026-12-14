@@ -25,6 +25,7 @@ class Menu
         'Unggah Banyak File' => 'Bulk Upload',
         'Pengguna & Hak Akses' => 'Users & Access',
         'Dokumen Mutu' => 'Quality Documents',
+        'Pesan Masuk' => 'Inbox Messages',
         'Pengaturan Situs' => 'Site Settings',
         'Beranda' => 'Home',
         'Profil' => 'Profile',
@@ -33,6 +34,7 @@ class Menu
         'Berita' => 'News',
         'Riset' => 'Research',
         'Alumni' => 'Alumni',
+        'Kontak' => 'Contact',
     ];
 
     private static function label(string $teks): string

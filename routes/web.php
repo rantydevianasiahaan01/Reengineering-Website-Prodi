@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\KurikulumController;
 use App\Http\Controllers\Admin\LowonganController;
 use App\Http\Controllers\Admin\MahasiswaController;
 use App\Http\Controllers\Admin\PenggunaController;
+use App\Http\Controllers\Admin\PesanKontakController;
 use App\Http\Controllers\Admin\PrestasiController;
 use App\Http\Controllers\Admin\ProfilController;
 use App\Http\Controllers\Admin\ProfilSayaController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\OidcController;
 use App\Http\Controllers\InformasiController;
 use App\Http\Controllers\PublikController;
+use App\Http\Controllers\PublikInformasiController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -68,6 +70,8 @@ Route::get('/pengumuman/{slug}', [InformasiController::class, 'pengumumanLihat']
 Route::get('/pmb', fn () => Inertia::render('Publik/Pmb'))->name('public.pmb');
 Route::get('/kalender', fn () => Inertia::render('Publik/Kalender'))->name('public.kalender');
 Route::get('/layanan', fn () => Inertia::render('Publik/Layanan'))->name('public.layanan');
+Route::get('/kontak', [PublikInformasiController::class, 'kontak'])->name('public.kontak');
+Route::post('/kontak', [PublikInformasiController::class, 'kirimKontak'])->middleware('throttle:3,60')->name('public.kontak.kirim');
 Route::redirect('/kegiatan/detail', '/kegiatan')->name('public.kegiatan_detail');   // URL prototipe lama
 Route::get('/kegiatan/{id}', [PublikController::class, 'kegiatanLihat'])->whereNumber('id')->name('public.kegiatan_lihat');
 Route::post('/kegiatan/{id}/daftar', [PublikController::class, 'daftarKegiatan'])->whereNumber('id')
@@ -207,6 +211,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     Route::get('/dokumen-mutu', [DokumenMutuController::class, 'index'])->name('dokumen_mutu');
     Route::post('/dokumen-mutu', [DokumenMutuController::class, 'simpan'])->name('dokumen_mutu.simpan');
     Route::delete('/dokumen-mutu/{id}', [DokumenMutuController::class, 'hapus'])->whereNumber('id')->name('dokumen_mutu.hapus');
+    // REQ-FU-149..152 · pesan masuk dari halaman Kontak (super_admin, admin)
+    Route::get('/pesan', [PesanKontakController::class, 'index'])->name('pesan');
+    Route::post('/pesan/{id}/status', [PesanKontakController::class, 'ubahStatus'])->whereNumber('id')->name('pesan.status');
+    Route::delete('/pesan/{id}', [PesanKontakController::class, 'hapus'])->whereNumber('id')->name('pesan.hapus');
     // PB-31 · pembaruan data SINTA & Scopus
     Route::get('/sinkronisasi', [SinkronisasiController::class, 'index'])->name('sinkronisasi');
     Route::post('/sinkronisasi', [SinkronisasiController::class, 'jalankan'])->middleware('throttle:10,1')->name('sinkronisasi.jalankan');

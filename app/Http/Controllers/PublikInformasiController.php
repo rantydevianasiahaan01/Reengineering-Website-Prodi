@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -69,8 +71,18 @@ class PublikInformasiController extends Controller
         ]);
     }
 
-    /** GET /kontak — info kontak dari pengaturan_situs (kolom kosong tidak ditampilkan). */
-    public function kontak(): Response
+    /** Buat tantangan penjumlahan acak anti-spam untuk formulir Kontak. */
+    private function buatTantanganKontak(Request $request): string
+    {
+        $a = random_int(1, 9);
+        $b = random_int(1, 9);
+        $request->session()->put('kontak_verifikasi_jawaban', $a + $b);
+
+        return "berapa {$a} + {$b}?";
+    }
+
+    /** GET /kontak — info kontak dari pengaturan_situs + tantangan anti-spam. */
+    public function kontak(Request $request): Response
     {
         $s = DB::table('pengaturan_situs')->where('id', 1)->first();
 
@@ -81,6 +93,89 @@ class PublikInformasiController extends Controller
                 'telepon' => $s?->telepon,
                 'jam_layanan' => $s?->jam_layanan,
             ],
+            'verifikasiSoal' => $this->buatTantanganKontak($request),
+            'urlKirim' => route('public.kontak.kirim'),
+        ]);
+    }
+
+    /** POST /kontak — validasi, perlindungan anti-spam, dan simpan pesan dengan status 'baru'. */
+    public function kirimKontak(Request $request): RedirectResponse
+    {
+        if (trim((string) $request->input('website', '')) !== '') {
+            $this->buatTantanganKontak($request);
+
+            return back()
+                ->withErrors(['verifikasi' => 'Permintaan terdeteksi sebagai kiriman otomatis.'])
+                ->withInput($request->except('verifikasi', 'website'));
+        }
+
+        $masukan = [
+            'nama' => trim((string) $request->input('nama', '')),
+            'email' => trim((string) $request->input('email', '')),
+            'subjek' => trim((string) $request->input('subjek', '')),
+            'pesan' => trim((string) $request->input('pesan', '')),
+            'verifikasi' => trim((string) $request->input('verifikasi', '')),
+        ];
+
+        $validator = Validator::make($masukan, [
+            'nama' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'string', 'email:rfc', 'regex:/^[^@\s]+@[^@\s]+\.[^@\s]+$/', 'max:190'],
+            'subjek' => ['required', 'string', 'max:200'],
+            'pesan' => ['required', 'string', 'min:20', 'max:5000'],
+            'verifikasi' => ['required', 'numeric'],
+        ], [
+            'nama.required' => 'Nama wajib diisi.',
+            'nama.max' => 'Nama maksimal 150 karakter.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid. Contoh: nama@email.com',
+            'email.regex' => 'Format email tidak valid. Contoh: nama@email.com',
+            'email.max' => 'Email maksimal 190 karakter.',
+            'subjek.required' => 'Subjek wajib diisi.',
+            'subjek.max' => 'Subjek maksimal 200 karakter.',
+            'pesan.required' => 'Isi pesan wajib diisi.',
+            'pesan.min' => 'Isi pesan minimal 20 karakter.',
+            'pesan.max' => 'Isi pesan maksimal 5000 karakter.',
+            'verifikasi.required' => 'Jawaban verifikasi wajib diisi.',
+            'verifikasi.numeric' => 'Jawaban verifikasi salah.',
+        ]);
+
+        if ($validator->fails()) {
+            $this->buatTantanganKontak($request);
+
+            return back()
+                ->withErrors($validator)
+                ->withInput($request->except('verifikasi', 'website'));
+        }
+
+        $data = $validator->validated();
+        $jawabanBenar = $request->session()->get('kontak_verifikasi_jawaban');
+        if ($jawabanBenar === null || (int) $data['verifikasi'] !== (int) $jawabanBenar) {
+            $this->buatTantanganKontak($request);
+
+            return back()
+                ->withErrors(['verifikasi' => 'Jawaban verifikasi salah.'])
+                ->withInput($request->except('verifikasi', 'website'));
+        }
+
+        $emailBersih = mb_strtolower($data['email']);
+        $waktu = now();
+        DB::table('pesan_kontak')->insert([
+            'nama' => $data['nama'],
+            'email' => $emailBersih,
+            'subjek' => $data['subjek'],
+            'pesan' => $data['pesan'],
+            'status' => 'baru',
+            'ip_address' => $request->ip(),
+            'created_at' => $waktu,
+            'updated_at' => $waktu,
+        ]);
+
+        $this->buatTantanganKontak($request);
+
+        return redirect()->route('public.kontak')->with('kontak_ok', [
+            'nama' => $data['nama'],
+            'email' => $emailBersih,
+            'subjek' => $data['subjek'],
         ]);
     }
 

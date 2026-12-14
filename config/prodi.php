@@ -105,6 +105,9 @@ return [
         'admin.dokumen_mutu'        => [$SUPER, $ADMIN],
         'admin.dokumen_mutu.simpan' => [$SUPER, $ADMIN],
         'admin.dokumen_mutu.hapus'  => [$SUPER, $ADMIN],
+        'admin.pesan'               => [$SUPER, $ADMIN],
+        'admin.pesan.status'        => [$SUPER, $ADMIN],
+        'admin.pesan.hapus'         => [$SUPER, $ADMIN],
         'admin.sinkronisasi'          => [$SUPER, $ADMIN],   // PB-31
         'admin.sinkronisasi.jalankan' => [$SUPER, $ADMIN],
         'admin.unggah'         => [$SUPER, $ADMIN],   // PB-32
@@ -133,6 +136,7 @@ return [
             ['Berita & Pengumuman', 'admin.berita', []],   // PB-30
             ['Kurikulum & RPS', 'admin.kurikulum', []],    // PB-30
             ['Dokumen Mutu', 'admin.dokumen_mutu', []],    // UC-01
+            ['Pesan Masuk', 'admin.pesan', []],            // REQ-FU-149..152
             ['SINTA & Scopus', 'admin.sinkronisasi', []],  // PB-31
             ['Unggah Banyak File', 'admin.unggah', []],     // PB-32
         ],
@@ -153,6 +157,7 @@ return [
         ['Berita', 'public.berita', ['public.berita_lihat', 'public.pengumuman', 'public.pengumuman_lihat']],   // PB-30
         ['Riset', 'public.riset', []],
         ['Alumni', 'public.alumni', ['public.tracer']],
+        ['Kontak', 'public.kontak', []],
     ],
 
     // Pembatas percobaan login
