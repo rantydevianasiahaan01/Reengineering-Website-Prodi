@@ -62,7 +62,7 @@ class HandleInertiaRequests extends Middleware
 
                 return array_merge($dasar, [
                     'universitas' => filled($s->nama_institusi) ? $s->nama_institusi : $dasar['universitas'],
-                    'prodi' => filled($s->nama_situs) ? $s->nama_situs : $dasar['prodi'],
+                    'nama_situs' => filled($s->nama_situs) ? $s->nama_situs : "Program Studi {$dasar['prodi']}",
                     'alamat' => filled($s->alamat) ? $s->alamat : $dasar['alamat'],
                     'jam_layanan' => filled($s->jam_layanan) ? $s->jam_layanan : $dasar['jam_layanan'],
                     'kontak' => $kontak !== '' ? $kontak : $dasar['kontak'],

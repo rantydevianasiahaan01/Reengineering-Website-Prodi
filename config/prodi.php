@@ -166,7 +166,6 @@ return [
         ['Mahasiswa', 'public.mahasiswa', []],
         ['Kegiatan', 'public.kegiatan', ['public.kegiatan_detail', 'public.kegiatan_lihat']],
         ['Berita', 'public.berita', ['public.berita_lihat', 'public.pengumuman', 'public.pengumuman_lihat']],   // PB-30
-        ['Galeri', 'public.galeri', []],
         ['Riset', 'public.riset', []],
         ['Alumni', 'public.alumni', ['public.tracer']],
         ['Kontak', 'public.kontak', []],
