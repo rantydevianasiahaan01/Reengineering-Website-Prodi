@@ -30,6 +30,7 @@ class HandleInertiaRequests extends Middleware
             'dashboard' => route('admin.dashboard'),
             'kurikulum' => route('public.kurikulum'),
             'dokumen_mutu' => route('public.dokumen_mutu'),
+            'galeri' => route('public.galeri'),
             'kalender' => route('public.kalender'),
             'layanan' => route('public.layanan'),
             'kontak' => route('public.kontak'),
@@ -44,7 +45,35 @@ class HandleInertiaRequests extends Middleware
 
         return array_merge(parent::share($request), [
             'locale' => fn () => app()->getLocale(),
-            'site' => fn () => config('prodi.site'),
+            'site' => function () {
+                $dasar = config('prodi.site');
+                try {
+                    $s = \Illuminate\Support\Facades\DB::table('pengaturan_situs')->where('id', 1)->first();
+                } catch (\Throwable) {
+                    $s = null;
+                }
+                if (!$s) {
+                    return $dasar;
+                }
+                $kontak = collect([$s->telepon ?? null, $s->email_kontak ?? null])
+                    ->map(fn ($v) => trim((string) $v))
+                    ->filter()
+                    ->implode(' · ');
+
+                return array_merge($dasar, [
+                    'universitas' => filled($s->nama_institusi) ? $s->nama_institusi : $dasar['universitas'],
+                    'prodi' => filled($s->nama_situs) ? $s->nama_situs : $dasar['prodi'],
+                    'alamat' => filled($s->alamat) ? $s->alamat : $dasar['alamat'],
+                    'jam_layanan' => filled($s->jam_layanan) ? $s->jam_layanan : $dasar['jam_layanan'],
+                    'kontak' => $kontak !== '' ? $kontak : $dasar['kontak'],
+                    'sosial' => array_filter([
+                        'instagram' => $s->url_instagram ?? null,
+                        'youtube' => $s->url_youtube ?? null,
+                        'linkedin' => $s->url_linkedin ?? null,
+                        'facebook' => $s->url_facebook ?? null,
+                    ]),
+                ]);
+            },
             'auth' => fn () => [
                 'user' => $request->user() ? [
                     'nama' => $request->user()->name,
@@ -62,6 +91,7 @@ class HandleInertiaRequests extends Middleware
                 'tracer_ok' => $request->session()->get('tracer_ok'),
                 'tracer_sudah_isi' => $request->session()->get('tracer_sudah_isi'),
                 'kontak_ok' => $request->session()->get('kontak_ok'),
+                'formulir_ok' => $request->session()->get('formulir_ok'),
                 'oidc_galat' => $request->session()->get('oidc_galat'),   // OIDC · pesan gagal login SDI
             ],
             // Menu dihitung di server (hak akses per peran tetap dari config/prodi.php)

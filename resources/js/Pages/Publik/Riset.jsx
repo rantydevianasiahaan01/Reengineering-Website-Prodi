@@ -21,12 +21,13 @@ const JENIS_PUBLIKASI = [
     ['lainnya', 'Lainnya', 'Others'],
 ];
 
-export default function Riset({ filter = {}, penelitian = [], publikasi = [], pkm = [], hki = [], roadmap = [], stat = {}, daftarTahun = [], kelompokKeahlian = [], urlDasar = '/riset' }) {
+export default function Riset({ filter = {}, penelitian = [], publikasi = [], pkm = [], hki = [], roadmap = [], stat = {}, daftarTahun = [], kelompokKeahlian = [], daftarDosen = [], urlDasar = '/riset' }) {
     const { t } = useI18n();
     const [tahun, setTahun] = useState(filter.tahun ? String(filter.tahun) : '');
     const [kk, setKk] = useState(filter.kk ? String(filter.kk) : '');
+    const [dosen, setDosen] = useState(filter.dosen ? String(filter.dosen) : '');
     const [jenisPublikasi, setJenisPublikasi] = useState(filter.jenis ?? 'semua');
-    const adaFilter = Boolean(filter.tahun || filter.kk);
+    const adaFilter = Boolean(filter.tahun || filter.kk || filter.dosen);
     const publikasiTampil = jenisPublikasi === 'semua'
         ? publikasi
         : publikasi.filter((p) => String(p.jenis ?? '').toLowerCase() === jenisPublikasi);
@@ -34,7 +35,7 @@ export default function Riset({ filter = {}, penelitian = [], publikasi = [], pk
 
     function terapkan(e) {
         e.preventDefault();
-        const params = Object.fromEntries(Object.entries({ tahun, kk }).filter(([, v]) => v));
+        const params = Object.fromEntries(Object.entries({ tahun, kk, dosen }).filter(([, v]) => v));
         router.get(urlDasar, params, { preserveState: true, preserveScroll: true });
     }
 
@@ -83,8 +84,14 @@ export default function Riset({ filter = {}, penelitian = [], publikasi = [], pk
                             {kelompokKeahlian.map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}
                         </select>
                     </label>
+                    <label className="field">{t('Dosen peneliti', 'Lecturer')}
+                        <select className="input" name="dosen" value={dosen} onChange={(e) => setDosen(e.target.value)}>
+                            <option value="">{t('Semua dosen', 'All lecturers')}</option>
+                            {daftarDosen.map((d) => <option key={d.id} value={d.id}>{d.nama}</option>)}
+                        </select>
+                    </label>
                     <button className="btn" type="submit">{t('Terapkan', 'Apply')}</button>
-                    {adaFilter && <Link className="btn btn-outline" href={urlDasar} onClick={() => { setTahun(''); setKk(''); }}>{t('Reset', 'Reset')}</Link>}
+                    {adaFilter && <Link className="btn btn-outline" href={urlDasar} onClick={() => { setTahun(''); setKk(''); setDosen(''); }}>{t('Reset', 'Reset')}</Link>}
                 </form>
 
                 <section id="penelitian">

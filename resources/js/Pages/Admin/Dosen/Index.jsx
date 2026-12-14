@@ -1,10 +1,11 @@
 // PB-05 · Data Dosen di panel admin (versi React). Data dari HalamanController::dosen().
 // Simpan & hapus tetap ke DosenController yang sama (validasi, upload foto/ijazah, aturan hapus tidak berubah).
 import { Link, router, useForm, usePage } from '@inertiajs/react';
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import Badge from '../../../Components/Badge';
 import Field from '../../../Components/Field';
 import Kosong from '../../../Components/Kosong';
+import Pager from '../../../Components/Pager';
 import TombolHapus from '../../../Components/TombolHapus';
 import LayoutAdmin from '../../../Layouts/LayoutAdmin';
 import InputBerkas from '../../../Components/InputBerkas';
@@ -188,6 +189,7 @@ export default function DosenAdmin({ kpi, adalahAdmin = false, pengajuanPerubaha
     const [cari, setCari] = useState('');
     const [filterJafung, setFilterJafung] = useState('');
     const [filterStatus, setFilterStatus] = useState('');
+    const [halaman, setHalaman] = useState(1);
     const [bukaImpor, setBukaImpor] = useState(Boolean(hasilImpor || errors.impor || errors.berkas));
     const [cisProses, setCisProses] = useState(false);
     const formImpor = useForm({ berkas: null });
@@ -204,6 +206,24 @@ export default function DosenAdmin({ kpi, adalahAdmin = false, pengajuanPerubaha
             return true;
         });
     }, [cari, filterJafung, filterStatus, dosen]);
+
+    useEffect(() => {
+        setHalaman(1);
+    }, [cari, filterJafung, filterStatus, dosen.length]);
+
+    const perHalaman = 15;
+    const totalDosen = tampil.length;
+    const terakhir = Math.max(1, Math.ceil(totalDosen / perHalaman));
+    const halAktif = Math.min(halaman, terakhir);
+    const offset = (halAktif - 1) * perHalaman;
+    const barisDosen = tampil.slice(offset, offset + perHalaman);
+    const paginasi = {
+        total: totalDosen,
+        halaman: halAktif,
+        terakhir,
+        dari: totalDosen > 0 ? offset + 1 : 0,
+        sampai: totalDosen > 0 ? Math.min(totalDosen, offset + perHalaman) : 0,
+    };
 
     function kirimImpor(e) {
         e.preventDefault();
@@ -300,7 +320,7 @@ export default function DosenAdmin({ kpi, adalahAdmin = false, pengajuanPerubaha
                         <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}><table className="data" style={{ minWidth: 1040 }}>
                             <thead><tr><th scope="col">Nama</th><th scope="col">NIDN</th><th scope="col">Jafung</th><th scope="col">Pendidikan</th><th scope="col">Kelompok keahlian</th><th scope="col">Serdos</th><th scope="col">Status</th><th scope="col">Kelengkapan</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
                             <tbody>
-                                {tampil.map((d) => (
+                                {barisDosen.map((d) => (
                                     <tr key={d.id}>
                                         <td><span className="row" style={{ flexWrap: 'nowrap', gap: 10 }}><span className="avatar avatar-sm">{d.inisial}</span><strong style={{ color: 'var(--ink)' }}>{d.nama_lengkap}</strong></span></td>
                                         <td><span className="mono">{d.nidn}</span></td>
@@ -322,7 +342,7 @@ export default function DosenAdmin({ kpi, adalahAdmin = false, pengajuanPerubaha
                                 {tampil.length === 0 && <Kosong kolom={9} kecil ikon={cari || filterJafung || filterStatus ? 'cari' : 'orang'} judul={cari || filterJafung || filterStatus ? 'Dosen tidak ditemukan' : 'Belum ada data dosen'} pesan={cari || filterJafung || filterStatus ? 'Ubah kata kunci atau filter pencarian.' : 'Tambahkan dosen pertama melalui tombol "+ Tambah Dosen" di atas.'} />}
                             </tbody>
                         </table></div>
-                        <div className="table-foot"><span>{tampil.length} data</span></div>
+                        <Pager paginasi={paginasi} satuan="dosen" keHalaman={setHalaman} />
                     </section>
                 </>
             )}

@@ -1,20 +1,15 @@
-// Halaman isi Formulir Layanan (padanan public/formulir-isi.blade.php).
-// Figma: "Publik / Formulir <nama>" + state "· Validasi Gagal" + "Overlay / Dialog · ✓ ...".
-// Validasi sementara dilakukan di browser karena formulir ini belum punya endpoint backend.
-// TODO (backend - Niko/Edwin): sediakan POST /formulir/{slug}, lalu ganti bagian "TODO kirim" di bawah
-// dengan useForm().post(...) dan kirim error validasi dari server (bentuk sama: { name: 'pesan' }).
-import { Link } from '@inertiajs/react';
-import { useState } from 'react';
+// Halaman isi Formulir Layanan (padanan public/formulir-isi.blade.php) terhubung ke POST /formulir/{slug}.
+import { Link, useForm, usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import DialogSukses from '../../../Components/DialogSukses';
 import { gayaHeroFoto } from '../../../Components/PageHero';
 import LayoutPublik from '../../../Layouts/LayoutPublik';
 
-// Teks dialog sukses per jenis formulir (dari frame overlay Figma). Bisa ditimpa lewat f.sukses di config/formulir.php.
 const SUKSES = [
     ['helpdesk', 'Tiket helpdesk dibuat', 'Nomor tiket Anda #[xxxx]. Balasan akan dikirim ke email Anda.'],
     ['saran', 'Terima kasih atas masukan Anda', 'Saran/pengaduan Anda telah diterima dan akan ditindaklanjuti oleh prodi.'],
-    ['surat', 'Pengajuan surat diterima', 'Surat dapat diambil di sekretariat prodi dalam [x] hari kerja. Notifikasi dikirim ke email Anda.'],
-    ['kerja', 'Pengajuan kerja sama terkirim', 'Tim prodi akan menghubungi narahubung Anda dalam [x] hari kerja.'],
+    ['surat', 'Pengajuan surat diterima', 'Surat dapat diambil di sekretariat prodi. Notifikasi dikirim ke email Anda.'],
+    ['kerja', 'Pengajuan kerja sama terkirim', 'Tim prodi akan menghubungi narahubung Anda segera.'],
     ['alumni', 'Selamat bergabung!', 'Anda terdaftar di jaringan alumni Informatika. Info kegiatan dan lowongan akan dikirim ke email Anda.'],
     ['kegiatan', 'Pendaftaran berhasil', 'Konfirmasi dan detail kegiatan telah dikirim ke email Anda.'],
     ['pmb', 'Terima kasih!', 'Data minat PMB Anda diterima. Tim PMB akan menghubungi Anda melalui WhatsApp.'],
@@ -27,10 +22,25 @@ function nilaiAwal(kolom) {
 }
 
 export default function FormulirIsi({ slug, f, semua = [], urlDaftar = '/formulir' }) {
-    const [data, setData] = useState(() => nilaiAwal(f.kolom));
-    const [errors, setErrors] = useState({});
+    const { flash } = usePage().props;
+    const form = useForm(() => nilaiAwal(f.kolom));
+    const { data, setData, errors, processing } = form;
+    const [clientErrors, setClientErrors] = useState({});
     const [dialog, setDialog] = useState(false);
-    const [judulSukses, teksSukses] = f.sukses ?? SUKSES.find(([kunci]) => slug.includes(kunci))?.slice(1) ?? ['Data terkirim', 'Terima kasih, data Anda sudah kami terima.'];
+
+    const formulirOk = flash?.formulir_ok?.slug === slug ? flash.formulir_ok : null;
+    const [judulSukses, teksSuksesDasar] = f.sukses ?? SUKSES.find(([kunci]) => slug.includes(kunci))?.slice(1) ?? ['Data terkirim', 'Terima kasih, data Anda sudah kami terima.'];
+    const teksSukses = formulirOk?.tiket
+        ? `${teksSuksesDasar.replace('#[xxxx]', formulirOk.tiket)} (Nomor tiket: ${formulirOk.tiket})`
+        : teksSuksesDasar;
+
+    useEffect(() => {
+        if (formulirOk) {
+            setDialog(true);
+            form.setData(nilaiAwal(f.kolom));
+            setClientErrors({});
+        }
+    }, [formulirOk?.tiket]);
 
     function periksa() {
         const err = {};
@@ -45,22 +55,24 @@ export default function FormulirIsi({ slug, f, semua = [], urlDaftar = '/formuli
     function kirim(e) {
         e.preventDefault();
         const err = periksa();
-        setErrors(err);
+        setClientErrors(err);
         if (Object.keys(err).length > 0) {
             document.getElementById(`f-${Object.keys(err)[0]}`)?.focus();
             return;
         }
-        // TODO kirim: router.post(`/formulir/${slug}`, data, { onSuccess: () => ... }) setelah backend siap.
-        setDialog(true);
-        setData(nilaiAwal(f.kolom));
+        form.post(`/formulir/${slug}`, {
+            preserveScroll: true,
+        });
     }
 
     function ubah(name, v) {
-        setData((d) => ({ ...d, [name]: v }));
-        if (errors[name]) setErrors(({ [name]: _, ...sisa }) => sisa);
+        setData(name, v);
+        if (clientErrors[name]) setClientErrors(({ [name]: _, ...sisa }) => sisa);
+        if (errors[name]) form.clearErrors(name);
     }
 
-    const adaError = Object.keys(errors).length > 0;
+    const semuaErrors = { ...errors, ...clientErrors };
+    const adaError = Object.keys(semuaErrors).length > 0;
 
     return (
         <LayoutPublik judul={f.judul} deskripsi={f.ringkas}>
@@ -82,13 +94,13 @@ export default function FormulirIsi({ slug, f, semua = [], urlDaftar = '/formuli
                     {adaError && (
                         <div className="alert alert-error ktk-alert" role="alert">
                             <b>Data belum tersimpan.</b>
-                            <span>Lengkapi kolom bertanda merah, lalu simpan ulang.</span>
+                            <span>Lengkapi kolom bertanda merah, lalu kirim ulang.</span>
                         </div>
                     )}
                     <p className="muted frm-desc">{f.deskripsi}</p>
                     <div className="frm-grid">
                         {f.kolom.map(([label, name, tipe, wajib, isi]) => {
-                            const err = errors[name];
+                            const err = semuaErrors[name];
                             const umum = {
                                 id: `f-${name}`,
                                 className: `input${err ? ' is-invalid' : ''}`,
@@ -116,7 +128,7 @@ export default function FormulirIsi({ slug, f, semua = [], urlDaftar = '/formuli
                             );
                         })}
                     </div>
-                    <div><button className="btn btn-solid" type="submit">{f.tombol}</button></div>
+                    <div><button className="btn btn-solid" type="submit" disabled={processing}>{processing ? 'Mengirim…' : f.tombol}</button></div>
                 </form>
                 <div><Link className="btn btn-outline" href={urlDaftar}>← Semua formulir</Link></div>
             </div>

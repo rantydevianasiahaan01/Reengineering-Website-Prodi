@@ -84,7 +84,7 @@ class HalamanController extends Controller
             ['REVIEW', 'badge-info', $this->n("SELECT count(*) FROM pengajuan_perubahan_dosen WHERE status = 'menunggu'"),
                 'pengajuan perubahan profil dosen', route('admin.dosen')],
             ['LAYANAN', 'badge-info', $this->n("SELECT count(*) FROM pengajuan_layanan WHERE status = 'baru'"),
-                'formulir layanan baru belum ditangani', route('admin.dashboard')],
+                'formulir layanan baru belum ditangani', route('admin.layanan')],
             ['MUTU', 'badge-warn', $this->n('SELECT count(*) FROM v_pengingat_akreditasi'),
                 'akreditasi akan berakhir dalam 6 bulan', route('admin.profil') . '#akreditasi'],
         ])->filter(fn ($t) => $t[2] > 0)->values();

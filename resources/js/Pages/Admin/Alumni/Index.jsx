@@ -1,9 +1,10 @@
 // PB-23/24/25 · Alumni, Tracer Study & Lowongan Kerja (padanan admin/alumni.blade.php).
 import { Link, router, useForm, usePage } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Badge from '../../../Components/Badge';
 import Field from '../../../Components/Field';
 import Kosong from '../../../Components/Kosong';
+import Pager from '../../../Components/Pager';
 import Tabs from '../../../Components/Tabs';
 import TombolHapus from '../../../Components/TombolHapus';
 import LayoutAdmin from '../../../Layouts/LayoutAdmin';
@@ -295,6 +296,7 @@ export default function AlumniAdmin({
     const [tahunFilter, setTahunFilter] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
     const [tracerFilter, setTracerFilter] = useState('');
+    const [halamanAlumni, setHalamanAlumni] = useState(1);
     const [cariKeg, setCariKeg] = useState('');
     const [jenisKegFilter, setJenisKegFilter] = useState('');
     const [cariLoker, setCariLoker] = useState('');
@@ -312,6 +314,24 @@ export default function AlumniAdmin({
             return true;
         });
     }, [cariAlumni, tahunFilter, statusFilter, tracerFilter, alumni]);
+
+    useEffect(() => {
+        setHalamanAlumni(1);
+    }, [cariAlumni, tahunFilter, statusFilter, tracerFilter, alumni.length]);
+
+    const perHalaman = 15;
+    const totalAlumni = alumniTampil.length;
+    const terakhirAlumni = Math.max(1, Math.ceil(totalAlumni / perHalaman));
+    const halAlumniAktif = Math.min(halamanAlumni, terakhirAlumni);
+    const offsetAlumni = (halAlumniAktif - 1) * perHalaman;
+    const alumniBaris = alumniTampil.slice(offsetAlumni, offsetAlumni + perHalaman);
+    const paginasiAlumni = {
+        total: totalAlumni,
+        halaman: halAlumniAktif,
+        terakhir: terakhirAlumni,
+        dari: totalAlumni > 0 ? offsetAlumni + 1 : 0,
+        sampai: totalAlumni > 0 ? Math.min(totalAlumni, offsetAlumni + perHalaman) : 0,
+    };
 
     const kegTampil = useMemo(() => {
         const q = cariKeg.trim().toLowerCase();
@@ -346,7 +366,7 @@ export default function AlumniAdmin({
                             <table className="data" id="alm-data" style={{ minWidth: 980 }}>
                                 <thead><tr><th scope="col">NIM</th><th scope="col">Nama</th><th scope="col">Tahun lulus</th><th scope="col">IPK</th><th scope="col">Tempat kerja</th><th scope="col">Jabatan</th><th scope="col">Masa tunggu</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
                                 <tbody>
-                                    {alumniTampil.length > 0 ? alumniTampil.map((x) => (
+                                    {alumniBaris.length > 0 ? alumniBaris.map((x) => (
                                         <tr key={x.id}>
                                             <td>{x.nim}</td><td>{x.nama}</td><td>{x.tahun_lulus}</td>
                                             <td>{x.ipk_akhir !== null && x.ipk_akhir !== undefined ? angka(x.ipk_akhir, 2) : '–'}</td>
@@ -359,7 +379,7 @@ export default function AlumniAdmin({
                                 </tbody>
                             </table>
                         </div>
-                        <div className="table-foot"><span>{alumniTampil.length} data</span></div>
+                        <Pager paginasi={paginasiAlumni} satuan="alumni" keHalaman={setHalamanAlumni} />
                     </section>
                     <section className="panel stack" id="impor-kelulusan">
                         <div className="row-between">

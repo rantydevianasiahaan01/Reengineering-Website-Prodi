@@ -10,8 +10,11 @@ use App\Http\Controllers\Admin\HalamanController;
 use App\Http\Controllers\Admin\KegiatanController;
 use App\Http\Controllers\Admin\KontenController;
 use App\Http\Controllers\Admin\KurikulumController;
+use App\Http\Controllers\Admin\LayananController;
+use App\Http\Controllers\Admin\LogAktivitasController;
 use App\Http\Controllers\Admin\LowonganController;
 use App\Http\Controllers\Admin\MahasiswaController;
+use App\Http\Controllers\Admin\PengaturanSitusController;
 use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Admin\PesanKontakController;
 use App\Http\Controllers\Admin\PrestasiController;
@@ -68,7 +71,8 @@ Route::get('/berita/{slug}', [InformasiController::class, 'beritaLihat'])->where
 Route::get('/pengumuman', [InformasiController::class, 'pengumuman'])->name('public.pengumuman');
 Route::get('/pengumuman/{slug}', [InformasiController::class, 'pengumumanLihat'])->where('slug', '[a-z0-9-]+')->name('public.pengumuman_lihat');
 Route::get('/pmb', fn () => Inertia::render('Publik/Pmb'))->name('public.pmb');
-Route::get('/kalender', fn () => Inertia::render('Publik/Kalender'))->name('public.kalender');
+Route::get('/galeri', [PublikInformasiController::class, 'galeri'])->name('public.galeri');
+Route::get('/kalender', [PublikInformasiController::class, 'kalender'])->name('public.kalender');
 Route::get('/layanan', fn () => Inertia::render('Publik/Layanan'))->name('public.layanan');
 Route::get('/kontak', [PublikInformasiController::class, 'kontak'])->name('public.kontak');
 Route::post('/kontak', [PublikInformasiController::class, 'kirimKontak'])->middleware('throttle:3,60')->name('public.kontak.kirim');
@@ -103,6 +107,10 @@ Route::get('/formulir/{slug}', function (string $slug) {
         'urlDaftar' => route('public.formulir'),
     ]);
 })->where('slug', '[a-z0-9-]+')->name('public.formulir_isi');
+Route::post('/formulir/{slug}', [PublikInformasiController::class, 'kirimFormulir'])
+    ->where('slug', '[a-z0-9-]+')
+    ->middleware('throttle:5,10')
+    ->name('public.formulir_kirim');
 
 /* ---------- Auth ---------- */
 Route::middleware('guest')->group(function () {
@@ -215,6 +223,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     Route::get('/pesan', [PesanKontakController::class, 'index'])->name('pesan');
     Route::post('/pesan/{id}/status', [PesanKontakController::class, 'ubahStatus'])->whereNumber('id')->name('pesan.status');
     Route::delete('/pesan/{id}', [PesanKontakController::class, 'hapus'])->whereNumber('id')->name('pesan.hapus');
+    // Formulir layanan masuk (super_admin, admin)
+    Route::get('/layanan', [LayananController::class, 'index'])->name('layanan');
+    Route::get('/layanan/{id}', fn (int $id) => redirect()->route('admin.layanan', ['buka' => $id]))->whereNumber('id')->name('layanan.lihat');
+    Route::post('/layanan/{id}/status', [LayananController::class, 'ubahStatus'])->whereNumber('id')->name('layanan.status');
     // PB-31 · pembaruan data SINTA & Scopus
     Route::get('/sinkronisasi', [SinkronisasiController::class, 'index'])->name('sinkronisasi');
     Route::post('/sinkronisasi', [SinkronisasiController::class, 'jalankan'])->middleware('throttle:10,1')->name('sinkronisasi.jalankan');
@@ -226,7 +238,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     // OIDC Langkah E · Pengguna & Hak Akses (khusus super_admin)
     Route::get('/pengguna', [PenggunaController::class, 'index'])->name('pengguna');
     Route::post('/pengguna', [PenggunaController::class, 'simpan'])->name('pengguna.simpan');
+    Route::post('/pengguna/{id}', [PenggunaController::class, 'ubah'])->whereNumber('id')->name('pengguna.ubah');
     Route::post('/pengguna/{id}/status', [PenggunaController::class, 'ubahStatus'])->whereNumber('id')->name('pengguna.status');
+    Route::post('/pengguna/{id}/reset-sandi', [PenggunaController::class, 'resetSandi'])->whereNumber('id')->name('pengguna.reset_sandi');
+    // Pengaturan Situs & Log Aktivitas (khusus super_admin)
+    Route::get('/pengaturan', [PengaturanSitusController::class, 'index'])->name('pengaturan');
+    Route::post('/pengaturan', [PengaturanSitusController::class, 'simpan'])->name('pengaturan.simpan');
+    Route::get('/log-aktivitas', [LogAktivitasController::class, 'index'])->name('log_aktivitas');
     Route::get('/segera/{slug}', fn (string $slug) => Inertia::render('Admin/Segera', [
         'judul' => config('prodi.segera')[$slug]['label'],
     ]))->name('segera');

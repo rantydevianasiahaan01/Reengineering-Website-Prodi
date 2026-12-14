@@ -110,7 +110,12 @@ class PublikController extends Controller
         $jenis = in_array($request->query('jenis'), ['jurnal', 'prosiding', 'majalah', 'lainnya'], true)
             ? $request->query('jenis')
             : null;
-        $filter = ['tahun' => $request->integer('tahun') ?: null, 'kk' => $request->integer('kk') ?: null, 'jenis' => $jenis];
+        $filter = [
+            'tahun' => $request->integer('tahun') ?: null,
+            'kk' => $request->integer('kk') ?: null,
+            'dosen' => $request->integer('dosen') ?: null,
+            'jenis' => $jenis,
+        ];
         $syarat = ' WHERE TRUE';
         $ikat = [];
         if ($filter['tahun']) {
@@ -120,6 +125,10 @@ class PublikController extends Controller
         if ($filter['kk']) {
             $syarat .= ' AND d.kelompok_keahlian_id = ?';
             $ikat[] = $filter['kk'];
+        }
+        if ($filter['dosen']) {
+            $syarat .= ' AND x.dosen_id = ?';
+            $ikat[] = $filter['dosen'];
         }
         $ambil = fn (string $view, string $urut) => $this->q("SELECT x.*, d.kelompok_keahlian_id AS kk FROM {$view} x
             JOIN dosen d ON d.id = x.dosen_id{$syarat} ORDER BY {$urut}", $ikat);
@@ -145,6 +154,8 @@ class PublikController extends Controller
         $daftarTahun = $this->q("SELECT DISTINCT tahun FROM (SELECT tahun FROM v_penelitian_publik UNION SELECT tahun FROM v_publikasi_publik
             UNION SELECT tahun FROM v_pkm_publik) t ORDER BY tahun DESC")->pluck('tahun');
         $kelompokKeahlian = $this->q('SELECT id, nama FROM kelompok_keahlian ORDER BY nama');
+        $daftarDosen = $this->q("SELECT id, concat_ws(' ', gelar_depan, nama) || COALESCE(', ' || gelar_belakang, '') AS nama
+                                   FROM dosen WHERE aktif ORDER BY nama");
 
         return \Inertia\Inertia::render('Publik/Riset', [
             'filter' => $filter,
@@ -156,6 +167,7 @@ class PublikController extends Controller
             'stat' => $stat,
             'daftarTahun' => $daftarTahun->values(),
             'kelompokKeahlian' => $kelompokKeahlian->values(),
+            'daftarDosen' => $daftarDosen->values(),
             'urlDasar' => route('public.riset'),
         ]);
     }

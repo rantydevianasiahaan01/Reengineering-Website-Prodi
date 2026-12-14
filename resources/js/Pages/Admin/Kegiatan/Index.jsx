@@ -1,9 +1,10 @@
 // PB-20/21/22 · Kegiatan, Pendaftar & Galeri (padanan admin/kegiatan.blade.php).
 import { Link, router, useForm, usePage } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Badge from '../../../Components/Badge';
 import Field from '../../../Components/Field';
 import Kosong from '../../../Components/Kosong';
+import Pager from '../../../Components/Pager';
 import Tabs from '../../../Components/Tabs';
 import TombolHapus from '../../../Components/TombolHapus';
 import LayoutAdmin from '../../../Layouts/LayoutAdmin';
@@ -344,6 +345,7 @@ export default function KegiatanAdmin({
 }) {
     const { errors } = usePage().props;
     const [cariKeg, setCariKeg] = useState('');
+    const [halamanKeg, setHalamanKeg] = useState(1);
     const [pilihKegPeserta, setPilihKegPeserta] = useState(pesertaKeg ? String(pesertaKeg) : '');
     const modeCrud = editKeg ? 'keg' : albumAktif ? 'galeri' : modeTambah ?? deteksiModeErrorKegiatan(errors);
 
@@ -351,6 +353,24 @@ export default function KegiatanAdmin({
         const q = cariKeg.trim().toLowerCase();
         return q ? kegiatan.filter((k) => `${k.judul ?? ''} ${k.pembuat ?? ''}`.toLowerCase().includes(q)) : kegiatan;
     }, [cariKeg, kegiatan]);
+
+    useEffect(() => {
+        setHalamanKeg(1);
+    }, [cariKeg, filterStatus, kegiatan.length]);
+
+    const perHalaman = 15;
+    const totalKeg = kegiatanTampil.length;
+    const terakhirKeg = Math.max(1, Math.ceil(totalKeg / perHalaman));
+    const halKegAktif = Math.min(halamanKeg, terakhirKeg);
+    const offsetKeg = (halKegAktif - 1) * perHalaman;
+    const kegiatanBaris = kegiatanTampil.slice(offsetKeg, offsetKeg + perHalaman);
+    const paginasiKeg = {
+        total: totalKeg,
+        halaman: halKegAktif,
+        terakhir: terakhirKeg,
+        dari: totalKeg > 0 ? offsetKeg + 1 : 0,
+        sampai: totalKeg > 0 ? Math.min(totalKeg, offsetKeg + perHalaman) : 0,
+    };
 
     function saringPeserta(e) {
         e.preventDefault();
@@ -377,7 +397,7 @@ export default function KegiatanAdmin({
                         <table className="data" id="keg-tabel" style={{ minWidth: 960 }}>
                             <thead><tr><th scope="col">Judul</th><th scope="col">Kategori</th><th scope="col">Waktu</th><th scope="col">Pembuat</th><th scope="col">Pendaftar</th><th scope="col">Foto</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
                             <tbody>
-                                {kegiatanTampil.length > 0 ? kegiatanTampil.map((x) => (
+                                {kegiatanBaris.length > 0 ? kegiatanBaris.map((x) => (
                                     <tr key={x.id}>
                                         <td>
                                             {x.judul}
@@ -409,7 +429,7 @@ export default function KegiatanAdmin({
                             </tbody>
                         </table>
                     </div>
-                    <div className="table-foot"><span>{kegiatanTampil.length} data</span></div>
+                    <Pager paginasi={paginasiKeg} satuan="kegiatan" keHalaman={setHalamanKeg} />
                 </section>
             ),
         },

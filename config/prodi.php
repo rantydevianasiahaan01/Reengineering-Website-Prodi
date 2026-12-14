@@ -13,9 +13,7 @@ $EDITOR = 'editor';
 $REVIEWER = 'reviewer';   // PB-20: menelaah & menerbitkan kegiatan
 
 // Modul "Lainnya" yang layarnya belum dibuat -> halaman "segera hadir"
-$segera = [
-    'pengaturan'   => ['label' => 'Pengaturan Situs',    'roles' => [$SUPER]],
-];
+$segera = [];
 
 return [
     'roles' => [
@@ -108,15 +106,23 @@ return [
         'admin.pesan'               => [$SUPER, $ADMIN],
         'admin.pesan.status'        => [$SUPER, $ADMIN],
         'admin.pesan.hapus'         => [$SUPER, $ADMIN],
+        'admin.layanan'             => [$SUPER, $ADMIN],
+        'admin.layanan.lihat'       => [$SUPER, $ADMIN],
+        'admin.layanan.status'      => [$SUPER, $ADMIN],
         'admin.sinkronisasi'          => [$SUPER, $ADMIN],   // PB-31
         'admin.sinkronisasi.jalankan' => [$SUPER, $ADMIN],
         'admin.unggah'         => [$SUPER, $ADMIN],   // PB-32
         'admin.unggah.batch'   => [$SUPER, $ADMIN],
         'admin.unggah.item'    => [$SUPER, $ADMIN],
         'admin.unggah.selesai' => [$SUPER, $ADMIN],
-        'admin.pengguna'        => [$SUPER],   // OIDC Langkah E · hanya super_admin menambah/mencabut admin
-        'admin.pengguna.simpan' => [$SUPER],
-        'admin.pengguna.status' => [$SUPER],
+        'admin.pengguna'             => [$SUPER],   // OIDC Langkah E · hanya super_admin menambah/mencabut admin
+        'admin.pengguna.simpan'      => [$SUPER],
+        'admin.pengguna.ubah'        => [$SUPER],
+        'admin.pengguna.status'      => [$SUPER],
+        'admin.pengguna.reset_sandi' => [$SUPER],
+        'admin.pengaturan'           => [$SUPER],
+        'admin.pengaturan.simpan'    => [$SUPER],
+        'admin.log_aktivitas'        => [$SUPER],
         // 'admin.segera' dicek per-slug lewat 'segera' di bawah
     ],
 
@@ -137,10 +143,15 @@ return [
             ['Kurikulum & RPS', 'admin.kurikulum', []],    // PB-30
             ['Dokumen Mutu', 'admin.dokumen_mutu', []],    // UC-01
             ['Pesan Masuk', 'admin.pesan', []],            // REQ-FU-149..152
+            ['Layanan Masuk', 'admin.layanan', []],        // Formulir layanan publik
             ['SINTA & Scopus', 'admin.sinkronisasi', []],  // PB-31
             ['Unggah Banyak File', 'admin.unggah', []],     // PB-32
         ],
-        'Pengaturan' => [['Pengguna & Hak Akses', 'admin.pengguna', []]],   // OIDC Langkah E
+        'Pengaturan' => [
+            ['Pengguna & Hak Akses', 'admin.pengguna', []],
+            ['Pengaturan Situs', 'admin.pengaturan', []],
+            ['Log Aktivitas', 'admin.log_aktivitas', []],
+        ],
         'Lainnya (dikembangkan)' => array_map(
             fn ($slug, $m) => [$m['label'], 'admin.segera', ['slug' => $slug]],
             array_keys($segera), $segera
@@ -155,6 +166,7 @@ return [
         ['Mahasiswa', 'public.mahasiswa', []],
         ['Kegiatan', 'public.kegiatan', ['public.kegiatan_detail', 'public.kegiatan_lihat']],
         ['Berita', 'public.berita', ['public.berita_lihat', 'public.pengumuman', 'public.pengumuman_lihat']],   // PB-30
+        ['Galeri', 'public.galeri', []],
         ['Riset', 'public.riset', []],
         ['Alumni', 'public.alumni', ['public.tracer']],
         ['Kontak', 'public.kontak', []],

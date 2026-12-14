@@ -6,6 +6,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -189,6 +190,85 @@ class PublikInformasiController extends Controller
         return Inertia::render('Publik/Kalender', [
             'tahunAkademik' => $tahun,
             'acara' => $acara->map(fn ($a) => array_merge((array) $a, ['id' => (int) $a->id]))->values(),
+        ]);
+    }
+
+    /** POST /formulir/{slug} — validasi & simpan pengajuan layanan publik ke tabel pengajuan_layanan. */
+    public function kirimFormulir(Request $request, string $slug): RedirectResponse
+    {
+        $f = config("formulir.{$slug}") ?? abort(404);
+
+        if ($slug === 'tracer-study') {
+            return redirect()->route('public.tracer')->with('ok', 'Silakan lengkapi Tracer Study melalui formulir resmi terverifikasi NIM & tahun lulus ini.');
+        }
+        if ($slug === 'daftar-kegiatan') {
+            return redirect()->route('public.kegiatan')->with('ok', 'Pilih kegiatan yang sedang membuka pendaftaran di bawah ini.');
+        }
+
+        $jenisLayanan = ['jaringan-alumni', 'kerja-sama', 'layanan-surat', 'minat-pmb', 'helpdesk', 'saran-pengaduan'];
+        abort_unless(in_array($slug, $jenisLayanan, true), 404);
+
+        $aturan = [];
+        $pesan = [
+            'required' => ':attribute wajib diisi.',
+            'email' => 'Format email tidak valid. Contoh: nama@del.ac.id',
+            'url' => ':attribute harus berupa tautan http:// atau https://.',
+            'in' => ':attribute tidak valid.',
+        ];
+        $label = [];
+        $masukan = [];
+
+        foreach ($f['kolom'] as [$judulKolom, $name, $tipe, $wajib, $opsi]) {
+            $nilai = trim((string) $request->input($name, ''));
+            $masukan[$name] = $nilai;
+            $label[$name] = $judulKolom;
+            $r = [$wajib ? 'required' : 'nullable'];
+            if ($tipe === 'email') {
+                $r = array_merge($r, ['string', 'email:rfc', 'regex:/^[^@\s]+@[^@\s]+\.[^@\s]+$/', 'max:190']);
+            } elseif ($tipe === 'url') {
+                $r = array_merge($r, ['string', 'url:http,https', 'max:255']);
+            } elseif ($tipe === 'tel') {
+                $r = array_merge($r, ['string', 'regex:/^[+]?[0-9 -]{8,24}$/']);
+                $pesan["{$name}.regex"] = 'Nomor telepon hanya boleh angka (8–24 digit).';
+            } elseif ($tipe === 'select' && is_array($opsi)) {
+                $r = array_merge($r, ['string', Rule::in($opsi)]);
+            } else {
+                $r = array_merge($r, ['string', $tipe === 'textarea' ? 'max:5000' : 'max:250']);
+            }
+            $aturan[$name] = $r;
+        }
+
+        $data = Validator::make($masukan, $aturan, $pesan, $label)->validate();
+
+        $nama = trim((string) ($data['nama'] ?? $data['narahubung'] ?? ''));
+        if ($nama === '') {
+            $nama = 'Anonim';
+        }
+        $email = mb_strtolower(trim((string) ($data['email'] ?? '')));
+        if ($email === '') {
+            $email = 'anonim@if.del.ac.id';
+        }
+        $hp = trim((string) ($data['whatsapp'] ?? $data['hp'] ?? '')) ?: null;
+        $instansi = trim((string) ($data['instansi'] ?? $data['sekolah'] ?? $data['nim'] ?? '')) ?: null;
+
+        $id = DB::table('pengajuan_layanan')->insertGetId([
+            'jenis' => $slug,
+            'nama' => mb_substr($nama, 0, 150),
+            'email' => mb_substr($email, 0, 190),
+            'hp' => $hp ? mb_substr($hp, 0, 25) : null,
+            'instansi' => $instansi ? mb_substr($instansi, 0, 190) : null,
+            'data' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            'status' => 'baru',
+            'ip_address' => $request->ip(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $tiket = DB::table('pengajuan_layanan')->where('id', $id)->value('nomor_tiket');
+
+        return redirect()->route('public.formulir_isi', $slug)->with('formulir_ok', [
+            'tiket' => $tiket,
+            'slug' => $slug,
         ]);
     }
 }
