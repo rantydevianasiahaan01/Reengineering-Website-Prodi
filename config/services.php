@@ -62,6 +62,9 @@ return [
         'dosen_groups' => array_values(array_filter(array_map('trim', explode(',', (string) env('OIDC_DOSEN_GROUPS', ''))))),
         // SEMENTARA: catat nama grup dari klaim ke log (tanpa token/email/sub) untuk mengetahui isi "groups".
         'log_klaim' => (bool) env('OIDC_LOG_KLAIM', false),
+        // SEMENTARA (khusus non-production): daftar username uji coba (dipisah koma, tidak peka huruf)
+        // yang dianggap dosen saat login SDI untuk pengujian. Diabaikan otomatis saat APP_ENV=production.
+        'test_dosen_usernames' => array_values(array_filter(array_map('trim', explode(',', (string) env('OIDC_TEST_DOSEN_USERNAMES', ''))))),
     ],
 
     // OIDC Langkah F · Users Service IT Del (baca data pengguna). Token service-to-service hanya di .env.

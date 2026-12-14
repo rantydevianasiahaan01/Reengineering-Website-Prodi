@@ -28,7 +28,11 @@ class OidcPemeriksaPeranTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['services.sdi.dosen_groups' => ['Dosen'], 'services.sdi.log_klaim' => false]);
+        config([
+            'services.sdi.dosen_groups' => ['Dosen'],
+            'services.sdi.log_klaim' => false,
+            'services.sdi.test_dosen_usernames' => [],
+        ]);
     }
 
     // ---------- helper ----------
@@ -108,6 +112,72 @@ class OidcPemeriksaPeranTest extends TestCase
     {
         $jumlah = User::count();
         $this->assertNull($this->periksa(['groups' => ['Mahasiswa'], 'email' => 'ifs23005@students.del.ac.id']));
+        $this->assertSame($jumlah, User::count());
+    }
+
+    public function test_username_uji_non_production_mengizinkan_mahasiswa_terdaftar_masuk_sebagai_dosen(): void
+    {
+        config(['services.sdi.dosen_groups' => [], 'services.sdi.test_dosen_usernames' => ['IFS24002', 'ifs24099']]);
+
+        $viaPreferred = $this->periksa([
+            'sub' => 'sub-mhs-1',
+            'email' => 'ifs24002@students.del.ac.id',
+            'preferred_username' => 'ifs24002',
+            'groups' => ['Mahasiswa'],
+        ]);
+        $this->assertNotNull($viaPreferred);
+        $this->assertSame('dosen', $viaPreferred->peran);
+        $this->assertSame('oidc', $viaPreferred->auth_provider);
+
+        $viaUsername = $this->periksa([
+            'sub' => 'sub-mhs-2',
+            'email' => 'mhs2@students.del.ac.id',
+            'username' => 'IFS24002',
+            'groups' => ['Mahasiswa'],
+        ]);
+        $this->assertNotNull($viaUsername);
+        $this->assertSame('dosen', $viaUsername->peran);
+
+        $viaEmailPrefix = $this->periksa([
+            'sub' => 'sub-mhs-3',
+            'email' => 'IFS24099@students.del.ac.id',
+            'groups' => ['Mahasiswa'],
+        ]);
+        $this->assertNotNull($viaEmailPrefix);
+        $this->assertSame('dosen', $viaEmailPrefix->peran);
+
+        $this->assertNull($this->periksa([
+            'sub' => 'sub-mhs-4',
+            'email' => 'ifs24003@students.del.ac.id',
+            'preferred_username' => 'ifs24003',
+            'groups' => ['Mahasiswa'],
+        ]));
+    }
+
+    public function test_username_uji_tidak_mencocokkan_email_belum_terverifikasi(): void
+    {
+        config(['services.sdi.dosen_groups' => [], 'services.sdi.test_dosen_usernames' => ['ifs24002']]);
+
+        $this->assertNull($this->periksa([
+            'sub' => 'sub-unverified',
+            'email' => 'ifs24002@students.del.ac.id',
+            'email_verified' => false,
+            'groups' => ['Mahasiswa'],
+        ]));
+    }
+
+    public function test_username_uji_diabaikan_saat_environment_production(): void
+    {
+        config(['services.sdi.dosen_groups' => [], 'services.sdi.test_dosen_usernames' => ['ifs24002']]);
+        $this->app->detectEnvironment(fn () => 'production');
+        $jumlah = User::count();
+
+        $this->assertNull($this->periksa([
+            'sub' => 'sub-prod',
+            'email' => 'ifs24002@students.del.ac.id',
+            'preferred_username' => 'ifs24002',
+            'groups' => ['Mahasiswa'],
+        ]));
         $this->assertSame($jumlah, User::count());
     }
 

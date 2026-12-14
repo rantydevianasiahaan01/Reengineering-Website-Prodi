@@ -14,7 +14,9 @@ use Illuminate\Support\Str;
  *
  * Aturan (deny by default):
  *  1. Dosen = (a) salah satu grup SDI cocok dengan OIDC_DOSEN_GROUPS, ATAU
- *             (b) email (terverifikasi) ada di tabel dosen yang aktif.
+ *             (b) email (terverifikasi) ada di tabel dosen yang aktif, ATAU
+ *             (c) khusus non-production: username uji coba cocok dengan OIDC_TEST_DOSEN_USERNAMES
+ *                 (diabaikan otomatis saat APP_ENV=production).
  *     Selain itu (mahasiswa, staf, akun lain) -> ditolak, tidak ada akun yang dibuat.
  *  2. Jalur SDI hanya pernah memberi peran 'dosen'. admin/super_admin hanya dari akun LOKAL.
  *  3. Akun dicari lewat oidc_sub (bukan email): akun admin/super_admin lokal dengan email sama
@@ -50,7 +52,8 @@ class PemeriksaPeran
         $grup = $this->grup($klaim);
         $lewatGrup = $this->grupDosenCocok($grup);
         $dosenId = $email !== null && $this->emailTerverifikasi($klaim) ? $this->cariDosen($email) : null;
-        $layak = $lewatGrup || $dosenId !== null;
+        $lewatUsernameUji = $this->usernameUjiCocok($klaim, $email);
+        $layak = $lewatGrup || $dosenId !== null || $lewatUsernameUji;
 
         if ($this->config['log_klaim'] ?? false) {
             // SEMENTARA untuk mengetahui isi klaim. Tanpa token/code/sub/email.
@@ -59,6 +62,7 @@ class PemeriksaPeran
                 'groups' => $grup,
                 'cocok_grup_dosen' => $lewatGrup,
                 'cocok_tabel_dosen' => $dosenId !== null,
+                'cocok_username_uji' => $lewatUsernameUji,
             ]);
         }
 
@@ -118,6 +122,40 @@ class PemeriksaPeran
         }
         foreach ($grup as $g) {
             if (in_array(mb_strtolower($g), $diizinkan, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Override pengujian (non-production): izinkan username tertentu dari OIDC_TEST_DOSEN_USERNAMES. */
+    private function usernameUjiCocok(array $klaim, ?string $email): bool
+    {
+        if (app()->isProduction()) {
+            return false;
+        }
+
+        $diizinkan = array_values(array_filter(array_map(
+            static fn ($u) => mb_strtolower(trim((string) $u)),
+            (array) ($this->config['test_dosen_usernames'] ?? [])
+        )));
+        if ($diizinkan === []) {
+            return false;
+        }
+
+        $kandidat = [];
+        foreach (['preferred_username', 'username', 'sub'] as $kunci) {
+            if (is_string($klaim[$kunci] ?? null) && trim($klaim[$kunci]) !== '') {
+                $kandidat[] = mb_strtolower(trim($klaim[$kunci]));
+            }
+        }
+        if ($email !== null && $this->emailTerverifikasi($klaim)) {
+            $kandidat[] = mb_strtolower(Str::before($email, '@'));
+        }
+
+        foreach (array_unique($kandidat) as $nilai) {
+            if (in_array($nilai, $diizinkan, true)) {
                 return true;
             }
         }
