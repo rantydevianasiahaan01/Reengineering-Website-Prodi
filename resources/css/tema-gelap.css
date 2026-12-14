@@ -1,0 +1,645 @@
+/* =========================================================
+   TEMA GELAP (Dark Mode) — visual murni (client-side), di luar SRS.
+   Diaktifkan via <html data-theme="dark"> dari localStorage ('prodi-theme')
+   atau preferensi sistem (prefers-color-scheme: dark).
+   ========================================================= */
+
+/* ---------- Tombol pengalih tema (topbar & sidebar) ---------- */
+.topbar nav {
+  align-items: center;
+}
+.theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border: 1px solid rgba(255, 255, 255, .24);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .08);
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color .18s ease, border-color .18s ease;
+}
+.theme-btn:hover {
+  background: rgba(255, 255, 255, .18);
+  border-color: rgba(255, 255, 255, .42);
+}
+.theme-btn svg,
+.theme-btn-side svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.theme-btn-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- Token dasar mode gelap ---------- */
+html[data-theme="dark"] {
+  --ink: #F1F5F9;
+  --ink-2: #17233B;
+  --text: #CBD5E1;
+  --muted: #94A3B8;
+  --on-dark: #CBD5E1;
+  --accent: #38A3E8;
+  --accent-dark: #60B8F0;
+  --accent-soft: #172B49;
+  --gold: #F5C451;
+  --bg: #0B1120;
+  --surface: #111A2E;
+  --line: #1E2D47;
+  --line-strong: #2E4265;
+  --ok-bg: rgba(22, 163, 74, .18);
+  --ok: #6EE7B7;
+  --warn-bg: rgba(245, 158, 11, .16);
+  --warn: #FCD34D;
+  --info-bg: rgba(56, 163, 232, .16);
+  --info: #7DD3FC;
+  --danger: #FCA5A5;
+  --note-bg: rgba(245, 180, 65, .12);
+  --note-line: rgba(245, 180, 65, .34);
+}
+
+html[data-theme="dark"] body.publik {
+  --tema-navy: #0B142E;
+  --tema-biru: #38A3E8;
+  --tema-biru-gelap: #1F7FC0;
+  --tema-biru-muda: #172B49;
+
+  --ink: #F1F5F9;
+  --ink-2: #17233B;
+  --text: #CBD5E1;
+  --muted: #94A3B8;
+  --accent: #38A3E8;
+  --accent-dark: #60B8F0;
+  --accent-soft: #172B49;
+  --purple: #60B8F0;
+  --cyan: #38BDF8;
+  --bg: #0B1120;
+  --surface: #111A2E;
+  --line: #1E2D47;
+  --line-strong: #2E4265;
+  --grad: linear-gradient(90deg, #2284C3 0%, #38A3E8 100%);
+  --hero-grad: linear-gradient(105deg, #070D1D 0%, #0F234A 52%, #174B80 100%);
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, .35), 0 8px 24px rgba(0, 0, 0, .28);
+
+  --bd-navy: #F1F5F9;
+  --bd-blue: #38A3E8;
+  --bd-purple: #60B8F0;
+  --bd-cyan: #38BDF8;
+  --bd-text: #CBD5E1;
+  --bd-muted: #94A3B8;
+  --bd-line: #1E2D47;
+  --bd-lilac: #172B49;
+  --bd-grad: linear-gradient(90deg, #2284C3 0%, #38A3E8 100%);
+}
+
+/* Transisi halus saat berpindah tema */
+html[data-theme="dark"] body,
+html[data-theme="dark"] .site-header,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .bd-card {
+  transition: background-color .22s ease, border-color .22s ease, color .22s ease;
+}
+
+/* ---------- Header, Topbar & Footer ---------- */
+html[data-theme="dark"] .topbar,
+html[data-theme="dark"] .publik .topbar {
+  background: #060B18;
+  color: #C7D4EA;
+  border-bottom: 1px solid #15213B;
+}
+html[data-theme="dark"] .site-header {
+  background: rgba(15, 23, 42, .92);
+  border-bottom-color: var(--line);
+  backdrop-filter: blur(10px);
+}
+html[data-theme="dark"] .brand-logo {
+  background: #fff;
+  padding: 2px;
+  border-radius: 8px;
+}
+html[data-theme="dark"] .main-nav {
+  background: #0F172A;
+  border-bottom-color: var(--line);
+}
+@media (min-width: 1024px) {
+  html[data-theme="dark"] .main-nav {
+    background: none;
+  }
+}
+html[data-theme="dark"] .nav-toggle {
+  background: var(--ink-2);
+  border-color: var(--line-strong);
+}
+html[data-theme="dark"] .publik .site-footer {
+  background: linear-gradient(120deg, #060B18 0%, #0B152C 55%, #0F2142 100%);
+  color: #CBD5E1;
+  border-top: 1px solid var(--line);
+}
+html[data-theme="dark"] .publik .site-footer .copy {
+  border-top-color: var(--line);
+}
+
+/* ---------- Umum & Panel Admin (style.css) ---------- */
+html[data-theme="dark"] .admin {
+  background: var(--bg);
+}
+html[data-theme="dark"] .sidebar {
+  background: #080E1C;
+  border-right: 1px solid var(--line);
+}
+html[data-theme="dark"] .sidebar nav a:hover {
+  background: #14213A;
+}
+html[data-theme="dark"] .sidebar .nav-label {
+  color: #7D93B2;
+}
+html[data-theme="dark"] .scrim {
+  background: rgba(4, 8, 18, .7);
+}
+html[data-theme="dark"] .kpi,
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .tabs,
+html[data-theme="dark"] .table-wrap,
+html[data-theme="dark"] .unggah-item,
+html[data-theme="dark"] .unggah-riwayat {
+  background: var(--surface);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .kosong {
+  background: var(--surface);
+  border-color: var(--line-strong);
+}
+html[data-theme="dark"] .kosong-ikon {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+html[data-theme="dark"] .alert-error {
+  background: rgba(220, 38, 38, .15);
+  color: #FCA5A5;
+  border-color: rgba(248, 113, 113, .35);
+}
+html[data-theme="dark"] .alert-ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+  border-color: rgba(52, 211, 153, .35);
+}
+html[data-theme="dark"] .alert-warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-color: rgba(251, 191, 36, .35);
+}
+html[data-theme="dark"] .btn-outline,
+html[data-theme="dark"] .btn-dark,
+html[data-theme="dark"] .publik .btn-outline,
+html[data-theme="dark"] .publik .btn-dark,
+html[data-theme="dark"] .publik .btn-dark.btn-outline {
+  background: var(--ink-2);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+html[data-theme="dark"] .btn-outline:hover,
+html[data-theme="dark"] .publik .btn-outline:hover,
+html[data-theme="dark"] .publik .btn-dark:hover {
+  background: #1F3152;
+  color: #fff;
+}
+html[data-theme="dark"] .btn-danger,
+html[data-theme="dark"] .icon-btn.danger {
+  background: rgba(220, 38, 38, .14);
+  color: #FCA5A5;
+  border-color: rgba(248, 113, 113, .38);
+}
+html[data-theme="dark"] .icon-btn {
+  background: var(--ink-2);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+html[data-theme="dark"] .chip[aria-pressed="true"],
+html[data-theme="dark"] .chip[aria-current="true"],
+html[data-theme="dark"] .paginasi .chip[aria-current="page"],
+html[data-theme="dark"] .tab[aria-selected="true"],
+html[data-theme="dark"] .pager button[aria-current="page"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+html[data-theme="dark"] .pager button {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+html[data-theme="dark"] .badge-dark {
+  background: #1E3254;
+  color: #E2E8F0;
+}
+html[data-theme="dark"] .unggah-zona {
+  background: var(--ink-2);
+  border-color: var(--line-strong);
+}
+html[data-theme="dark"] .unggah-zona:hover,
+html[data-theme="dark"] .unggah-zona.aktif,
+html[data-theme="dark"] .unggah-zona:focus-within {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+html[data-theme="dark"] .unggah-item.unggah-gagal {
+  background: rgba(220, 38, 38, .12);
+  border-color: rgba(248, 113, 113, .38);
+}
+html[data-theme="dark"] .unggah-item.unggah-berhasil {
+  border-color: rgba(52, 211, 153, .38);
+}
+html[data-theme="dark"] .input,
+html[data-theme="dark"] select.input,
+html[data-theme="dark"] textarea.input {
+  background: #0D1628;
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+html[data-theme="dark"] .input::placeholder,
+html[data-theme="dark"] textarea.input::placeholder {
+  color: #6E829F;
+}
+html[data-theme="dark"] .input:focus,
+html[data-theme="dark"] select.input:focus,
+html[data-theme="dark"] textarea.input:focus {
+  border-color: var(--accent);
+}
+html[data-theme="dark"] .editor-bar {
+  background: var(--ink-2);
+  border-bottom-color: var(--line);
+}
+html[data-theme="dark"] .editor-bar button {
+  color: var(--text);
+}
+
+/* ---------- Halaman Publik (publik.css) ---------- */
+html[data-theme="dark"] .publik .note {
+  background: var(--note-bg);
+  border-color: var(--note-line);
+}
+html[data-theme="dark"] .publik .note .eyebrow {
+  color: #FCD34D !important;
+}
+html[data-theme="dark"] .publik .avatar {
+  background: var(--accent-soft);
+  color: #7DD3FC;
+}
+html[data-theme="dark"] .publik .badge-warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+html[data-theme="dark"] .publik .badge-ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+html[data-theme="dark"] .publik .badge-outline {
+  background: var(--ink-2);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+html[data-theme="dark"] .publik table.data thead th,
+html[data-theme="dark"] table.data thead th {
+  background: #17233B;
+  color: #94A3B8;
+}
+html[data-theme="dark"] .publik table.data td,
+html[data-theme="dark"] table.data td {
+  color: var(--text);
+}
+html[data-theme="dark"] .publik .stat {
+  background: var(--surface);
+  border-left-color: var(--accent);
+}
+html[data-theme="dark"] .publik .org-top {
+  background: #1E3254;
+}
+html[data-theme="dark"] .publik .org-sub {
+  background: var(--surface);
+  border-color: var(--line-strong);
+}
+html[data-theme="dark"] .publik .pill-nav a {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+html[data-theme="dark"] .publik .pill-nav a:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+html[data-theme="dark"] .publik .pill-nav a[aria-current="page"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+html[data-theme="dark"] .publik .num-badge {
+  background: var(--accent-soft);
+  color: #7DD3FC;
+}
+html[data-theme="dark"] .publik .frm-card .more {
+  color: var(--accent-dark);
+}
+html[data-theme="dark"] .dsn-foto {
+  background: linear-gradient(180deg, #162442 0%, #1F345C 100%);
+}
+html[data-theme="dark"] .dsn-foto::before,
+html[data-theme="dark"] .dsn-foto::after {
+  background: #3B5580;
+}
+html[data-theme="dark"] .publik .card-link:hover {
+  border-color: var(--accent);
+  box-shadow: 0 10px 26px rgba(56, 163, 232, .16);
+}
+html[data-theme="dark"] .section-dark,
+html[data-theme="dark"] .page-hero:not(.ph-foto) {
+  background: linear-gradient(110deg, #080E1E 0%, #10203F 100%);
+}
+
+/* ---------- Beranda (beranda.css & tema-publik.css) ---------- */
+html[data-theme="dark"] body:has(.bd-hero) {
+  background: var(--bg);
+}
+html[data-theme="dark"] .bd-hero {
+  background:
+    radial-gradient(circle, rgba(148, 163, 184, .14) 1px, transparent 1.2px) 10px 10px / 22px 22px,
+    linear-gradient(180deg, #0B1120 0%, #111D35 100%);
+}
+html[data-theme="dark"] .bd-btn-outline {
+  background: var(--ink-2);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+html[data-theme="dark"] .bd-btn-outline:hover {
+  background: #1F3152;
+  color: #fff;
+}
+html[data-theme="dark"] .bd-round {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+html[data-theme="dark"] .bd-dots button {
+  background: #2C3D5C;
+}
+html[data-theme="dark"] .bd-quick a {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  box-shadow: var(--shadow-card);
+}
+html[data-theme="dark"] .bd-quick a:hover {
+  border-color: var(--accent);
+  box-shadow: 0 8px 22px rgba(56, 163, 232, .18);
+}
+html[data-theme="dark"] .bd-quick-ic {
+  background: var(--accent-soft);
+}
+html[data-theme="dark"] .bd-stat,
+html[data-theme="dark"] .bd-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+}
+html[data-theme="dark"] a.bd-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 10px 26px rgba(56, 163, 232, .16);
+}
+html[data-theme="dark"] .bd-avatar,
+html[data-theme="dark"] .publik .bd-avatar {
+  background: var(--accent-soft);
+  color: #7DD3FC;
+}
+html[data-theme="dark"] .bd-logos span {
+  border-color: var(--line-strong);
+  background: var(--ink-2);
+  color: var(--muted);
+}
+html[data-theme="dark"] .bd-tag {
+  background: var(--accent-soft);
+  color: #7DD3FC;
+}
+html[data-theme="dark"] .bd-mutu {
+  background: var(--note-bg);
+  border-color: var(--note-line);
+}
+html[data-theme="dark"] .bd-bar {
+  background: #1B2945;
+}
+html[data-theme="dark"] .publik .bd-foto-bingkai {
+  border-color: var(--line-strong);
+  background: var(--ink-2);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .45);
+}
+html[data-theme="dark"] .publik .bd-panah {
+  background: rgba(17, 26, 46, .9);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+html[data-theme="dark"] .publik .bd-panah:hover {
+  background: var(--ink-2);
+  color: var(--accent);
+}
+html[data-theme="dark"] .publik .bd-band {
+  background: linear-gradient(105deg, #0C254B 0%, #15407A 55%, #1E5D9D 100%);
+}
+html[data-theme="dark"] .bd-glass,
+html[data-theme="dark"] .publik .bd-glass {
+  background: rgba(11, 17, 32, .35);
+  border-color: rgba(148, 163, 184, .28);
+}
+
+/* ---------- Halaman Publik Tambahan (publik-tambahan.css) ---------- */
+html[data-theme="dark"] .page-hero.ph-foto {
+  background-color: #0B142E;
+  background-image:
+    linear-gradient(90deg, rgba(7, 13, 29, .9) 0%, rgba(15, 35, 74, .82) 55%, rgba(23, 75, 128, .76) 100%),
+    var(--ph-foto, none);
+}
+html[data-theme="dark"] .pager-btn {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+html[data-theme="dark"] .brt-lanjut {
+  color: var(--accent-dark);
+}
+html[data-theme="dark"] .glr-kartu {
+  background: var(--surface);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .glr-kartu img {
+  background: var(--ink-2);
+}
+html[data-theme="dark"] .input.is-invalid,
+html[data-theme="dark"] .input[aria-invalid="true"] {
+  border-color: #F87171;
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, .2);
+}
+html[data-theme="dark"] .dlg {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+html[data-theme="dark"] .dlg::backdrop {
+  background: rgba(4, 8, 18, .72);
+}
+html[data-theme="dark"] .keg-cal-wrap {
+  background: var(--surface);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .keg-cal-dow {
+  background: var(--ink-2);
+  color: var(--muted);
+  border-bottom-color: var(--line);
+}
+html[data-theme="dark"] .keg-cal-cell {
+  border-color: var(--line);
+}
+html[data-theme="dark"] .keg-cal-empty {
+  background: #0D1526;
+}
+html[data-theme="dark"] .keg-cal-cell.is-today {
+  background: var(--accent-soft);
+}
+html[data-theme="dark"] .keg-cal-item {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+html[data-theme="dark"] .keg-cal-item:hover {
+  background: var(--accent);
+  color: #fff;
+}
+html[data-theme="dark"] .prf-hl {
+  background: rgba(56, 163, 232, .22);
+  color: #E2E8F0;
+}
+html[data-theme="dark"] .prf-sejarah-item {
+  background: var(--surface);
+  border-color: var(--line);
+  border-left-color: var(--accent);
+  box-shadow: var(--shadow-card);
+}
+html[data-theme="dark"] .prf-sejarah-item::before {
+  border-color: var(--surface);
+}
+html[data-theme="dark"] .prf-sejarah-item:hover {
+  border-color: var(--line-strong);
+  border-left-color: var(--accent-dark);
+}
+html[data-theme="dark"] .prf-sejarah-judul,
+html[data-theme="dark"] .prf-tujuan-judul {
+  background: var(--accent-soft);
+  color: #7DD3FC;
+}
+html[data-theme="dark"] .prf-sambutan {
+  background: linear-gradient(145deg, #111A2E 0%, #162440 100%);
+  border-color: var(--line-strong);
+  border-left-color: var(--accent);
+}
+html[data-theme="dark"] .prf-sambutan-avatar {
+  border-color: var(--line-strong);
+}
+html[data-theme="dark"] .prf-sambutan-ttd {
+  border-top-color: var(--line);
+}
+html[data-theme="dark"] .prf-sambutan-nama {
+  color: var(--ink);
+}
+html[data-theme="dark"] .prf-tujuan-item {
+  background: linear-gradient(135deg, #111A2E 0%, #15213A 100%);
+  border-color: var(--line);
+  border-left-color: var(--accent);
+}
+html[data-theme="dark"] .prf-tujuan-item:hover {
+  border-color: var(--line-strong);
+  border-left-color: var(--accent-dark);
+}
+html[data-theme="dark"] .prf-tonggak {
+  background: linear-gradient(180deg, #111A2E 0%, #142038 100%);
+}
+html[data-theme="dark"] .prf-tonggak-item::before {
+  border-color: var(--surface);
+}
+html[data-theme="dark"] .prf-tonggak-link {
+  background: var(--ink-2);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .prf-tonggak-link:hover {
+  background: #1D2E4D;
+  border-color: var(--line-strong);
+}
+html[data-theme="dark"] .prf-tonggak-item.is-sorot .prf-tonggak-link {
+  background: linear-gradient(135deg, #172B49 0%, #111A2E 100%);
+  border-color: var(--accent);
+}
+html[data-theme="dark"] .dsn-bio-grup {
+  background: var(--ink-2);
+  border-color: var(--line);
+  border-left-color: var(--accent);
+}
+html[data-theme="dark"] .dsn-bio-grup-judul {
+  color: var(--ink);
+}
+html[data-theme="dark"] .dsn-bio-periode {
+  background: var(--accent-soft);
+  color: #7DD3FC;
+}
+html[data-theme="dark"] .dsn-keahlian-tag {
+  background: var(--accent-soft);
+  border-color: var(--line-strong);
+  color: #BAE6FD;
+}
+
+/* ---------- Dialog Konfirmasi & Notifikasi Toast ---------- */
+html[data-theme="dark"] .dkf {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+}
+html[data-theme="dark"] .dkf::backdrop {
+  background: rgba(4, 8, 18, .72);
+}
+html[data-theme="dark"] .dkf-ikon {
+  background: rgba(220, 38, 38, .18);
+}
+html[data-theme="dark"] .dkf-btn {
+  background: var(--ink-2);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+html[data-theme="dark"] .ntf {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .48);
+}
+html[data-theme="dark"] .ntf-tutup:hover {
+  background: var(--ink-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-btn,
+  html[data-theme="dark"] body,
+  html[data-theme="dark"] .site-header,
+  html[data-theme="dark"] .card,
+  html[data-theme="dark"] .panel,
+  html[data-theme="dark"] .bd-card {
+    transition: none;
+  }
+}
+
+@media print {
+  html[data-theme="dark"] body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+}

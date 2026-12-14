@@ -8,6 +8,8 @@ import '../css/publik-tambahan.css';
 import '../css/tema-publik.css';
 // Animasi: masking judul & parallax gambar (publik), transisi halaman & tombol squishy (publik & admin) (pasangan: lib/animasi.js)
 import '../css/animasi-publik.css';
+// Tema gelap (client-side via localStorage, visual murni di luar SRS)
+import '../css/tema-gelap.css';
 import { pasangTransisiHalaman } from './lib/animasi';
 
 createInertiaApp({
