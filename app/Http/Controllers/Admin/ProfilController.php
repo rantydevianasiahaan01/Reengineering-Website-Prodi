@@ -137,6 +137,8 @@ class ProfilController extends Controller
     /** Ganti pejabat per jabatan (nilai string "dosen:ID"/"tendik:ID" atau array nilai untuk jabatan multi-anggota). */
     private function simpanStruktur(array $struktur): void
     {
+        DB::table('struktur_organisasi')->where('jabatan', 'Gugus Penjaminan Mutu')->delete();
+
         foreach (self::JABATAN as $urutan => $jabatan) {
             if (!array_key_exists($jabatan, $struktur)) {
                 continue;

@@ -11,9 +11,13 @@ return new class extends Migration
             return;
         }
 
-        DB::table('struktur_organisasi')
-            ->where('jabatan', 'Gugus Penjaminan Mutu')
-            ->update(['jabatan' => 'Gugus Kajian Mutu']);
+        if (DB::table('struktur_organisasi')->where('jabatan', 'Gugus Kajian Mutu')->exists()) {
+            DB::table('struktur_organisasi')->where('jabatan', 'Gugus Penjaminan Mutu')->delete();
+        } else {
+            DB::table('struktur_organisasi')
+                ->where('jabatan', 'Gugus Penjaminan Mutu')
+                ->update(['jabatan' => 'Gugus Kajian Mutu']);
+        }
     }
 
     public function down(): void
