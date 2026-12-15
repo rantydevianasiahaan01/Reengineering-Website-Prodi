@@ -320,23 +320,43 @@ export default function Profil({ profil = null, misi = [], sasaran = [], struktu
                             <Kosong judul={t('Struktur organisasi belum diisi', 'Organization structure not yet set')} ikon="orang" kecil />
                         ) : (
                             <div className="org">
-                                {strukturUrut.slice(0, 2).map((s, idx) => (
-                                    <div key={idx} style={{ display: 'contents' }}>
-                                        <div className={`org-box ${idx === 0 ? 'org-top' : 'org-mid'}`}>
-                                            <small>{s.jabatan}</small><strong>{namaPejabat(s)}</strong>
-                                        </div>
-                                        {(idx === 0 || strukturUrut.length > 2) && <div className="org-line" />}
-                                    </div>
-                                ))}
-                                {strukturUrut.length > 2 && (
-                                    <div className="grid-auto-sm" style={{ width: '100%' }}>
-                                        {strukturUrut.slice(2).map((s, idx) => (
-                                            <div key={idx} className="org-box org-sub">
-                                                <small>{s.jabatan}</small><strong style={{ color: 'var(--ink)' }}>{namaPejabat(s)}</strong>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
+                                {(() => {
+                                    const pimpinan = strukturUrut.filter((s) => (s.urutan ?? 0) <= 2);
+                                    const kelompok = [];
+                                    const seen = new Map();
+                                    for (const s of strukturUrut.filter((x) => (x.urutan ?? 0) > 2)) {
+                                        if (!seen.has(s.jabatan)) {
+                                            const item = { jabatan: s.jabatan, anggota: [] };
+                                            seen.set(s.jabatan, item);
+                                            kelompok.push(item);
+                                        }
+                                        seen.get(s.jabatan).anggota.push(namaPejabat(s));
+                                    }
+                                    return (
+                                        <>
+                                            {pimpinan.map((s, idx) => (
+                                                <div key={idx} style={{ display: 'contents' }}>
+                                                    <div className={`org-box ${(s.urutan ?? 0) === 1 ? 'org-top' : 'org-mid'}`}>
+                                                        <small>{s.jabatan}</small><strong>{namaPejabat(s)}</strong>
+                                                    </div>
+                                                    {(idx < pimpinan.length - 1 || kelompok.length > 0) && <div className="org-line" />}
+                                                </div>
+                                            ))}
+                                            {kelompok.length > 0 && (
+                                                <div className="grid-auto-sm" style={{ width: '100%' }}>
+                                                    {kelompok.map((g, idx) => (
+                                                        <div key={idx} className="org-box org-sub">
+                                                            <small>{g.jabatan}</small>
+                                                            {g.anggota.map((nama, i) => (
+                                                                <strong key={i} style={{ color: 'var(--ink)' }}>{nama}</strong>
+                                                            ))}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </>
+                                    );
+                                })()}
                             </div>
                         )}
                     </div>

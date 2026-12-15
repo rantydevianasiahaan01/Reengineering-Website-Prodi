@@ -60,7 +60,7 @@ function Formulir({ edit, kelompokKeahlian, url }) {
                 <Field label="Gelar depan" error={errors.gelar_depan}><input className="input" value={data.gelar_depan} onChange={isi('gelar_depan')} placeholder="Dr." maxLength={30} /></Field>
                 <Field label="Gelar belakang" error={errors.gelar_belakang}><input className="input" value={data.gelar_belakang} onChange={isi('gelar_belakang')} placeholder="S.Kom., M.Kom." maxLength={50} /></Field>
                 <Field label="Jenis kelamin" error={errors.jenis_kelamin}><select className="input" value={data.jenis_kelamin} onChange={isi('jenis_kelamin')}><option value="">Pilih</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></Field>
-                <Field label="Email kampus *" error={errors.email}><input className="input" type="email" value={data.email} onChange={isi('email')} placeholder="nama@del.ac.id" required /></Field>
+                <Field label="Email kampus" error={errors.email}><input className="input" type="email" value={data.email} onChange={isi('email')} placeholder="nama@del.ac.id (opsional)" /></Field>
                 <Field label="No. telepon" error={errors.no_telepon}><input className="input" type="tel" value={data.no_telepon} onChange={isi('no_telepon')} placeholder="08xx" /></Field>
             </div></fieldset>
             <fieldset className="group"><legend>Kepegawaian</legend><div className="form-grid">

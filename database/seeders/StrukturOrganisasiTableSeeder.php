@@ -29,7 +29,7 @@ class StrukturOrganisasiTableSeeder extends SnapshotSeeder
             1 => 
             array (
                 'id' => 6,
-                'jabatan' => 'Gugus Penjaminan Mutu',
+                'jabatan' => 'Gugus Kajian Mutu',
                 'dosen_id' => 14,
                 'tendik_id' => NULL,
                 'tendik_nama' => NULL,

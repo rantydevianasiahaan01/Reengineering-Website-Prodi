@@ -21,12 +21,19 @@ export default function ProfilAdmin({
     riwayat = [],
     pejabat = [],
     jabatanStruktur = [],
+    jabatanMulti = [],
     urlSimpan,
 }) {
+    const multiSet = useMemo(() => new Set(jabatanMulti), [jabatanMulti]);
+
     const initialStruktur = Object.fromEntries(
         jabatanStruktur.map((j) => {
-            const s = struktur[j];
-            return [j, s ? (s.dosen_id ? `dosen:${s.dosen_id}` : (s.tendik_id ? `tendik:${s.tendik_id}` : '')) : ''];
+            const raw = struktur[j];
+            const list = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+            const values = list
+                .map((s) => (s?.dosen_id ? `dosen:${s.dosen_id}` : (s?.tendik_id ? `tendik:${s.tendik_id}` : '')))
+                .filter(Boolean);
+            return [j, multiSet.has(j) ? (values.length > 0 ? values : ['']) : (values[0] ?? '')];
         }),
     );
 
@@ -267,18 +274,77 @@ export default function ProfilAdmin({
                     <section className="panel stack">
                         <h2 style={{ margin: 0 }}>Struktur Organisasi</h2>
                         <p className="muted" style={{ fontSize: 13 }}>Nama diambil dari Data Dosen agar foto &amp; gelar selalu sinkron.</p>
-                        {jabatanStruktur.map((jabatan) => (
-                            <Field key={jabatan} label={jabatan} error={errors[`struktur.${jabatan}`]}>
-                                <select
-                                    className="input"
-                                    value={data.struktur[jabatan] ?? ''}
-                                    onChange={(e) => setData('struktur', { ...data.struktur, [jabatan]: e.target.value })}
-                                >
-                                    <option value="">{pejabat.length === 0 ? 'Belum ada data dosen / tendik' : 'Kosong / pilih dosen atau tendik'}</option>
-                                    {pejabat.map((p) => <option key={p.nilai} value={p.nilai}>{p.nama}</option>)}
-                                </select>
-                            </Field>
-                        ))}
+                        {jabatanStruktur.map((jabatan) => {
+                            const isMulti = multiSet.has(jabatan);
+                            const nilaiList = isMulti
+                                ? (Array.isArray(data.struktur[jabatan]) ? data.struktur[jabatan] : [data.struktur[jabatan] || ''])
+                                : null;
+
+                            if (!isMulti) {
+                                return (
+                                    <Field key={jabatan} label={jabatan} error={errors[`struktur.${jabatan}`]}>
+                                        <select
+                                            className="input"
+                                            value={data.struktur[jabatan] ?? ''}
+                                            onChange={(e) => setData('struktur', { ...data.struktur, [jabatan]: e.target.value })}
+                                        >
+                                            <option value="">{pejabat.length === 0 ? 'Belum ada data dosen / tendik' : 'Kosong / pilih dosen atau tendik'}</option>
+                                            {pejabat.map((p) => <option key={p.nilai} value={p.nilai}>{p.nama}</option>)}
+                                        </select>
+                                    </Field>
+                                );
+                            }
+
+                            return (
+                                <div key={jabatan} className="stack" style={{ gap: 8 }}>
+                                    <div className="row-between" style={{ alignItems: 'center' }}>
+                                        <span style={{ fontSize: 13, fontWeight: 600 }}>{jabatan}</span>
+                                        <button
+                                            className="btn btn-outline btn-sm"
+                                            type="button"
+                                            onClick={() => setData('struktur', { ...data.struktur, [jabatan]: [...nilaiList, ''] })}
+                                        >
+                                            + Tambah anggota
+                                        </button>
+                                    </div>
+                                    {nilaiList.map((val, idx) => (
+                                        <div key={idx} className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'nowrap' }}>
+                                            <select
+                                                className="input"
+                                                aria-label={`${jabatan} ${idx + 1}`}
+                                                value={val}
+                                                onChange={(e) => {
+                                                    const next = [...nilaiList];
+                                                    next[idx] = e.target.value;
+                                                    setData('struktur', { ...data.struktur, [jabatan]: next });
+                                                }}
+                                            >
+                                                <option value="">{pejabat.length === 0 ? 'Belum ada data dosen / tendik' : 'Kosong / pilih dosen atau tendik'}</option>
+                                                {pejabat.map((p) => <option key={p.nilai} value={p.nilai}>{p.nama}</option>)}
+                                            </select>
+                                            {nilaiList.length > 1 && (
+                                                <button
+                                                    className="icon-btn danger"
+                                                    type="button"
+                                                    aria-label={`Hapus anggota ${jabatan} ${idx + 1}`}
+                                                    onClick={() => {
+                                                        const next = nilaiList.filter((_, i) => i !== idx);
+                                                        setData('struktur', { ...data.struktur, [jabatan]: next.length ? next : [''] });
+                                                    }}
+                                                >
+                                                    ✕
+                                                </button>
+                                            )}
+                                        </div>
+                                    ))}
+                                    {errors[`struktur.${jabatan}`] && (
+                                        <span className="field-error" role="alert" style={{ color: 'var(--danger,#b42318)', fontSize: 13 }}>
+                                            {errors[`struktur.${jabatan}`]}
+                                        </span>
+                                    )}
+                                </div>
+                            );
+                        })}
                     </section>
 
                     <section className="panel stack" id="akreditasi">

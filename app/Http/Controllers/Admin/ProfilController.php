@@ -20,7 +20,9 @@ use Illuminate\Validation\Rule;
 class ProfilController extends Controller
 {
     public const JABATAN = ['Ketua Program Studi', 'Sekretaris Program Studi', 'Koordinator Tugas Akhir',
-        'Koordinator KP & MBKM', 'Gugus Penjaminan Mutu', 'Kepala Laboratorium'];
+        'Koordinator KP & MBKM', 'Gugus Kajian Mutu', 'Kepala Laboratorium'];
+
+    public const JABATAN_MULTI = ['Koordinator Tugas Akhir', 'Koordinator KP & MBKM', 'Gugus Kajian Mutu', 'Kepala Laboratorium'];
 
     public function simpan(Request $request)
     {
@@ -44,7 +46,15 @@ class ProfilController extends Controller
             'sambutan_kaprodi' => ['nullable', 'string', 'max:3000'],
             'catatan_perubahan' => ['nullable', 'string', 'max:255'],
             'struktur' => ['nullable', 'array'],
-            'struktur.*' => ['nullable', 'regex:/^(dosen|tendik):[0-9]+$/'],
+            'struktur.*' => ['nullable', function (string $attr, mixed $val, \Closure $fail): void {
+                $items = is_array($val) ? $val : [$val];
+                foreach ($items as $item) {
+                    if ($item !== null && $item !== '' && !preg_match('/^(dosen|tendik):[0-9]+$/', (string) $item)) {
+                        $fail('Pilihan pejabat struktur organisasi tidak valid.');
+                        return;
+                    }
+                }
+            }],
             'akreditasi.peringkat' => ['nullable', Rule::in(['unggul', 'baik_sekali', 'baik', 'A', 'B', 'C'])],
             'akreditasi.lembaga' => ['nullable', 'required_with:akreditasi.peringkat', 'string', 'max:60'],
             'akreditasi.nomor_sk' => ['nullable', 'required_with:akreditasi.peringkat', 'string', 'max:100'],
@@ -124,7 +134,7 @@ class ProfilController extends Controller
             : "Draf versi {$nomor} tersimpan. Versi yang tampil di situs tidak berubah sampai diterbitkan.");
     }
 
-    /** Ganti pejabat per jabatan (nilai "dosen:ID" / "tendik:ID"; kosong = jabatan dikosongkan). */
+    /** Ganti pejabat per jabatan (nilai string "dosen:ID"/"tendik:ID" atau array nilai untuk jabatan multi-anggota). */
     private function simpanStruktur(array $struktur): void
     {
         foreach (self::JABATAN as $urutan => $jabatan) {
@@ -132,11 +142,25 @@ class ProfilController extends Controller
                 continue;
             }
             DB::table('struktur_organisasi')->where('jabatan', $jabatan)->delete();
-            if (preg_match('/^(dosen|tendik):([0-9]+)$/', (string) $struktur[$jabatan], $m)) {
-                DB::table('struktur_organisasi')->insert([
-                    'jabatan' => $jabatan, 'urutan' => $urutan + 1,
-                    $m[1] . '_id' => (int) $m[2],
-                ]);
+            $nilaiList = is_array($struktur[$jabatan]) ? $struktur[$jabatan] : [$struktur[$jabatan]];
+            $nilaiList = collect($nilaiList)
+                ->map(fn ($v) => trim((string) $v))
+                ->filter(fn ($v) => preg_match('/^(dosen|tendik):([0-9]+)$/', $v) === 1)
+                ->unique()
+                ->values();
+
+            if (!in_array($jabatan, self::JABATAN_MULTI, true)) {
+                $nilaiList = $nilaiList->take(1);
+            }
+
+            foreach ($nilaiList as $nilai) {
+                if (preg_match('/^(dosen|tendik):([0-9]+)$/', $nilai, $m)) {
+                    DB::table('struktur_organisasi')->insert([
+                        'jabatan' => $jabatan,
+                        'urutan' => $urutan + 1,
+                        $m[1] . '_id' => (int) $m[2],
+                    ]);
+                }
             }
         }
     }

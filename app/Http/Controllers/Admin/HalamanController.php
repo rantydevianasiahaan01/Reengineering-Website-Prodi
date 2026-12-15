@@ -238,7 +238,7 @@ class HalamanController extends Controller
         }
         $misi = $vmts ? $this->q('SELECT teks FROM vmts_misi WHERE versi_id = ? ORDER BY urutan', [$vmts->id]) : collect();
         $sasaran = $vmts ? $this->q('SELECT sasaran, indikator, target FROM vmts_sasaran WHERE versi_id = ? ORDER BY urutan', [$vmts->id]) : collect();
-        $struktur = $this->q('SELECT jabatan, dosen_id, tendik_id FROM struktur_organisasi')->keyBy('jabatan');
+        $struktur = $this->q('SELECT id, jabatan, dosen_id, tendik_id FROM struktur_organisasi ORDER BY urutan, id')->groupBy('jabatan');
         $akreditasi = DB::selectOne('SELECT a.*, b.nama_asli AS sertifikat_nama FROM akreditasi a
                                        LEFT JOIN berkas b ON b.id = a.sertifikat_berkas_id WHERE a.aktif');
         if ($akreditasi && $akreditasi->pengingat_aktif && $akreditasi->berlaku_sampai) {
@@ -264,6 +264,7 @@ class HalamanController extends Controller
             'riwayat' => $riwayat->values(),
             'pejabat' => $pejabat->values(),
             'jabatanStruktur' => ProfilController::JABATAN,
+            'jabatanMulti' => ProfilController::JABATAN_MULTI,
             'urlSimpan' => route('admin.profil.simpan'),
         ]);
     }

@@ -38,10 +38,13 @@ class DosenController extends Controller
             'gelar_belakang' => ['nullable', 'string', 'max:50'],
             'jenis_kelamin' => ['nullable', Rule::in(['L', 'P'])],
             'email' => [
-                'required',
+                'nullable',
                 'email',
                 'max:255',
                 function (string $attr, mixed $value, \Closure $fail) use ($id): void {
+                    if (blank($value)) {
+                        return;
+                    }
                     $sudahAda = DB::table('dosen')
                         ->whereRaw('lower(email) = ?', [strtolower(trim((string) $value))])
                         ->when($id, fn ($q) => $q->where('id', '<>', $id))
@@ -113,7 +116,7 @@ class DosenController extends Controller
                     'gelar_depan' => $data['gelar_depan'] ?? null,
                     'gelar_belakang' => $data['gelar_belakang'] ?? null,
                     'jenis_kelamin' => $data['jenis_kelamin'] ?? null,
-                    'email' => strtolower($data['email']),
+                    'email' => filled($data['email'] ?? null) ? strtolower(trim($data['email'])) : null,
                     'no_telepon' => $data['no_telepon'] ?? null,
                     'nidn' => $data['nidn'],
                     'nip' => $data['nip'] ?? null,
