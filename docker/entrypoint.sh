@@ -1,52 +1,48 @@
 #!/bin/sh
-set -eu
+set -e
 
-cd /var/www/html
+echo "Syncing application code from image to volume..."
 
-# Pastikan direktori writable & symlink storage tersedia
+# Seed awal jika volume kosong
+if [ ! -f /app/artisan ]; then
+    cp -a /opt/s1if-web/. /app/
+else
+    # Update kode dari image; storage & bootstrap/cache di volume tidak dihapus
+    tar -C /opt/s1if-web \
+        --exclude='./storage' \
+        --exclude='./bootstrap/cache' \
+        --exclude='./.composer' \
+        -cf - . | tar -C /app -xf -
+fi
+
+cd /app
+
 mkdir -p \
     storage/app/public \
-    storage/app/private \
     storage/framework/cache/data \
     storage/framework/sessions \
     storage/framework/views \
     storage/logs \
-    bootstrap/cache \
-    /tmp/nginx_client_temp \
-    /tmp/nginx_proxy_temp \
-    /tmp/nginx_fastcgi_temp \
-    /tmp/nginx_uwsgi_temp \
-    /tmp/nginx_scgi_temp
+    bootstrap/cache
 
-if [ ! -L public/storage ]; then
-    php artisan storage:link --no-interaction || true
+# Hanya install jika vendor belum ada
+if [ ! -f vendor/autoload.php ]; then
+    echo "Vendor missing in volume, installing Composer packages..."
+    composer install \
+        --no-dev \
+        --no-interaction \
+        --prefer-dist \
+        --optimize-autoloader \
+        --no-scripts
+    composer dump-autoload --optimize
 fi
 
-if [ "${RUN_MIGRATIONS:-false}" = "true" ]; then
-    echo "[entrypoint] Menunggu database siap..."
-    ATTEMPTS=0
-    until php -r '
-        $dsn = sprintf("pgsql:host=%s;port=%s;dbname=%s", getenv("DB_HOST") ?: "db", getenv("DB_PORT") ?: "5432", getenv("DB_DATABASE") ?: "prodi_informatika");
-        try { new PDO($dsn, getenv("DB_USERNAME") ?: "postgres", getenv("DB_PASSWORD") ?: ""); exit(0); }
-        catch (Throwable $e) { exit(1); }
-    '; do
-        ATTEMPTS=$((ATTEMPTS + 1))
-        if [ "$ATTEMPTS" -ge 30 ]; then
-            echo "[entrypoint] Database tidak merespons setelah 30 percobaan." >&2
-            exit 1
-        fi
-        sleep 2
-    done
-
-    echo "[entrypoint] Menjalankan migrasi database..."
-    php artisan migrate --force --no-interaction
+if [ ! -L public/storage ] && [ ! -e public/storage ]; then
+    php artisan storage:link || true
 fi
 
-if [ "${RUN_OPTIMIZE:-false}" = "true" ] && [ -n "${APP_KEY:-}" ]; then
-    echo "[entrypoint] Membangun cache konfigurasi, route, dan view..."
-    php artisan config:cache --no-interaction
-    php artisan route:cache --no-interaction
-    php artisan view:cache --no-interaction
-fi
+echo "Running optimize:clear && optimize..."
+php artisan optimize:clear
+php artisan optimize
 
-exec "$@"
+exec frankenphp run --config /app/docker/Caddyfile --adapter caddyfile

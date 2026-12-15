@@ -1,133 +1,84 @@
-# syntax=docker/dockerfile:1.7
+FROM dunglas/frankenphp:1-php8.4
 
-# ==============================================================================
-# Stage 1: Composer dependencies (production only)
-# ==============================================================================
-FROM composer:2.8 AS vendor
+RUN install-php-extensions \
+    pcntl \
+    pdo_pgsql \
+    pgsql \
+    intl \
+    zip \
+    bcmath \
+    mbstring \
+    exif \
+    gd \
+    opcache \
+    redis
 
-WORKDIR /app
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-COPY composer.json composer.lock ./
+# Node.js 22 untuk build aset Vite
+COPY --from=node:22-slim /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:22-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 
-RUN composer install \
-    --no-dev \
-    --no-interaction \
-    --prefer-dist \
-    --optimize-autoloader \
-    --no-scripts
+RUN useradd --create-home --shell /bin/bash --uid 1000 itdel \
+    && mkdir -p /app /opt/s1if-web /data/caddy /config/caddy \
+    && chown -R itdel:itdel /app /opt/s1if-web /data /config /home/itdel
 
+ENV COMPOSER_ALLOW_SUPERUSER=1
+ENV COMPOSER_HOME=/home/itdel/.composer
 
-# ==============================================================================
-# Stage 2: Build frontend assets (Vite + React/Inertia + Tailwind)
-# ==============================================================================
-FROM node:22-alpine AS assets
+WORKDIR /opt/s1if-web
 
-WORKDIR /app
+# Layer cache: install package dulu (hanya berubah jika composer.json/lock berubah)
+COPY --chown=itdel:itdel composer.json composer.lock* ./
 
-COPY package.json package-lock.json ./
+USER itdel
+
+RUN --mount=type=cache,target=/home/itdel/.composer/cache,uid=1000,gid=1000 \
+    composer install \
+        --no-dev \
+        --no-interaction \
+        --prefer-dist \
+        --optimize-autoloader \
+        --no-scripts \
+        --no-autoloader
+
+# Install Node dependencies
+COPY --chown=itdel:itdel package.json package-lock.json ./
 RUN npm ci
 
-COPY vite.config.js ./
-COPY resources ./resources
-COPY public ./public
+USER root
 
-RUN npm run build
+# Salin sisa kode aplikasi
+COPY --chown=itdel:itdel . .
 
+USER itdel
 
-# ==============================================================================
-# Stage 3: Production runtime (PHP 8.4-FPM + Nginx, non-root user)
-# ==============================================================================
-FROM php:8.4-fpm-alpine AS production
-
-WORKDIR /var/www/html
-
-# Runtime dependencies + build tools (build deps dihapus setelah compile ekstensi)
-RUN apk add --no-cache \
-        nginx \
-        supervisor \
-        curl \
-        postgresql-libs \
-        libpng \
-        libjpeg-turbo \
-        freetype \
-        libzip \
-        icu-libs \
-        oniguruma \
-        libxml2 \
-    && apk add --no-cache --virtual .build-deps \
-        $PHPIZE_DEPS \
-        postgresql-dev \
-        libpng-dev \
-        libjpeg-turbo-dev \
-        freetype-dev \
-        libzip-dev \
-        icu-dev \
-        oniguruma-dev \
-        libxml2-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" \
-        pdo_pgsql \
-        pgsql \
-        gd \
-        exif \
-        zip \
-        intl \
-        bcmath \
-        opcache \
-        pcntl \
-    && apk del .build-deps \
-    && rm -rf /var/cache/apk/* /tmp/*
-
-# Non-root user untuk menjalankan aplikasi
-RUN addgroup -g 1000 -S appuser \
-    && adduser -u 1000 -S -G appuser appuser
-
-# Salin konfigurasi PHP, PHP-FPM, Nginx, Supervisor, dan entrypoint
-COPY docker/php/php-prod.ini /usr/local/etc/php/conf.d/99-production.ini
-COPY docker/php/zz-docker.conf /usr/local/etc/php-fpm.d/zz-docker.conf
-COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf
-COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
-COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
-
-RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh \
-    && chmod +x /usr/local/bin/entrypoint.sh
-
-# Salin source aplikasi, vendor, dan hasil build Vite
-COPY --chown=appuser:appuser . .
-COPY --from=vendor --chown=appuser:appuser /app/vendor ./vendor
-COPY --from=assets --chown=appuser:appuser /app/public/build ./public/build
-
-# Siapkan direktori writable & symlink storage dengan kepemilikan appuser
-RUN rm -f public/hot public/storage \
+RUN --mount=type=cache,target=/home/itdel/.composer/cache,uid=1000,gid=1000 \
+    composer dump-autoload --optimize --no-scripts \
+    && npm run build \
+    && rm -rf node_modules \
     && mkdir -p \
         storage/app/public \
-        storage/app/private \
         storage/framework/cache/data \
         storage/framework/sessions \
         storage/framework/views \
         storage/logs \
-        bootstrap/cache \
-        /tmp/nginx_client_temp \
-        /tmp/nginx_proxy_temp \
-        /tmp/nginx_fastcgi_temp \
-        /tmp/nginx_uwsgi_temp \
-        /tmp/nginx_scgi_temp \
-    && ln -sfn /var/www/html/storage/app/public /var/www/html/public/storage \
-    && php artisan package:discover --ansi \
-    && chown -R appuser:appuser \
-        storage \
-        bootstrap/cache \
-        public/storage \
-        /var/lib/nginx \
-        /var/log/nginx \
-        /tmp/nginx_*
+        bootstrap/cache
 
-USER appuser
+USER root
 
-EXPOSE 8080
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh \
+    && chmod +x /usr/local/bin/entrypoint.sh
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD curl -fsS http://127.0.0.1:8080/up || exit 1
+USER itdel
 
-ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
-CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
+WORKDIR /app
+
+EXPOSE 8000
+
+VOLUME ["/app"]
+
+ENTRYPOINT ["entrypoint.sh"]
