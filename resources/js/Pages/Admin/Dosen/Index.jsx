@@ -249,7 +249,7 @@ export default function DosenAdmin({ kpi, adalahAdmin = false, pengajuanPerubaha
                     <>
                         {url.impor && <button className="btn btn-outline" type="button" onClick={() => setBukaImpor((v) => !v)}>Impor Excel / PDDikti</button>}
                         {url.sinkron_cis && <button className="btn btn-outline" type="button" disabled={cisProses} onClick={sinkronCis}>{cisProses ? 'Menyinkronkan CIS…' : 'Sinkronkan CIS'}</button>}
-                        <Link className="btn" href={url.tambah} preserveScroll={false}>+ Tambah Dosen</Link>
+                        {url.tambah && <Link className="btn" href={url.tambah} preserveScroll={false}>+ Tambah Dosen</Link>}
                     </>
                 )
             }>
@@ -329,17 +329,18 @@ export default function DosenAdmin({ kpi, adalahAdmin = false, pengajuanPerubaha
                                         <td>{d.aktif ? <Badge nilai={d.status_kepegawaian} /> : <span className="badge badge-dark">Tidak aktif</span>}</td>
                                         <td><span className="mono">{d.persen !== null ? `${d.persen}%` : '–'}</span></td>
                                         <td><span className="nowrap">
-                                            <Link href={d.url_edit} style={{ fontWeight: 700 }}>Edit</Link>
-                                            {d.aktif && <> · <a href={d.url_publik} target="_blank" rel="noopener">Lihat<span className="sr-only"> (membuka tab baru)</span></a></>}
-                                            {' · '}<TombolHapus
+                                            {/* Edit & Hapus hanya untuk admin (server tidak mengirim URL-nya ke dosen) */}
+                                            {d.url_edit && <Link href={d.url_edit} style={{ fontWeight: 700 }}>Edit</Link>}
+                                            {d.aktif && <>{d.url_edit && ' · '}<a href={d.url_publik} target="_blank" rel="noopener">Lihat<span className="sr-only"> (membuka tab baru)</span></a></>}
+                                            {d.url_hapus && <>{' · '}<TombolHapus
                                                 href={d.url_hapus}
                                                 konfirmasi={`Hapus data dosen ${d.nama_lengkap}?`}
                                                 pesan="Riwayat pendidikan, jabatan, dan foto ikut terhapus. Tindakan ini tidak bisa dibatalkan."
-                                            />
+                                            /></>}
                                         </span></td>
                                     </tr>
                                 ))}
-                                {tampil.length === 0 && <Kosong kolom={9} kecil ikon={cari || filterJafung || filterStatus ? 'cari' : 'orang'} judul={cari || filterJafung || filterStatus ? 'Dosen tidak ditemukan' : 'Belum ada data dosen'} pesan={cari || filterJafung || filterStatus ? 'Ubah kata kunci atau filter pencarian.' : 'Tambahkan dosen pertama melalui tombol "+ Tambah Dosen" di atas.'} />}
+                                {tampil.length === 0 && <Kosong kolom={9} kecil ikon={cari || filterJafung || filterStatus ? 'cari' : 'orang'} judul={cari || filterJafung || filterStatus ? 'Dosen tidak ditemukan' : 'Belum ada data dosen'} pesan={cari || filterJafung || filterStatus ? 'Ubah kata kunci atau filter pencarian.' : url.tambah ? 'Tambahkan dosen pertama melalui tombol "+ Tambah Dosen" di atas.' : 'Data dosen dikelola oleh admin prodi.'} />}
                             </tbody>
                         </table></div>
                         <Pager paginasi={paginasi} satuan="dosen" keHalaman={setHalaman} />

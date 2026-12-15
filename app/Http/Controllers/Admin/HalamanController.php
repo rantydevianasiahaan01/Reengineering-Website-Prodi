@@ -297,6 +297,13 @@ class HalamanController extends Controller
         $kelompokKeahlian = $this->kelompokKeahlian();
 
         // Mode edit: /admin/dosen?edit=ID -> formulir terisi data dosen tsb.
+        // Hak akses: URL aksi hanya dikirim bila peran diizinkan (config/prodi.php 'access').
+        // Dosen hanya melihat daftar; tambah/ubah/hapus/impor/sinkron hanya admin.
+        $peran = (string) request()->user()?->peran;
+        $boleh = fn (string $rute, array $param = []) => \App\Support\Access::allows($peran, $rute) ? route($rute, $param) : null;
+        $bolehKelola = \App\Support\Access::allows($peran, 'admin.dosen.simpan');
+        abort_if(!$bolehKelola && (request()->filled('edit') || request()->boolean('tambah')), 403);
+
         $edit = null;
         if ($idEdit = request()->integer('edit')) {
             $edit = DB::selectOne('SELECT d.*, u.aktif AS login_aktif, f.path_penyimpanan AS foto_path
@@ -344,8 +351,8 @@ class HalamanController extends Controller
                 'aktif' => (bool) $d->aktif,
                 'status_kepegawaian' => $d->status_kepegawaian,
                 'persen' => $d->persen_kelengkapan !== null ? (int) $d->persen_kelengkapan : null,
-                'url_edit' => route('admin.dosen', ['edit' => $d->id]) . '#form',
-                'url_hapus' => route('admin.dosen.hapus', $d->id),
+                'url_edit' => $bolehKelola ? route('admin.dosen', ['edit' => $d->id]) . '#form' : null,
+                'url_hapus' => $boleh('admin.dosen.hapus', ['id' => $d->id]),
                 'url_publik' => route('public.dosen_profil', $d->id),
             ])->values(),
             'kelompokKeahlian' => $kelompokKeahlian->map(fn ($k) => ['id' => $k->id, 'nama' => $k->nama])->values(),
@@ -370,16 +377,16 @@ class HalamanController extends Controller
                 ]),
                 'punya_ijazah' => $edit->pendidikan->map(fn ($p) => (bool) $p->ijazah_berkas_id),
             ] : null,
-            'modeTambah' => request()->boolean('tambah') && !$edit,
+            'modeTambah' => $bolehKelola && request()->boolean('tambah') && !$edit,
             'url' => [
-                'simpan' => route('admin.dosen.simpan'),
+                'simpan' => $boleh('admin.dosen.simpan'),
                 'daftar' => route('admin.dosen'),
-                'tambah' => route('admin.dosen', ['tambah' => 1]),
+                'tambah' => $bolehKelola ? route('admin.dosen', ['tambah' => 1]) : null,
                 'kosong' => route('admin.dosen') . '#form',
-                'templat' => route('admin.dosen.templat'),
-                'impor' => route('admin.dosen.impor'),
-                'sinkron_cis' => route('admin.dosen.sinkron_cis'),
-                'sinkronisasi' => route('admin.sinkronisasi.jalankan'),
+                'templat' => $boleh('admin.dosen.templat'),
+                'impor' => $boleh('admin.dosen.impor'),
+                'sinkron_cis' => $boleh('admin.dosen.sinkron_cis'),
+                'sinkronisasi' => $boleh('admin.sinkronisasi.jalankan'),   // SINTA: hanya admin
             ],
         ]);
     }
@@ -680,7 +687,9 @@ class HalamanController extends Controller
                 'simpan_roadmap' => route('admin.riset.roadmap.simpan'),
                 'tambah_roadmap' => route('admin.riset', ['tab' => 'roadmap', 'tambah' => 'roadmap']),
                 'ekspor_akreditasi' => route('admin.riset.ekspor_akreditasi'),
-                'sinkronisasi' => route('admin.sinkronisasi.jalankan'),
+                // SINTA: hanya peran yang diizinkan (dosen tidak)
+                'sinkronisasi' => \App\Support\Access::allows((string) request()->user()?->peran, 'admin.sinkronisasi.jalankan')
+                    ? route('admin.sinkronisasi.jalankan') : null,
             ],
         ]);
     }
