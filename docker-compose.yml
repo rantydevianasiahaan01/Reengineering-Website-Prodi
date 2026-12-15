@@ -1,5 +1,5 @@
 services:
-  postgres:
+  s1if-web-postgres:
     image: postgres:17
     container_name: s1if-web-postgres
     restart: unless-stopped
@@ -24,7 +24,7 @@ services:
     container_name: s1if-web-app
     restart: unless-stopped
     depends_on:
-      postgres:
+      s1if-web-postgres:
         condition: service_healthy
     env_file:
       - path: .env
