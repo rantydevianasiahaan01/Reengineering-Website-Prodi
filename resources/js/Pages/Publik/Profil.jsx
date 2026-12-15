@@ -348,7 +348,7 @@ export default function Profil({ profil = null, misi = [], sasaran = [], struktu
                                                         <div key={idx} className="org-box org-sub">
                                                             <small>{g.jabatan}</small>
                                                             {g.anggota.map((nama, i) => (
-                                                                <strong key={i} style={{ color: 'var(--ink)' }}>{nama}</strong>
+                                                                <strong key={i} style={{ color: 'var(--ink)', display: 'block', marginTop: i > 0 ? 4 : 2 }}>{nama}</strong>
                                                             ))}
                                                         </div>
                                                     ))}
