@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\DokumenMutuController;
 use App\Http\Controllers\Admin\DosenController;
 use App\Http\Controllers\Admin\GaleriController;
 use App\Http\Controllers\Admin\HalamanController;
+use App\Http\Controllers\Admin\KalenderAkademikController;
 use App\Http\Controllers\Admin\KegiatanController;
 use App\Http\Controllers\Admin\KontenController;
 use App\Http\Controllers\Admin\KurikulumController;
@@ -222,6 +223,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     Route::delete('/kurikulum/{kurikulum}/mk/{mk}', [KurikulumController::class, 'hapusMk'])->whereNumber(['kurikulum', 'mk'])->name('kurikulum.mk.hapus');
     Route::post('/kurikulum/mk/{mk}/rps', [KurikulumController::class, 'simpanRps'])->whereNumber('mk')->name('kurikulum.mk.rps.simpan');
     Route::delete('/kurikulum/mk/{mk}/rps', [KurikulumController::class, 'hapusRps'])->whereNumber('mk')->name('kurikulum.mk.rps.hapus');
+
+    Route::get('/kalender', [KalenderAkademikController::class, 'index'])->name('kalender');
+    Route::post('/kalender', [KalenderAkademikController::class, 'simpan'])->name('kalender.simpan');
+    Route::delete('/kalender/{id}', [KalenderAkademikController::class, 'hapus'])->whereNumber('id')->name('kalender.hapus');
     // UC-01 · dokumen mutu / SPMI (super_admin, admin)
     Route::get('/dokumen-mutu', [DokumenMutuController::class, 'index'])->name('dokumen_mutu');
     Route::post('/dokumen-mutu', [DokumenMutuController::class, 'simpan'])->name('dokumen_mutu.simpan');

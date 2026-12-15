@@ -106,6 +106,9 @@ return [
         'admin.kurikulum.mk.hapus'  => [$SUPER, $ADMIN],
         'admin.kurikulum.mk.rps.simpan' => [$SUPER, $ADMIN],
         'admin.kurikulum.mk.rps.hapus'  => [$SUPER, $ADMIN],
+        'admin.kalender'                => [$SUPER, $ADMIN],
+        'admin.kalender.simpan'         => [$SUPER, $ADMIN],
+        'admin.kalender.hapus'          => [$SUPER, $ADMIN],
         'admin.dokumen_mutu'        => [$SUPER, $ADMIN],
         'admin.dokumen_mutu.simpan' => [$SUPER, $ADMIN],
         'admin.dokumen_mutu.hapus'  => [$SUPER, $ADMIN],
@@ -147,6 +150,7 @@ return [
             ['Alumni & Tracer', 'admin.alumni', []],
             ['Berita, Pengumuman & Mitra', 'admin.berita', []],   // PB-30 + mitra
             ['Kurikulum & RPS', 'admin.kurikulum', []],    // PB-30
+            ['Kalender Akademik', 'admin.kalender', []],
             ['Dokumen Mutu', 'admin.dokumen_mutu', []],    // UC-01
             ['Pesan Masuk', 'admin.pesan', []],            // REQ-FU-149..152
             ['Layanan Masuk', 'admin.layanan', []],        // Formulir layanan publik
