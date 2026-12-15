@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Support\ActivityLog;
+use App\Support\BacaTabel;
+use App\Support\ImporPrestasi;
 use App\Support\Berkas;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -115,5 +117,63 @@ class PrestasiController extends Controller
         ActivityLog::record($request->user()->id, 'hapus', 'prestasi', $id, "Prestasi: {$p->nama_kegiatan}");
 
         return redirect()->route('admin.mahasiswa', ['tab' => 'prestasi'])->with('ok', 'Prestasi dihapus.');
+    }
+
+    /** Templat CSV impor prestasi (judul kolom sama dengan rekap Kemahasiswaan). */
+    public function templat()
+    {
+        $judul = ['Tahun', 'NIM', 'Nama Mahasiswa', 'Nama Kompetisi', 'Capaian', 'Kategori Prestasi', 'Tingkat', 'Tanggal', 'Bukti', 'Penyelenggara', 'Catatan'];
+        $contoh = [[date('Y'), '11S24001', 'Nama Mahasiswa', 'Gemastik', 'Juara 1', 'Akademik', 'Nasional', '12 - 14 Mei ' . date('Y'), 'https://drive.google.com/...', 'Kemdiktisaintek', ''],
+            [date('Y'), '11S24002', 'Anggota Tim', 'Gemastik', 'Juara 1', 'Akademik', 'Nasional', '12 - 14 Mei ' . date('Y'), '', 'Kemdiktisaintek', 'Anggota tim']];
+        $isi = "\xEF\xBB\xBF" . implode(';', $judul) . "\r\n" . implode("\r\n", array_map(fn ($r) => implode(';', $r), $contoh)) . "\r\n";
+
+        return response($isi, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="templat-impor-prestasi.csv"',
+        ]);
+    }
+
+    /**
+     * Impor massal dari CSV / Excel: baris valid disimpan sekaligus (satu transaksi), baris gagal &
+     * dilewati dilaporkan beserta alasannya. Hanya admin (config/prodi.php 'access').
+     */
+    public function impor(Request $request)
+    {
+        $request->validate([
+            'berkas' => ['required', 'file', 'extensions:csv,txt,xlsx', 'max:5120'],
+            'setujui' => ['nullable', 'boolean'],
+        ], [
+            'berkas.required' => 'Pilih file CSV atau Excel (.xlsx) terlebih dahulu.',
+            'berkas.extensions' => 'Format file harus CSV atau Excel (.xlsx).',
+            'berkas.max' => 'Ukuran file maksimal 5 MB.',
+        ]);
+        $kembali = fn () => redirect()->route('admin.mahasiswa', ['tab' => 'prestasi']);
+        $file = $request->file('berkas');
+
+        try {
+            $sheet = ImporPrestasi::pilihSheet(BacaTabel::bacaSemua($file->getRealPath(), strtolower($file->getClientOriginalExtension()), true));
+            if (!$sheet) {
+                return $kembali()->withErrors(['berkas_prestasi' => 'Kolom "Nama Kompetisi" / "Nama Kegiatan" tidak ditemukan. Gunakan templat impor prestasi.']);
+            }
+            $hasil = ImporPrestasi::jalankan($sheet['baris'], $request->user()->id, $request->boolean('setujui', true));
+        } catch (\RuntimeException $e) {
+            return $kembali()->withErrors(['berkas_prestasi' => $e->getMessage()]);
+        } catch (QueryException $e) {
+            report($e);
+
+            return $kembali()->withErrors(['berkas_prestasi' => 'Impor dibatalkan karena data tidak dapat disimpan; tidak ada data yang masuk. Periksa isi file lalu coba lagi.']);
+        }
+
+        return $kembali()
+            ->with('ok', "Impor prestasi selesai: {$hasil['berhasil']} baris berhasil ({$hasil['prestasi']} prestasi), "
+                . count($hasil['dilewati']) . ' dilewati, ' . count($hasil['gagal']) . ' gagal.')
+            ->with('impor_prestasi', [
+                'sheet' => $sheet['nama'],
+                'berhasil' => $hasil['berhasil'],
+                'prestasi' => $hasil['prestasi'],
+                'dilewati' => array_slice($hasil['dilewati'], 0, 300),
+                'gagal' => array_slice($hasil['gagal'], 0, 300),
+                'lewat_nama' => array_slice($hasil['lewat_nama'], 0, 300),
+            ]);
     }
 }

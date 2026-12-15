@@ -15,15 +15,26 @@ const TINGKAT = [
     ['internal', 'Internal', 'Internal'],
 ];
 
+const PER_HALAMAN = 12;
+
+const JENIS_KARYA = {
+    aplikasi: ['Aplikasi', 'Application'], penelitian: ['Penelitian', 'Research'], desain: ['Desain', 'Design'],
+    startup: ['Startup', 'Startup'], lainnya: ['Lainnya', 'Other'],
+};
+
 export default function Mahasiswa({ statMahasiswa = {}, perAngkatan = [], prestasi = [], karya = [] }) {
     const { t } = useI18n();
     const [filterTingkat, setFilterTingkat] = useState('semua');
     const angkatanUrut = [...perAngkatan].sort((a, b) => Number(b.angkatan) - Number(a.angkatan));
     const maksDiterima = Math.max(1, ...angkatanUrut.map((r) => Number(r.diterima ?? 0)));
-    const prestasiUrut = [...prestasi].sort((a, b) => String(b.tanggal ?? '').localeCompare(String(a.tanggal ?? '')));
-    const prestasiTampil = filterTingkat === 'semua'
+    const [batas, setBatas] = useState(PER_HALAMAN);
+    // urut: tahun terbaru, lalu tanggal (prestasi impor bisa hanya punya tahun)
+    const prestasiUrut = [...prestasi].sort((a, b) => (Number(b.tahun ?? 0) - Number(a.tahun ?? 0))
+        || String(b.tanggal ?? '').localeCompare(String(a.tanggal ?? '')));
+    const prestasiFilter = filterTingkat === 'semua'
         ? prestasiUrut
         : prestasiUrut.filter((p) => String(p.tingkat ?? '').toLowerCase() === filterTingkat);
+    const prestasiTampil = prestasiFilter.slice(0, batas);
 
     return (
         <LayoutPublik judul={t('Mahasiswa', 'Students')} deskripsi={t('Statistik, prestasi, dan karya mahasiswa Informatika', 'Informatics student statistics, achievements, and projects')}>
@@ -83,7 +94,7 @@ export default function Mahasiswa({ statMahasiswa = {}, perAngkatan = [], presta
                         <h2 style={{ fontSize: 26 }}>{t('Prestasi Mahasiswa', 'Student Achievements')}</h2>
                         <div className="chips" role="group" aria-label={t('Filter tingkat prestasi', 'Filter achievement level')}>
                             {TINGKAT.map(([val, lblId, lblEn]) => (
-                                <button key={val} className="chip" type="button" aria-pressed={filterTingkat === val} onClick={() => setFilterTingkat(val)}>
+                                <button key={val} className="chip" type="button" aria-pressed={filterTingkat === val} onClick={() => { setFilterTingkat(val); setBatas(PER_HALAMAN); }}>
                                     {t(lblId, lblEn)}
                                 </button>
                             ))}
@@ -96,7 +107,7 @@ export default function Mahasiswa({ statMahasiswa = {}, perAngkatan = [], presta
                                     <span className="badge badge-dark" style={{ alignSelf: 'flex-start' }}>{teksStatus(p.tingkat)}</span>
                                     <strong style={{ color: 'var(--ink)' }}>{p.peringkat} — {p.nama_kegiatan}</strong>
                                     <span className="muted" style={{ fontSize: 14 }}>
-                                        {gabung([p.nama_mahasiswa, p.penyelenggara, p.tanggal ? tahun(p.tanggal) : null])}
+                                        {gabung([p.nama_mahasiswa, p.penyelenggara, p.tahun ?? (p.tanggal ? tahun(p.tanggal) : null)])}
                                     </span>
                                     {p.tautan_portofolio && (
                                         <a href={p.tautan_portofolio} target="_blank" rel="noopener" style={{ fontSize: 14, fontWeight: 700 }}>
@@ -117,16 +128,25 @@ export default function Mahasiswa({ statMahasiswa = {}, perAngkatan = [], presta
                             );
                         }) : <Kosong judul={t('Belum ada data prestasi', 'No achievements yet')} pesan={t('Prestasi yang sudah disetujui akan tampil di sini.', 'Approved achievements will appear here.')} ikon="inbox" />}
                     </div>
+                    {prestasiFilter.length > batas && (
+                        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 16 }}>
+                            <button className="btn btn-outline" type="button" onClick={() => setBatas((b) => b + PER_HALAMAN)}>
+                                {t(`Tampilkan lebih banyak (${prestasiFilter.length - batas} lagi)`, `Show more (${prestasiFilter.length - batas} more)`)}
+                            </button>
+                        </div>
+                    )}
                 </section>
 
-                <section>
+                <section id="karya">
                     <h2 style={{ fontSize: 26, marginBottom: 18 }}>{t('Karya & Proyek Mahasiswa', 'Student Works & Projects')}</h2>
                     <div className="grid-3">
                         {karya.length > 0 ? karya.map((k, i) => (
                             <div key={i} className="card">
-                                {k.jenis && <span className="eyebrow" style={{ fontSize: 12 }}>{k.jenis}</span>}
+                                {k.gambar && <img src={`/storage/${k.gambar}`} alt="" loading="lazy" style={{ width: '100%', height: 170, objectFit: 'cover', borderRadius: 8 }} />}
+                                {k.jenis && <span className="eyebrow" style={{ fontSize: 12 }}>{JENIS_KARYA[k.jenis] ? t(...JENIS_KARYA[k.jenis]) : k.jenis}{k.tahun ? ` · ${k.tahun}` : ''}</span>}
                                 <strong style={{ color: 'var(--ink)', fontSize: 17 }}>{k.judul}</strong>
                                 {k.deskripsi && <span style={{ fontSize: 14 }}>{k.deskripsi}</span>}
+                                {k.anggota && <span className="muted" style={{ fontSize: 13 }}>{t('Tim', 'Team')}: {k.anggota}</span>}
                                 {k.pembimbing && <span className="muted" style={{ fontSize: 13 }}>{t('Pembimbing', 'Advisor')}: {namaDosen(k.pembimbing)}</span>}
                                 {(k.tautan_demo || k.tautan_repo) && (
                                     <span className="row" style={{ fontWeight: 700, fontSize: 14 }}>

@@ -50,11 +50,15 @@ return [
         'admin.mahasiswa.sinkron_siakad' => [$SUPER, $ADMIN],
         'admin.mahasiswa_bimbingan' => [$DOSEN],
         'admin.prestasi.simpan'     => [$SUPER, $ADMIN],   // PB-14
+        'admin.prestasi.impor'      => [$SUPER, $ADMIN],   // impor Excel/CSV prestasi: hanya admin
+        'admin.prestasi.templat'    => [$SUPER, $ADMIN],
         'admin.prestasi.verifikasi' => [$SUPER, $ADMIN],
         'admin.prestasi.hapus'      => [$SUPER, $ADMIN],
         'admin.prestasi.lihat'      => [$SUPER, $ADMIN],
         'admin.ta.simpan' => [$SUPER, $ADMIN],             // PB-15
         'admin.ta.hapus'  => [$SUPER, $ADMIN],
+        'admin.karya.simpan' => [$SUPER, $ADMIN],          // karya & proyek mahasiswa
+        'admin.karya.hapus'  => [$SUPER, $ADMIN],
         'admin.berkas.unduh' => [$SUPER, $ADMIN, $DOSEN, $EDITOR, $REVIEWER],   // PB-28 (dosen: hanya file miliknya)
         'admin.riset'     => [$SUPER, $ADMIN, $DOSEN],
         'admin.riset.simpan'     => [$SUPER, $ADMIN, $DOSEN],   // PB-17 (dosen: hanya miliknya, dicek di controller)
@@ -93,6 +97,8 @@ return [
         'admin.berita.hapus'      => [$SUPER, $ADMIN, $EDITOR],
         'admin.pengumuman.simpan' => [$SUPER, $ADMIN, $EDITOR],
         'admin.pengumuman.hapus'  => [$SUPER, $ADMIN, $EDITOR],
+        'admin.mitra.simpan'      => [$SUPER, $ADMIN, $EDITOR],   // mitra kerja sama (tab Mitra)
+        'admin.mitra.hapus'       => [$SUPER, $ADMIN, $EDITOR],
         'admin.kurikulum'         => [$SUPER, $ADMIN],
         'admin.kurikulum.simpan'  => [$SUPER, $ADMIN],
         'admin.kurikulum.hapus'   => [$SUPER, $ADMIN],
@@ -139,7 +145,7 @@ return [
             ['Riset & Publikasi', 'admin.riset', []],
             ['Kegiatan', 'admin.kegiatan', []],
             ['Alumni & Tracer', 'admin.alumni', []],
-            ['Berita & Pengumuman', 'admin.berita', []],   // PB-30
+            ['Berita, Pengumuman & Mitra', 'admin.berita', []],   // PB-30 + mitra
             ['Kurikulum & RPS', 'admin.kurikulum', []],    // PB-30
             ['Dokumen Mutu', 'admin.dokumen_mutu', []],    // UC-01
             ['Pesan Masuk', 'admin.pesan', []],            // REQ-FU-149..152

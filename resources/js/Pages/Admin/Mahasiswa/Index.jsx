@@ -1,4 +1,4 @@
-// PB-12/13/14/15 · Data Mahasiswa, Impor, Prestasi, dan Tugas Akhir (padanan admin/mahasiswa.blade.php).
+// PB-12/13/14/15 · Data Mahasiswa, Impor, Prestasi, Tugas Akhir, dan Karya Mahasiswa (padanan admin/mahasiswa.blade.php).
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { Fragment, useMemo, useState } from 'react';
 import Badge from '../../../Components/Badge';
@@ -116,6 +116,59 @@ function VerifikasiBarisPrestasi({ p }) {
                 </form>
             </td>
         </tr>
+    );
+}
+
+/** Impor prestasi massal dari CSV / Excel (hanya admin: URL-nya tidak dikirim ke peran lain). */
+function ImporPrestasi({ url, hasil, galat }) {
+    const form = useForm({ berkas: null, setujui: true });
+
+    function kirim(e) {
+        e.preventDefault();
+        form.post(url.impor_prestasi, { forceFormData: true, preserveScroll: true, onSuccess: () => form.reset('berkas') });
+    }
+
+    return (
+        <details className="panel" id="impor-prestasi" open={Boolean(hasil || galat)}>
+            <summary style={{ cursor: 'pointer', fontWeight: 700, color: 'var(--ink)' }}>Impor prestasi dari Excel / CSV</summary>
+            <div className="stack" style={{ marginTop: 12 }}>
+                <ol style={{ margin: 0, paddingLeft: 20, fontSize: 14 }}>
+                    <li>Gunakan format rekap Kemahasiswaan (sheet <b>Data Prestasi</b>) atau <a href={url.templat_prestasi}>unduh templat</a>.
+                        Kolom wajib: <code>Nama Kompetisi, Capaian, Tingkat, Tahun, NIM</code>.</li>
+                    <li>Satu baris = satu mahasiswa. Baris dengan Catatan <i>"Anggota tim"</i> digabung ke prestasi baris di atasnya. Link pada kolom Bukti ikut tersimpan.</li>
+                    <li>NIM harus sudah ada di Data Mahasiswa. Prestasi yang sudah tercatat dilewati, jadi file yang sama aman diimpor ulang.</li>
+                </ol>
+                <form className="row" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }} onSubmit={kirim}>
+                    <label className="field field-grow">File .xlsx / .csv (maks. 5 MB)
+                        <input className="input" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required onChange={(e) => form.setData('berkas', e.target.files[0] ?? null)} />
+                    </label>
+                    <label className="row" style={{ gap: 6, fontSize: 14 }}>
+                        <input type="checkbox" checked={form.data.setujui} onChange={(e) => form.setData('setujui', e.target.checked)} />
+                        Langsung setujui (tampil di situs)
+                    </label>
+                    <button className="btn" type="submit" disabled={form.processing || !form.data.berkas}>{form.processing ? 'Mengimpor…' : 'Impor'}</button>
+                </form>
+                {galat && <p className="alert alert-error" role="alert" style={{ margin: 0 }}>{galat}</p>}
+                {hasil && (
+                    <>
+                        <p className="alert alert-ok" role="status" style={{ margin: 0 }}>
+                            Sheet <b>{hasil.sheet}</b>: <b>{hasil.berhasil}</b> baris berhasil ({hasil.prestasi} prestasi),{' '}
+                            {hasil.dilewati.length} dilewati, {hasil.gagal.length} gagal.
+                            {hasil.lewat_nama.length > 0 && ` ${hasil.lewat_nama.length} baris tanpa NIM dicocokkan lewat nama.`}
+                        </p>
+                        {[['gagal', 'Baris gagal (perbaiki lalu impor ulang)'], ['dilewati', 'Baris dilewati']].map(([jenis, judul]) => hasil[jenis].length > 0 && (
+                            <Fragment key={jenis}>
+                                <h3 style={{ fontSize: 15, margin: '8px 0 0' }}>{judul} ({hasil[jenis].length})</h3>
+                                <div className="table-wrap"><table className="data">
+                                    <thead><tr><th scope="col">Baris</th><th scope="col">Mahasiswa</th><th scope="col">Alasan</th></tr></thead>
+                                    <tbody>{hasil[jenis].map((g, i) => <tr key={i}><td>{g.baris}</td><td>{g.mahasiswa}</td><td>{g.alasan}</td></tr>)}</tbody>
+                                </table></div>
+                            </Fragment>
+                        ))}
+                    </>
+                )}
+            </div>
+        </details>
     );
 }
 
@@ -264,13 +317,83 @@ function FormTugasAkhir({ editTa, daftarDosen, url }) {
     );
 }
 
+function FormKarya({ editKarya, daftarDosen, jenisKarya, url }) {
+    const tv = (k, d = '') => editKarya?.[k] ?? d;
+    const form = useForm({
+        id: editKarya?.id ?? '',
+        judul: tv('judul'),
+        jenis: tv('jenis', 'aplikasi'),
+        tahun: tv('tahun', String(new Date().getFullYear())),
+        ringkasan: tv('ringkasan'),
+        nim_anggota: tv('nim_anggota'),
+        pembimbing_id: editKarya?.pembimbing_id ? String(editKarya.pembimbing_id) : '',
+        tautan: tv('tautan'),
+        tautan_repo: tv('tautan_repo'),
+        status: tv('status', 'terbit'),
+        gambar: null,
+        hapus_gambar: false,
+    });
+    const { data, setData, errors, processing } = form;
+    const isi = (k) => (e) => setData(k, e.target.value);
+
+    function kirim(e) {
+        e.preventDefault();
+        form.transform((d) => ({ ...d, hapus_gambar: d.hapus_gambar ? 1 : 0 }));
+        form.post(url.simpan_karya, { forceFormData: true, preserveScroll: (p) => Object.keys(p.props.errors).length > 0 });
+    }
+
+    return (
+        <form className="panel stack" id="form-karya" onSubmit={kirim} noValidate>
+            <div className="row-between">
+                <h2 style={{ margin: 0 }}>{editKarya ? 'Ubah Karya Mahasiswa' : 'Tambah Karya Mahasiswa'}</h2>
+                <a className="muted" href={url.karya_publik} target="_blank" rel="noopener" style={{ fontSize: 13 }}>Lihat di halaman Mahasiswa<span className="sr-only"> (membuka tab baru)</span></a>
+            </div>
+            <fieldset className="group"><legend>Karya / proyek</legend><div className="form-grid">
+                <Field label="Judul karya *" error={errors.judul} lebar="1 / -1"><input className="input" value={data.judul} onChange={isi('judul')} maxLength={255} required /></Field>
+                <Field label="Jenis *" error={errors.jenis}>
+                    <select className="input" value={data.jenis} onChange={isi('jenis')}>{Object.entries(jenisKarya).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                </Field>
+                <Field label="Tahun *" error={errors.tahun}><input className="input" type="number" min={2000} max={new Date().getFullYear() + 1} value={data.tahun} onChange={isi('tahun')} required /></Field>
+                <Field label="Ringkasan (tampil di kartu, maks. 500 karakter)" error={errors.ringkasan} lebar="1 / -1"><textarea className="input" rows={3} value={data.ringkasan} onChange={isi('ringkasan')} maxLength={500} /></Field>
+                <Field label="NIM anggota tim (pisahkan dengan koma)" error={errors.nim_anggota} lebar="1 / -1"><input className="input" value={data.nim_anggota} onChange={isi('nim_anggota')} placeholder="11S21001, 11S21002" list="daftar-nim" /></Field>
+                <Field label="Dosen pembimbing" error={errors.pembimbing_id}>
+                    <select className="input" value={data.pembimbing_id} onChange={isi('pembimbing_id')}>
+                        <option value="">Tidak ada</option>
+                        {daftarDosen.map((o) => <option key={o.id} value={o.id}>{o.nama}</option>)}
+                    </select>
+                </Field>
+                <Field label="Status *" error={errors.status}>
+                    <select className="input" value={data.status} onChange={isi('status')}>
+                        <option value="terbit">Terbit (tampil di situs)</option><option value="draf">Draf (disembunyikan)</option>
+                    </select>
+                </Field>
+                <Field label="Tautan demo / video" error={errors.tautan}><input className="input" type="url" value={data.tautan} onChange={isi('tautan')} maxLength={500} placeholder="https://" /></Field>
+                <Field label="Tautan repositori (GitHub, dll.)" error={errors.tautan_repo}><input className="input" type="url" value={data.tautan_repo} onChange={isi('tautan_repo')} maxLength={500} placeholder="https://github.com/…" /></Field>
+                <Field label="Gambar / tangkapan layar (JPG/PNG ≤ 2 MB)" error={errors.gambar}>
+                    <InputBerkas jenis="foto" onPilih={(f) => setData('gambar', f)} />
+                    {editKarya?.gambar_url && <span className="muted" style={{ fontSize: 12 }}>Sudah ada gambar; kosongkan bila tidak diganti</span>}
+                </Field>
+                {editKarya?.gambar_url && (
+                    <label className="check" style={{ alignSelf: 'center' }}><input type="checkbox" checked={data.hapus_gambar} onChange={(e) => setData('hapus_gambar', e.target.checked)} /> Hapus gambar saat ini</label>
+                )}
+            </div></fieldset>
+            <div className="form-actions">
+                <Link className="btn btn-outline" href={`${url.dasar}?tab=karya`}>{editKarya ? 'Batal ubah' : 'Batal'}</Link>
+                <button className="btn" type="submit" disabled={processing}>{processing ? 'Menyimpan…' : 'Simpan karya'}</button>
+            </div>
+        </form>
+    );
+}
+
 const NON_FORM_ERRORS = new Set(['hapus', 'siakad', 'berkas', 'impor', 'keputusan', 'catatan']);
-const PRESTASI_ERROR_FIELDS = new Set(['nim_anggota', 'nama_kegiatan', 'penyelenggara', 'tingkat', 'kategori', 'peringkat', 'tanggal', 'pembimbing_id', 'bukti', 'foto', 'tautan_portofolio']);
+const PRESTASI_ERROR_FIELDS = new Set(['berkas_prestasi', 'nim_anggota', 'nama_kegiatan', 'penyelenggara', 'tingkat', 'kategori', 'peringkat', 'tanggal', 'pembimbing_id', 'bukti', 'foto', 'tautan_portofolio']);
 const TA_ERROR_FIELDS = new Set(['judul', 'pembimbing1_id', 'pembimbing2_id', 'penguji_id', 'tahap', 'tanggal_sidang', 'nilai', 'naskah']);
+const KARYA_ERROR_FIELDS = new Set(['jenis', 'tahun', 'ringkasan', 'nim_anggota', 'tautan', 'tautan_repo', 'gambar']);
 
 function deteksiModeError(errors, tabAwal) {
     const kunci = Object.keys(errors ?? {}).filter((k) => !NON_FORM_ERRORS.has(k));
     if (kunci.length === 0) return null;
+    if (tabAwal === 'karya' || kunci.some((k) => KARYA_ERROR_FIELDS.has(k))) return 'karya';
     if (kunci.some((k) => PRESTASI_ERROR_FIELDS.has(k))) return 'prestasi';
     if (kunci.some((k) => TA_ERROR_FIELDS.has(k))) return 'ta';
     if (tabAwal === 'prestasi' || tabAwal === 'ta') return tabAwal;
@@ -281,6 +404,7 @@ export default function MahasiswaAdmin({
     kpi = {}, mahasiswa = [], prestasi = [], tugasAkhir = [], peminatan = [], daftarDosen = [], angkatan = [],
     filter = {}, paginasi = {}, editMhs = null, riwayatImpor = [], editPrestasi = null, filterTa = {}, editTa = null,
     modeTambah = null, daftarNim = [], statusPilihan = [], jalurPilihan = [], tabAwal = 'data', hariIni = '', url = {},
+    karya = [], editKarya = null, jenisKarya = {},
 }) {
     const { flash, errors } = usePage().props;
     const hasilImpor = flash?.impor_hasil;
@@ -290,7 +414,9 @@ export default function MahasiswaAdmin({
             ? 'prestasi'
             : editTa
                 ? 'ta'
-                : modeTambah ?? deteksiModeError(errors, tabAwal);
+                : editKarya
+                    ? 'karya'
+                    : modeTambah ?? deteksiModeError(errors, tabAwal);
 
     const [fm, setFm] = useState({
         q: filter.q ?? '', angkatan: filter.angkatan ? String(filter.angkatan) : '',
@@ -452,6 +578,7 @@ export default function MahasiswaAdmin({
             judul: 'Prestasi',
             isi: (
                 <>
+                    {url.impor_prestasi && <ImporPrestasi url={url} hasil={flash?.impor_prestasi} galat={errors.berkas_prestasi} />}
                     <section className="panel panel-flush">
                         <div className="table-toolbar">
                             <label className="field-grow"><span className="sr-only">Cari</span><input className="input" type="search" placeholder="Cari nama atau lomba" value={cariPrestasi} onChange={(e) => setCariPrestasi(e.target.value)} /></label>
@@ -474,7 +601,7 @@ export default function MahasiswaAdmin({
                                                 <td>{x.nama_kegiatan}</td>
                                                 <td>{teksStatus(x.tingkat)}</td>
                                                 <td>{x.peringkat}</td>
-                                                <td>{x.tahun}</td>
+                                                <td>{x.tahun}{x.keterangan_waktu && <><br /><span className="muted" style={{ fontSize: 12 }}>{x.keterangan_waktu}</span></>}</td>
                                                 <td>{x.pembimbing ?? '–'}</td>
                                                 <td>
                                                     {x.url_bukti ? <a href={x.url_bukti} target="_blank" rel="noopener">Lihat bukti<span className="sr-only"> (membuka tab baru)</span></a>
@@ -562,6 +689,42 @@ export default function MahasiswaAdmin({
                 </>
             ),
         },
+        {
+            kunci: 'karya',
+            judul: `Karya Mahasiswa (${karya.length})`,
+            isi: (
+                <section className="panel panel-flush">
+                    <div className="table-toolbar">
+                        <span className="muted field-grow" style={{ fontSize: 13 }}>Karya berstatus Terbit tampil di bagian "Karya & Proyek Mahasiswa" pada halaman publik Mahasiswa (12 terbaru)</span>
+                        <a className="btn btn-outline btn-sm" href={url.karya_publik} target="_blank" rel="noopener">Halaman publik<span className="sr-only"> (membuka tab baru)</span></a>
+                        <Link className="btn btn-sm" href={url.tambah_karya}>+ Tambah Karya</Link>
+                    </div>
+                    <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
+                        <table className="data" id="mhs-karya" style={{ minWidth: 960 }}>
+                            <thead><tr><th scope="col">Judul</th><th scope="col">Jenis</th><th scope="col">Tahun</th><th scope="col">Anggota</th><th scope="col">Pembimbing</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
+                            <tbody>
+                                {karya.length > 0 ? karya.map((k) => (
+                                    <tr key={k.id}>
+                                        <td><strong>{k.judul}</strong>{k.gambar_url && <span className="muted" style={{ fontSize: 12 }}> · ada gambar</span>}</td>
+                                        <td>{jenisKarya[k.jenis] ?? k.jenis}</td><td>{k.tahun}</td>
+                                        <td style={{ maxWidth: 260 }}>{k.nama_anggota ?? '–'}</td><td>{k.pembimbing ?? '–'}</td>
+                                        <td><Badge nilai={k.status} /></td>
+                                        <td><span className="nowrap">
+                                            <Link href={k.url_edit} style={{ fontWeight: 700 }}>Edit</Link>
+                                            {' · '}
+                                            <TombolHapus href={k.url_hapus} konfirmasi={`Hapus karya "${k.judul}"?`} />
+                                        </span></td>
+                                    </tr>
+                                )) : (
+                                    <Kosong kolom={7} kecil ikon="dokumen" judul="Belum ada karya mahasiswa" pesan="Tambahkan lewat tombol '+ Tambah Karya' di atas." />
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div className="table-foot"><span>{karya.length} data</span></div>
+                </section>
+            ),
+        },
     ];
 
     const infoCrud = {
@@ -580,12 +743,17 @@ export default function MahasiswaAdmin({
             kembaliLabel: 'Daftar Tugas Akhir',
             kembaliHref: `${url.dasar}?tab=ta`,
         },
+        karya: {
+            subjudul: editKarya ? `Ubah karya: ${editKarya.judul}` : 'Tambah karya mahasiswa baru',
+            kembaliLabel: 'Daftar Karya',
+            kembaliHref: `${url.dasar}?tab=karya`,
+        },
     }[modeCrud];
 
     return (
         <LayoutAdmin
             judul="Data Mahasiswa"
-            subjudul={infoCrud ? infoCrud.subjudul : 'Data mahasiswa, prestasi, dan tugas akhir'}
+            subjudul={infoCrud ? infoCrud.subjudul : 'Data mahasiswa, prestasi, tugas akhir, dan karya'}
             aksi={
                 infoCrud ? (
                     <Link className="btn btn-outline" href={infoCrud.kembaliHref}>← Kembali ke {infoCrud.kembaliLabel}</Link>
@@ -607,6 +775,9 @@ export default function MahasiswaAdmin({
             )}
             {modeCrud === 'ta' && (
                 <FormTugasAkhir key={editTa?.id ?? 'baru'} editTa={editTa} daftarDosen={daftarDosen} url={url} />
+            )}
+            {modeCrud === 'karya' && (
+                <FormKarya key={editKarya?.id ?? 'baru'} editKarya={editKarya} daftarDosen={daftarDosen} jenisKarya={jenisKarya} url={url} />
             )}
             {!modeCrud && (
                 <>

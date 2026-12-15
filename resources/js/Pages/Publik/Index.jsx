@@ -106,6 +106,7 @@ export default function Beranda({
     pengumuman = [],
     kepakaran = { total_dosen: 0, per_kk: [] },
     ringkasan = { mahasiswa_aktif: 0, alumni: 0 },
+    mitra = [],
     urls = {},
 }) {
     const { isEn, t, namaKk } = useI18n();
@@ -399,10 +400,17 @@ export default function Beranda({
                     <div className="bd-card bd-panel">
                         <h2>{t('Kerja Sama & Mitra Industri', 'Partnerships & Industry')}</h2>
                         <p className="bd-panel-sub">{t('Mitra magang, MBKM, sertifikasi, dan riset bersama.', 'Internship, MBKM, certification, and joint research partners.')}</p>
-                        <div className="bd-logos">
-                            {Array.from({ length: 6 }, (_, i) => <span key={i}>[{t('Logo mitra', 'Partner logo')}]</span>)}
+                        {mitra.length > 0 ? (
+                            <ul className="bd-logos bd-mitra" aria-label={t('Sebagian mitra program studi', 'Some of our partners')}>
+                                {mitra.map((m) => (
+                                    <li key={m.id}>{m.logo_url ? <img src={m.logo_url} alt={m.nama} loading="lazy" /> : <span>{m.nama}</span>}</li>
+                                ))}
+                            </ul>
+                        ) : <Kosong judul={t('Belum ada data mitra', 'No partners yet')} pesan={t('Mitra kerja sama program studi akan tampil di sini.', 'Partners of the study program will appear here.')} ikon="dokumen" kecil />}
+                        <div className="row" style={{ gap: 18, flexWrap: 'wrap' }}>
+                            {mitra.length > 0 && <Link className="bd-link" href={urls.mitra ?? '/profil#mitra'}>{t('Semua mitra →', 'All partners →')}</Link>}
+                            <Link className="bd-link" href={urls.kerjaSama ?? '/formulir/kerja-sama'}>{t('Ajukan kerja sama →', 'Propose partnership →')}</Link>
                         </div>
-                        <Link className="bd-link" href={urls.kerjaSama ?? '/formulir/kerja-sama'}>{t('Ajukan kerja sama →', 'Propose partnership →')}</Link>
                     </div>
                 </div>
             </section>

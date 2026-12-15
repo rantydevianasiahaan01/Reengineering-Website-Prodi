@@ -10,6 +10,7 @@ import TombolHapus from '../../../Components/TombolHapus';
 import LayoutAdmin from '../../../Layouts/LayoutAdmin';
 import { inputDatetime, tanggalJam, teksStatus } from '../../../lib/format';
 import InputBerkas from '../../../Components/InputBerkas';
+import { periksaBerkas } from '../../../lib/berkas';
 
 const STATUS = { draf: 'Draf', review: 'Review', terbit: 'Terbit', arsip: 'Arsip' };
 const MODE = [['luring', 'Luring'], ['daring', 'Daring'], ['hibrida', 'Hibrida']];
@@ -275,6 +276,14 @@ function FormGaleri({ albumAktif, daftarKegiatan, maksFoto, url }) {
     });
     const { data, setData, errors, processing } = form;
     const isi = (k) => (e) => setData(k, e.target.value);
+    const [fotoDitolak, setFotoDitolak] = useState([]);
+
+    // foto dokumentasi: JPG/PNG <= 5 MB (sama dengan server); file yang salah langsung disisihkan
+    function pilihFoto(e) {
+        const semua = e.target.files ? Array.from(e.target.files) : [];
+        setFotoDitolak(semua.map((f) => periksaBerkas(f, 'dokumentasi')).filter(Boolean));
+        setData('foto', semua.filter((f) => !periksaBerkas(f, 'dokumentasi')));
+    }
 
     function kirim(e) {
         e.preventDefault();
@@ -316,8 +325,13 @@ function FormGaleri({ albumAktif, daftarKegiatan, maksFoto, url }) {
                     <input type="checkbox" checked={data.tampil_beranda} onChange={(e) => setData('tampil_beranda', e.target.checked)} />
                     {' '}Tampilkan di beranda
                 </label>
-                <Field label={`Foto${albumAktif ? '' : ' *'} (boleh pilih beberapa)`} error={errors.foto} lebar="1 / -1">
-                    <input className="input" type="file" accept=".jpg,.jpeg,.png" multiple onChange={(e) => setData('foto', e.target.files ? Array.from(e.target.files) : [])} />
+                <Field label={`Foto${albumAktif ? '' : ' *'} (JPG/PNG ≤ 5 MB per foto, boleh pilih beberapa)`} error={errors.foto} lebar="1 / -1">
+                    <input className="input" type="file" accept=".jpg,.jpeg,.png" multiple onChange={pilihFoto} />
+                    {fotoDitolak.length > 0 && (
+                        <ul className="field-error" role="alert" style={{ margin: '4px 0 0', paddingLeft: 18, color: 'var(--danger, #b42318)', fontSize: 13 }}>
+                            {fotoDitolak.map((p) => <li key={p}>{p}</li>)}
+                        </ul>
+                    )}
                 </Field>
             </div>
             <div className="form-actions">

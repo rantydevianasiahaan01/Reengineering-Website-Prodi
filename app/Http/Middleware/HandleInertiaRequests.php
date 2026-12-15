@@ -85,6 +85,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => fn () => [
                 'ok' => $request->session()->get('ok'),
                 'impor_hasil' => $request->session()->get('impor_hasil'),
+                'impor_prestasi' => $request->session()->get('impor_prestasi'),
                 'impor_dosen_hasil' => $request->session()->get('impor_dosen_hasil'),
                 'impor_kelulusan_hasil' => $request->session()->get('impor_kelulusan_hasil'),
                 'pendaftaran' => $request->session()->get('pendaftaran'),

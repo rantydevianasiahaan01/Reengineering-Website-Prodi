@@ -56,7 +56,7 @@ class PublikController extends Controller
                    CASE WHEN count(ipk) FILTER (WHERE status = 'aktif') >= 5 THEN avg(ipk) FILTER (WHERE status = 'aktif') END AS ipk,
                    count(*) FILTER (WHERE status = 'aktif' AND beasiswa <> 'tidak') AS beasiswa,
                    (SELECT count(*) FROM dosen WHERE aktif) AS dosen,
-                   (SELECT count(*) FROM v_prestasi_publik WHERE EXTRACT(YEAR FROM tanggal) = EXTRACT(YEAR FROM CURRENT_DATE)) AS prestasi,
+                   (SELECT count(*) FROM v_prestasi_publik WHERE tahun = EXTRACT(YEAR FROM CURRENT_DATE)::int) AS prestasi,
                    (SELECT round(avg((tahun_lulus - angkatan) * 12)) FROM alumni WHERE tahun_lulus >= angkatan) AS masa_studi
               FROM mahasiswa");
         $statMahasiswa = array_filter([
@@ -76,19 +76,24 @@ class PublikController extends Controller
                    CASE WHEN count(ipk) >= 5 THEN round(avg(ipk), 2) END AS rata_ipk   -- < 5 orang: disembunyikan (cegah IPK perorangan terbaca)
               FROM mahasiswa GROUP BY angkatan ORDER BY angkatan DESC");
 
-        $prestasi = $this->q('SELECT * FROM v_prestasi_publik ORDER BY tanggal DESC NULLS LAST, id DESC LIMIT 60')
+        // semua prestasi yang disetujui (halaman menampilkan bertahap lewat "Tampilkan lebih banyak")
+        $prestasi = $this->q('SELECT * FROM v_prestasi_publik ORDER BY tahun DESC NULLS LAST, tanggal DESC NULLS LAST, id DESC LIMIT 1000')
             ->map(function ($p) {
                 $p->foto = $this->foto($p->foto_path ?? null);   // null bila tidak ada / file hilang
                 return $p;
             });
 
         $karya = $this->q("
-            SELECT k.judul, k.jenis, k.ringkasan AS deskripsi, k.tautan AS tautan_demo, k.tautan_repo,
-                   d.nama, d.gelar_depan, d.gelar_belakang, d.id AS pembimbing_id
-              FROM karya_mahasiswa k LEFT JOIN dosen d ON d.id = k.pembimbing_id
+            SELECT k.judul, k.jenis, k.ringkasan AS deskripsi, k.tautan AS tautan_demo, k.tautan_repo, k.tahun,
+                   d.nama, d.gelar_depan, d.gelar_belakang, d.id AS pembimbing_id, g.path_penyimpanan AS gambar_path,
+                   (SELECT string_agg(m.nama, ', ' ORDER BY m.nama) FROM karya_mahasiswa_anggota ka
+                      JOIN mahasiswa m ON m.id = ka.mahasiswa_id WHERE ka.karya_id = k.id) AS anggota
+              FROM karya_mahasiswa k LEFT JOIN dosen d ON d.id = k.pembimbing_id LEFT JOIN berkas g ON g.id = k.gambar_berkas_id
              WHERE k.status = 'terbit' ORDER BY k.tahun DESC, k.id DESC LIMIT 12")
             ->map(function ($k) {
                 $k->pembimbing = $k->pembimbing_id ? (object) ['nama' => $k->nama, 'gelar_depan' => $k->gelar_depan, 'gelar_belakang' => $k->gelar_belakang] : null;
+                $k->gambar = $this->foto($k->gambar_path);
+                unset($k->gambar_path, $k->nama, $k->gelar_depan, $k->gelar_belakang);
                 return $k;
             });
 
@@ -799,6 +804,7 @@ class PublikController extends Controller
             'sasaran' => $sasaran->values(),
             'struktur' => $struktur->values(),
             'akreditasi' => $akreditasi->values(),
+            'mitra' => \App\Support\Mitra::perKategori(),
         ]);
     }
 

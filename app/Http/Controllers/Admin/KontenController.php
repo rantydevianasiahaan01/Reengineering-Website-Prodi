@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 /**
- * PB-30 · Kelola Berita & Pengumuman (Admin Prodi / Editor).
+ * PB-30 · Kelola Berita & Pengumuman (Admin Prodi / Editor) + Mitra kerja sama (tab Mitra).
  *  - Status draf / terbit / arsip; hanya 'terbit' yang tampil di situs (view v_berita_publik, v_pengumuman_publik).
  *  - diterbitkan_pada diisi otomatis oleh trigger fn_set_diterbitkan() saat status menjadi 'terbit'.
  *  - Slug dibuat dari judul (unik) untuk URL publik /berita/{slug} dan /pengumuman/{slug}.
@@ -23,6 +23,9 @@ class KontenController extends Controller
     public const KATEGORI = ['umum' => 'Umum', 'akademik' => 'Akademik', 'prestasi' => 'Prestasi',
         'riset' => 'Riset', 'kegiatan' => 'Kegiatan', 'kerja_sama' => 'Kerja Sama'];
     public const STATUS = ['draf' => 'Draf', 'terbit' => 'Terbit', 'arsip' => 'Arsip'];
+    /** Kategori mitra (urutan = urutan tampil di situs). */
+    public const KATEGORI_MITRA = ['industri' => 'Mitra Industri & Teknologi', 'perguruan_tinggi' => 'Perguruan Tinggi & Konsorsium Akademik',
+        'riset' => 'Lembaga Riset & Keamanan Siber'];
 
     public function index(Request $request)
     {
@@ -48,15 +51,30 @@ class KontenController extends Controller
                 return $p;
             });
 
+        $mitra = collect(DB::select(
+            "SELECT m.id, m.kategori, m.nama, m.bentuk_kerja_sama, m.tautan, m.urutan, m.tampil, m.logo_berkas_id, m.logo_statis,
+                    g.path_penyimpanan AS logo_path
+               FROM mitra m LEFT JOIN berkas g ON g.id = m.logo_berkas_id
+              ORDER BY array_position(ARRAY['industri','perguruan_tinggi','riset']::varchar[], m.kategori), m.urutan, m.nama"))
+            ->map(function ($m) {
+                $m->logo_url = \App\Support\Mitra::urlLogo($m->logo_path, $m->logo_statis);
+                unset($m->logo_path, $m->logo_statis);
+                return $m;
+            });
+
         return Inertia::render('Admin/Konten/Index', [
-            'tab' => $request->query('tab') === 'pengumuman' ? 'pengumuman' : 'berita',
+            'tab' => in_array($request->query('tab'), ['pengumuman', 'mitra'], true) ? $request->query('tab') : 'berita',
             'berita' => $berita->values(),
             'pengumuman' => $pengumuman->values(),
+            'mitra' => $mitra->values(),
             'kategori' => self::KATEGORI,
+            'kategoriMitra' => self::KATEGORI_MITRA,
             'status' => self::STATUS,
             'url' => [
                 'simpan_berita' => route('admin.berita.simpan'),
                 'simpan_pengumuman' => route('admin.pengumuman.simpan'),
+                'simpan_mitra' => route('admin.mitra.simpan'),
+                'mitra_publik' => route('public.profil') . '#mitra',
                 'berita_publik' => route('public.berita'),
                 'pengumuman_publik' => route('public.pengumuman'),
             ],
@@ -184,5 +202,74 @@ class KontenController extends Controller
         ActivityLog::record($request->user()->id, 'hapus', 'pengumuman', $id, "Pengumuman: {$p->judul}");
 
         return redirect()->route('admin.berita', ['tab' => 'pengumuman'])->with('ok', 'Pengumuman dihapus.');
+    }
+
+    public function simpanMitra(Request $request)
+    {
+        $id = $request->integer('id') ?: null;
+        $lama = $id ? (DB::table('mitra')->find($id) ?? abort(404)) : null;
+        $data = $request->validate([
+            'kategori' => ['required', Rule::in(array_keys(self::KATEGORI_MITRA))],
+            'nama' => ['required', 'string', 'max:190', function ($atribut, $nilai, $gagal) use ($request, $id) {
+                // sama dengan indeks unik ux_mitra_kategori_nama (kategori, lower(nama))
+                $ada = DB::table('mitra')->where('kategori', (string) $request->input('kategori'))
+                    ->whereRaw('lower(nama) = lower(?)', [trim((string) $nilai)])
+                    ->when($id, fn ($q) => $q->where('id', '<>', $id))->exists();
+                if ($ada) {
+                    $gagal('Mitra dengan nama ini sudah ada di kategori tersebut.');
+                }
+            }],
+            'bentuk_kerja_sama' => ['required', 'string', 'max:1000'],
+            'tautan' => ['nullable', 'url:http,https', 'max:500'],
+            'urutan' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'tampil' => ['boolean'],
+            'logo' => Berkas::aturan('foto'),
+        ], [
+            'required' => ':attribute wajib diisi.',
+            'url' => 'Tautan harus diawali http:// atau https://',
+            'logo.mimes' => Berkas::PESAN['foto'], 'logo.max' => Berkas::PESAN['foto'],
+        ], ['kategori' => 'Kategori', 'nama' => 'Nama mitra', 'bentuk_kerja_sama' => 'Bentuk kerja sama']);
+        unset($data['logo']);
+        $data['tampil'] = $request->boolean('tampil', true);
+        $data['urutan'] = (int) ($data['urutan'] ?? 0);
+        $data['tautan'] = $data['tautan'] ?? null;
+
+        $fileBaru = [];
+        $logoLama = null;
+        try {
+            DB::transaction(function () use ($request, &$id, $lama, &$data, &$fileBaru, &$logoLama) {
+                if ($request->hasFile('logo')) {
+                    $data['logo_berkas_id'] = Berkas::simpan($request->file('logo'), 'foto', 'mitra', $request->user()->id, $fileBaru);
+                    $logoLama = $lama?->logo_berkas_id;
+                } elseif ($lama && $request->boolean('hapus_logo')) {
+                    $data['logo_berkas_id'] = null;
+                    $data['logo_statis'] = null;   // logo bawaan ikut dilepas
+                    $logoLama = $lama->logo_berkas_id;
+                }
+                if ($lama) {
+                    DB::table('mitra')->where('id', $id)->update($data);
+                } else {
+                    $id = DB::table('mitra')->insertGetId($data + ['dibuat_oleh' => $request->user()->id]);
+                }
+                ActivityLog::record($request->user()->id, $lama ? 'ubah' : 'tambah', 'mitra', $id, "Mitra: {$data['nama']}");
+            });
+        } catch (\Throwable $e) {
+            Berkas::hapusFisik($fileBaru);
+            throw $e;
+        }
+        Berkas::hapus($logoLama);
+
+        return redirect()->route('admin.berita', ['tab' => 'mitra'])->with('ok', $data['tampil']
+            ? 'Mitra disimpan dan tampil di situs.' : 'Mitra disimpan (disembunyikan dari situs).');
+    }
+
+    public function hapusMitra(Request $request, int $id)
+    {
+        $m = DB::table('mitra')->find($id) ?? abort(404);
+        DB::table('mitra')->where('id', $id)->delete();
+        Berkas::hapus($m->logo_berkas_id);
+        ActivityLog::record($request->user()->id, 'hapus', 'mitra', $id, "Mitra: {$m->nama}");
+
+        return redirect()->route('admin.berita', ['tab' => 'mitra'])->with('ok', 'Mitra dihapus.');
     }
 }

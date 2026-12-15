@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 /**
  * PB-28 · Layanan unggah berkas terpusat (dipakai semua modul).
  *
- *  - Hanya format yang diizinkan: foto = JPG/PNG (≤ 2 MB), dokumen = PDF (≤ 5 MB)
+ *  - Hanya format yang diizinkan: foto = JPG/PNG (≤ 2 MB), foto dokumentasi galeri = JPG/PNG (≤ 5 MB), dokumen = PDF (≤ 5 MB)
  *  - Nama file di disk diganti UUID (nama asli hanya dicatat di database) -> aman dari
  *    path traversal, nama ganda, dan karakter aneh
  *  - Foto disimpan di disk 'public' (bisa tampil di situs); dokumen di disk 'local' (privat,
@@ -22,6 +22,8 @@ class Berkas
 {
     public const ATURAN = [
         'foto' => ['file', 'mimes:jpg,jpeg,png', 'max:2048'],
+        // foto dokumentasi (galeri/album kegiatan): JPG/PNG <= 5 MB
+        'dokumentasi' => ['file', 'mimes:jpg,jpeg,png', 'max:5120'],
         'dokumen' => ['file', 'mimes:pdf', 'max:5120'],
         // bukti (sertifikat/scan): foto ATAU PDF. Foto > 2 MB tetap ditolak lewat aturan tambahan di aturan()
         'bukti' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
@@ -29,6 +31,7 @@ class Berkas
 
     public const PESAN = [
         'foto' => 'Foto harus JPG atau PNG, maksimal 2 MB.',
+        'dokumentasi' => 'Foto harus JPG atau PNG, maksimal 5 MB.',
         'dokumen' => 'Dokumen harus PDF, maksimal 5 MB.',
         'bukti' => 'Bukti harus JPG/PNG (maks. 2 MB) atau PDF (maks. 5 MB).',
     ];

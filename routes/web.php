@@ -151,6 +151,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     Route::get('/mahasiswa-bimbingan', [HalamanController::class, 'mahasiswaBimbingan'])->name('mahasiswa_bimbingan');
     // PB-14 · prestasi (tautan notifikasi /admin/prestasi/{id} diarahkan ke tab Prestasi)
     Route::post('/prestasi', [PrestasiController::class, 'simpan'])->name('prestasi.simpan');
+    Route::post('/prestasi/impor', [PrestasiController::class, 'impor'])->middleware('throttle:10,1')->name('prestasi.impor');
+    Route::get('/prestasi/templat-impor', [PrestasiController::class, 'templat'])->name('prestasi.templat');
     Route::post('/prestasi/{id}/verifikasi', [PrestasiController::class, 'verifikasi'])->whereNumber('id')->name('prestasi.verifikasi');
     Route::delete('/prestasi/{id}', [PrestasiController::class, 'hapus'])->whereNumber('id')->name('prestasi.hapus');
     Route::get('/prestasi/{id}', fn (int $id) => redirect(route('admin.mahasiswa', ['tab' => 'prestasi']) . "#verif-{$id}"))
@@ -158,6 +160,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     // PB-15 · tugas akhir
     Route::post('/tugas-akhir', [TugasAkhirController::class, 'simpan'])->name('ta.simpan');
     Route::delete('/tugas-akhir/{id}', [TugasAkhirController::class, 'hapus'])->whereNumber('id')->name('ta.hapus');
+    // karya & proyek mahasiswa (tab Karya di Data Mahasiswa)
+    Route::post('/karya', [\App\Http\Controllers\Admin\KaryaController::class, 'simpan'])->name('karya.simpan');
+    Route::delete('/karya/{id}', [\App\Http\Controllers\Admin\KaryaController::class, 'hapus'])->whereNumber('id')->name('karya.hapus');
     // PB-28 · lihat / unduh berkas yang diunggah (file privat hanya lewat sini)
     Route::get('/berkas/{id}', [BerkasController::class, 'unduh'])->whereNumber('id')->name('berkas.unduh');
     Route::get('/riset', [HalamanController::class, 'riset'])->name('riset');
@@ -207,6 +212,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'access'])->group(fu
     Route::delete('/berita/{id}', [KontenController::class, 'hapusBerita'])->whereNumber('id')->name('berita.hapus');
     Route::post('/pengumuman', [KontenController::class, 'simpanPengumuman'])->name('pengumuman.simpan');
     Route::delete('/pengumuman/{id}', [KontenController::class, 'hapusPengumuman'])->whereNumber('id')->name('pengumuman.hapus');
+    Route::post('/mitra', [KontenController::class, 'simpanMitra'])->name('mitra.simpan');
+    Route::delete('/mitra/{id}', [KontenController::class, 'hapusMitra'])->whereNumber('id')->name('mitra.hapus');
     // PB-30 · kurikulum & mata kuliah (admin)
     Route::get('/kurikulum', [KurikulumController::class, 'index'])->name('kurikulum');
     Route::post('/kurikulum', [KurikulumController::class, 'simpan'])->name('kurikulum.simpan');

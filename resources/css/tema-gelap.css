@@ -643,3 +643,4 @@ html[data-theme="dark"] .ntf-tutup:hover {
     color: #111 !important;
   }
 }
+html[data-theme="dark"] .mitra-inisial { background: var(--accent-soft); color: #7DD3FC; }

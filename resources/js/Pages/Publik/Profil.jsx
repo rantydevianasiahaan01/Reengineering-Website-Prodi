@@ -5,7 +5,7 @@ import { gayaHeroFoto } from '../../Components/PageHero';
 import Kosong from '../../Components/Kosong';
 import LayoutPublik from '../../Layouts/LayoutPublik';
 import { kurangiGerak } from '../../lib/animasi';
-import { baris, namaDosen, tahun, tanggalPanjang } from '../../lib/format';
+import { baris, inisial, namaDosen, tahun, tanggalPanjang } from '../../lib/format';
 import { useI18n } from '../../lib/i18n';
 
 const namaPejabat = (s) => (s.dosen ? namaDosen(s.dosen) : (s.tendik_nama || '–'));
@@ -95,8 +95,17 @@ export function bangunTonggak(sejarahItems, akreditasiAktif, labelAkreditasi = '
     return items;
 }
 
-export default function Profil({ profil = null, misi = [], sasaran = [], struktur = [], akreditasi = [] }) {
-    const { t } = useI18n();
+// Inisial untuk mitra tanpa logo: abaikan tanda baca, mis. "BRIN (Badan ...)" -> "BB".
+const inisialMitra = (nama) => inisial(String(nama ?? '').replace(/[^\p{L}\p{N}\s]/gu, ' '));
+
+const KATEGORI_EN = {
+    industri: 'Industry & Technology Partners',
+    perguruan_tinggi: 'Universities & Academic Consortia',
+    riset: 'Research & Cyber Security Institutions',
+};
+
+export default function Profil({ profil = null, misi = [], sasaran = [], struktur = [], akreditasi = [], mitra = [] }) {
+    const { t, isEn } = useI18n();
     const wadahRef = useRef(null);
     const misiUrut = [...misi].sort((a, b) => (a.urutan ?? 0) - (b.urutan ?? 0));
     const strukturUrut = [...struktur].sort((a, b) => (a.urutan ?? 0) - (b.urutan ?? 0));
@@ -152,7 +161,7 @@ export default function Profil({ profil = null, misi = [], sasaran = [], struktu
                     <h1>{t('Profil Program Studi', 'Study Program Profile')}</h1>
                     <p className="lead">{t('Identitas, arah pengembangan, dan tata kelola Program Studi S1 Informatika Institut Teknologi Del.', 'Identity, strategic direction, and governance of the Bachelor of Informatics Program at Institut Teknologi Del.')}</p>
                     <nav className="anchor-nav" aria-label={t('Bagian halaman', 'Page sections')}>
-                        <a href="#sejarah">{t('Sejarah', 'History')}</a><a href="#vmts">{t('Visi & Misi', 'Vision & Mission')}</a><a href="#tujuan">{t('Tujuan & Sasaran', 'Objectives & Targets')}</a><a href="#struktur">{t('Struktur Organisasi', 'Organization')}</a><a href="#akreditasi">{t('Akreditasi', 'Accreditation')}</a>
+                        <a href="#sejarah">{t('Sejarah', 'History')}</a><a href="#vmts">{t('Visi & Misi', 'Vision & Mission')}</a><a href="#tujuan">{t('Tujuan & Sasaran', 'Objectives & Targets')}</a><a href="#struktur">{t('Struktur Organisasi', 'Organization')}</a><a href="#akreditasi">{t('Akreditasi', 'Accreditation')}</a><a href="#mitra">{t('Mitra', 'Partners')}</a>
                     </nav>
                 </div>
             </section>
@@ -363,6 +372,33 @@ export default function Profil({ profil = null, misi = [], sasaran = [], struktu
                             </table>
                         </div>
                     </div>
+                </section>
+
+                <section id="mitra" className="stack" aria-labelledby="judul-mitra">
+                    <div className="stack" style={{ gap: 6 }}>
+                        <span className="eyebrow">{t('Kerja sama', 'Partnerships')}</span>
+                        <h2 id="judul-mitra" style={{ margin: 0 }}>{t('Mitra Program Studi', 'Study Program Partners')}</h2>
+                        <p className="muted" style={{ margin: 0 }}>{t('Industri, perguruan tinggi, dan lembaga riset yang bekerja sama dengan Program Studi S1 Informatika IT Del.', 'Industry, universities, and research institutions partnering with the Informatics Study Program at IT Del.')}</p>
+                    </div>
+                    {mitra.length > 0 ? mitra.map((k) => (
+                        <div key={k.kategori} className="stack" style={{ gap: 14 }}>
+                            <h3 className="mitra-kategori">{isEn ? (KATEGORI_EN[k.kategori] ?? k.judul) : k.judul} <span className="muted">({k.mitra.length})</span></h3>
+                            <ul className="mitra-grid">
+                                {k.mitra.map((m) => (
+                                    <li key={m.id} className="card mitra-kartu">
+                                        <div className="mitra-kepala">
+                                            {m.logo_url ? <img src={m.logo_url} alt="" className="mitra-logo" loading="lazy" /> : <span className="mitra-inisial" aria-hidden="true">{inisialMitra(m.nama)}</span>}
+                                            <strong>{m.tautan ? <a href={m.tautan} target="_blank" rel="noopener noreferrer">{m.nama}<span className="sr-only"> ({t('membuka tab baru', 'opens in a new tab')})</span></a> : m.nama}</strong>
+                                        </div>
+                                        <p>{m.bentuk_kerja_sama}</p>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )) : <Kosong judul={t('Belum ada data mitra', 'No partners yet')} pesan={t('Daftar mitra kerja sama akan tampil di sini.', 'The list of partners will appear here.')} ikon="dokumen" />}
+                    <p className="muted" style={{ margin: 0 }}>
+                        {t('Tertarik bekerja sama?', 'Interested in partnering?')} <Link href="/formulir/kerja-sama" style={{ fontWeight: 700 }}>{t('Ajukan kerja sama →', 'Propose partnership →')}</Link>
+                    </p>
                 </section>
             </div>
         </LayoutPublik>

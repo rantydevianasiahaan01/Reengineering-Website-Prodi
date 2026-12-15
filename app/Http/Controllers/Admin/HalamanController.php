@@ -401,7 +401,7 @@ class HalamanController extends Controller
             'nonaktif' => $this->n("SELECT count(*) FROM mahasiswa WHERE status = 'nonaktif'"),
             'ta' => $this->n("SELECT count(*) FROM tugas_akhir WHERE status = 'berjalan'"),
             'prestasi' => $this->n("SELECT count(*) FROM prestasi WHERE status = 'disetujui'
-                                     AND EXTRACT(YEAR FROM COALESCE(tanggal, created_at)) = ?", [$th]),
+                                     AND COALESCE(tahun, EXTRACT(YEAR FROM COALESCE(tanggal, created_at))::int) = ?", [$th]),
         ];
 
         // PB-12: pencarian (NIM/nama) + filter angkatan/status/dosen wali + paginasi 20 baris
@@ -447,7 +447,7 @@ class HalamanController extends Controller
 
         // PB-14 · prestasi (menunggu di atas) + mode edit ?edit_prestasi=
         $prestasi = $this->q("
-            SELECT p.*, EXTRACT(YEAR FROM COALESCE(p.tanggal, p.created_at))::int AS tahun, d.nama AS pembimbing,
+            SELECT p.*, COALESCE(p.tahun, EXTRACT(YEAR FROM COALESCE(p.tanggal, p.created_at))::int) AS tahun, d.nama AS pembimbing,
                    (SELECT string_agg(m.nama, ', ' ORDER BY m.nama) FROM prestasi_mahasiswa pm
                       JOIN mahasiswa m ON m.id = pm.mahasiswa_id WHERE pm.prestasi_id = p.id) AS nama_mahasiswa,
                    (SELECT string_agg(m.nim, ', ' ORDER BY m.nim) FROM prestasi_mahasiswa pm
@@ -456,7 +456,8 @@ class HalamanController extends Controller
               FROM prestasi p
               LEFT JOIN dosen d ON d.id = p.pembimbing_id
               LEFT JOIN berkas f ON f.id = p.foto_berkas_id
-             ORDER BY (p.status = 'menunggu') DESC, p.created_at DESC");
+             ORDER BY (p.status = 'menunggu') DESC, COALESCE(p.tahun, EXTRACT(YEAR FROM COALESCE(p.tanggal, p.created_at))::int) DESC,
+                      p.tanggal DESC NULLS LAST, p.created_at DESC");
         $editPrestasi = ($pid = $req->integer('edit_prestasi')) ? $prestasi->firstWhere('id', $pid) : null;
         abort_if($req->integer('edit_prestasi') && !$editPrestasi, 404);
 
@@ -520,8 +521,28 @@ class HalamanController extends Controller
             return $x;
         });
 
+        // Karya & proyek mahasiswa
+        $karya = $this->q("
+            SELECT k.id, k.judul, k.jenis, k.ringkasan, k.tahun, k.tautan, k.tautan_repo, k.pembimbing_id, k.status,
+                   k.gambar_berkas_id, g.path_penyimpanan AS gambar_path, d.nama AS pembimbing,
+                   (SELECT string_agg(m.nim, ', ' ORDER BY m.nim) FROM karya_mahasiswa_anggota ka JOIN mahasiswa m ON m.id = ka.mahasiswa_id WHERE ka.karya_id = k.id) AS nim_anggota,
+                   (SELECT string_agg(m.nama, ', ' ORDER BY m.nama) FROM karya_mahasiswa_anggota ka JOIN mahasiswa m ON m.id = ka.mahasiswa_id WHERE ka.karya_id = k.id) AS nama_anggota
+              FROM karya_mahasiswa k
+              LEFT JOIN berkas g ON g.id = k.gambar_berkas_id
+              LEFT JOIN dosen d ON d.id = k.pembimbing_id
+             ORDER BY k.tahun DESC, k.id DESC")
+            ->map(function ($x) {
+                $x->gambar_url = \App\Support\Berkas::urlFoto($x->gambar_path);
+                unset($x->gambar_path);
+                $x->url_edit = route('admin.mahasiswa', ['tab' => 'karya', 'edit_karya' => $x->id]) . '#form-karya';
+                $x->url_hapus = route('admin.karya.hapus', $x->id);
+                return $x;
+            });
+        $editKarya = ($kid = $req->integer('edit_karya')) ? $karya->firstWhere('id', $kid) : null;
+        abort_if($req->integer('edit_karya') && !$editKarya, 404);
+
         $tambahParam = (string) $req->query('tambah', '');
-        $modeTambah = !$editMhs && !$editPrestasi && !$editTa && in_array($tambahParam, ['data', 'prestasi', 'ta'], true)
+        $modeTambah = !$editMhs && !$editPrestasi && !$editTa && !$editKarya && in_array($tambahParam, ['data', 'prestasi', 'ta', 'karya'], true)
             ? $tambahParam
             : null;
 
@@ -530,6 +551,9 @@ class HalamanController extends Controller
             'mahasiswa' => $mahasiswa->values(),
             'prestasi' => $prestasi->values(),
             'tugasAkhir' => $tugasAkhir->values(),
+            'karya' => $karya->values(),
+            'editKarya' => $editKarya,
+            'jenisKarya' => \App\Http\Controllers\Admin\KaryaController::JENIS,
             'peminatan' => $peminatan->values(),
             'daftarDosen' => $daftarDosen->values(),
             'angkatan' => $angkatan->values(),
@@ -556,7 +580,13 @@ class HalamanController extends Controller
                 'sinkron_siakad' => route('admin.mahasiswa.sinkron_siakad'),
                 'simpan_mhs' => route('admin.mahasiswa.simpan'),
                 'simpan_prestasi' => route('admin.prestasi.simpan'),
+                // impor Excel/CSV prestasi: hanya peran yang diizinkan
+                'impor_prestasi' => \App\Support\Access::allows((string) request()->user()?->peran, 'admin.prestasi.impor') ? route('admin.prestasi.impor') : null,
+                'templat_prestasi' => \App\Support\Access::allows((string) request()->user()?->peran, 'admin.prestasi.templat') ? route('admin.prestasi.templat') : null,
                 'simpan_ta' => route('admin.ta.simpan'),
+                'tambah_karya' => route('admin.mahasiswa', ['tab' => 'karya', 'tambah' => 'karya']),
+                'simpan_karya' => route('admin.karya.simpan'),
+                'karya_publik' => route('public.mahasiswa') . '#karya',
             ],
         ]);
     }

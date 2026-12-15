@@ -27,9 +27,9 @@ class BacaTabel
      * Semua sheet: ['Lulusan' => [baris...], 'Aktif' => [...]]. CSV dianggap satu sheet bernama "csv".
      * Sheet tanpa isi dilewati. Total baris semua sheet dibatasi MAKS_BARIS.
      */
-    public static function bacaSemua(string $path, string $ekstensi): array
+    public static function bacaSemua(string $path, string $ekstensi, bool $ambilTautan = false): array
     {
-        $mentah = strtolower($ekstensi) === 'xlsx' ? self::xlsx($path) : ['csv' => self::csv($path)];
+        $mentah = strtolower($ekstensi) === 'xlsx' ? self::xlsx($path, $ambilTautan) : ['csv' => self::csv($path)];
         $hasil = [];
         $total = 0;
         foreach ($mentah as $nama => $rows) {
@@ -85,7 +85,8 @@ class BacaTabel
         return $rows;
     }
 
-    private static function xlsx(string $path): array
+    /** @param bool $ambilTautan sel ber-hyperlink diganti URL-nya (mis. "Lihat bukti" -> https://...) */
+    private static function xlsx(string $path, bool $ambilTautan = false): array
     {
         if (!class_exists(\ZipArchive::class)) {
             throw new RuntimeException('Server belum mengaktifkan ekstensi PHP "zip" untuk membaca Excel. Simpan file sebagai CSV, atau aktifkan extension=zip di php.ini.');
@@ -125,7 +126,7 @@ class BacaTabel
         foreach ($daftar as $nama => $file) {
             $sheet = $zip->getFromName($file);
             if ($sheet !== false) {
-                $hasil[$nama] = self::barisSheet($sheet, $strings);
+                $hasil[$nama] = self::barisSheet($sheet, $strings, $ambilTautan ? self::tautanSheet($zip, $file, $sheet) : []);
             }
         }
         $zip->close();
@@ -135,7 +136,41 @@ class BacaTabel
         return $hasil;
     }
 
-    private static function barisSheet(string $sheet, array $strings): array
+    /** @return array<string, string> referensi sel ("L5") -> URL hyperlink eksternal (http/https) */
+    private static function tautanSheet(\ZipArchive $zip, string $file, string $sheet): array
+    {
+        $sx = simplexml_load_string($sheet, \SimpleXMLElement::class, LIBXML_NONET);
+        if (!isset($sx->hyperlinks)) {
+            return [];
+        }
+        $relXml = $zip->getFromName(dirname($file) . '/_rels/' . basename($file) . '.rels');
+        $target = [];
+        if ($relXml !== false) {
+            foreach (simplexml_load_string($relXml, \SimpleXMLElement::class, LIBXML_NONET)->Relationship as $r) {
+                $target[(string) $r['Id']] = (string) $r['Target'];
+            }
+        }
+        $hasil = [];
+        foreach ($sx->hyperlinks->hyperlink as $h) {
+            $rid = (string) $h->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships')['id'];
+            $url = trim($target[$rid] ?? '');
+            if ($url === '' || !preg_match('#^https?://#i', $url)) {
+                continue;
+            }
+            // ref bisa satu sel ("L5") atau rentang dalam satu kolom ("L5:L7")
+            [$awal, $akhir] = array_pad(explode(':', strtoupper((string) $h['ref'])), 2, null);
+            $kol = preg_replace('/\d/', '', $awal);
+            $dari = (int) preg_replace('/\D/', '', $awal);
+            $sampai = $akhir ? (int) preg_replace('/\D/', '', $akhir) : $dari;
+            for ($b = $dari; $b <= min($sampai, $dari + self::MAKS_BARIS); $b++) {
+                $hasil[$kol . $b] = $url;
+            }
+        }
+
+        return $hasil;
+    }
+
+    private static function barisSheet(string $sheet, array $strings, array $tautan = []): array
     {
         $sx = simplexml_load_string($sheet, \SimpleXMLElement::class, LIBXML_NONET);
         $rows = [];
@@ -153,6 +188,10 @@ class BacaTabel
                 // angka bulat yang disimpan Excel sebagai 2014.0 / 2014 -> "2014"
                 if ($tipe === '' && preg_match('/^-?\d+\.0+$/', $nilai)) {
                     $nilai = preg_replace('/\.0+$/', '', $nilai);
+                }
+                $ref = strtoupper((string) $c['r']);
+                if (isset($tautan[$ref]) && !preg_match('#^https?://#i', $nilai)) {
+                    $nilai = $tautan[$ref];
                 }
                 $r[$kolom] = $nilai;
             }

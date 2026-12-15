@@ -3,6 +3,7 @@
 // server tetap memvalidasi ulang (pemeriksaan di browser bisa dilewati).
 export const ATURAN_BERKAS = {
     foto: { ekstensi: ['jpg', 'jpeg', 'png'], maksMb: 2, accept: '.jpg,.jpeg,.png,image/jpeg,image/png', label: 'JPG/PNG' },
+    dokumentasi: { ekstensi: ['jpg', 'jpeg', 'png'], maksMb: 5, accept: '.jpg,.jpeg,.png,image/jpeg,image/png', label: 'JPG/PNG' },
     dokumen: { ekstensi: ['pdf'], maksMb: 5, accept: '.pdf,application/pdf', label: 'PDF' },
     bukti: { ekstensi: ['jpg', 'jpeg', 'png', 'pdf'], maksMb: 5, accept: '.jpg,.jpeg,.png,.pdf', label: 'JPG/PNG/PDF' },
 };

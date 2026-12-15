@@ -31,14 +31,16 @@ class GaleriController extends Controller
             'kredit' => ['nullable', 'string', 'max:150'],
             'status' => ['required', Rule::in(['draf', 'terbit'])],
             'foto' => [$lama ? 'nullable' : 'required', 'array', 'max:' . self::MAKS_FOTO],
-            'foto.*' => Berkas::ATURAN['foto'],
+            'foto.*' => Berkas::ATURAN['dokumentasi'],   // foto dokumentasi: JPG/PNG <= 5 MB
         ], [
             'required' => ':attribute wajib diisi.',
             'foto.required' => 'Pilih minimal satu foto.',
             'foto.max' => 'Maksimal ' . self::MAKS_FOTO . ' foto per unggahan.',
-            'foto.*.mimes' => 'Foto ke-:position: ' . Berkas::PESAN['foto'],
-            'foto.*.max' => 'Foto ke-:position: ' . Berkas::PESAN['foto'],
-            'foto.*.file' => 'Foto ke-:position gagal diunggah.',
+            'foto.*.mimes' => 'Foto ke-:position: ' . Berkas::PESAN['dokumentasi'],
+            'foto.*.max' => 'Foto ke-:position: ' . Berkas::PESAN['dokumentasi'],
+            // file > upload_max_filesize di php.ini ditolak PHP sebelum sampai ke Laravel
+            'foto.*.file' => 'Foto ke-:position gagal diunggah (mungkin melebihi batas unggah server, lihat upload_max_filesize di php.ini).',
+            'foto.*.uploaded' => 'Foto ke-:position gagal diunggah (mungkin melebihi batas unggah server, lihat upload_max_filesize di php.ini).',
         ], ['nama' => 'Nama album', 'alt_text_umum' => 'Deskripsi gambar (teks alternatif)']);
 
         $fileBaru = [];

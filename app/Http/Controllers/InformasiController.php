@@ -103,7 +103,9 @@ class InformasiController extends Controller
             'kegiatan' => $kegiatan->values(),
             'berita' => $berita->values(),
             'pengumuman' => $pengumuman->values(),
-            'urls' => ['berita' => route('public.berita'), 'pengumuman' => route('public.pengumuman'), 'dokumenMutu' => route('public.dokumen_mutu'), 'kegiatan' => route('public.kegiatan')],
+            'mitra' => \App\Support\Mitra::ringkas(6),
+            'urls' => ['berita' => route('public.berita'), 'pengumuman' => route('public.pengumuman'), 'dokumenMutu' => route('public.dokumen_mutu'), 'kegiatan' => route('public.kegiatan'),
+                'mitra' => route('public.profil') . '#mitra'],
         ] + $this->statistikProdi();
     }
 

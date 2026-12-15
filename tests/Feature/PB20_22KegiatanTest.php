@@ -142,7 +142,7 @@ class PB20_22KegiatanTest extends TestCase
         $this->actingAs($this->editor)->post('/admin/galeri/album', ['nama' => 'Salah', 'alt_text_umum' => 'x', 'status' => 'terbit',
             'foto' => [UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')]])->assertSessionHasErrors('foto.0');
         $this->actingAs($this->editor)->post('/admin/galeri/album', ['nama' => 'Besar', 'alt_text_umum' => 'x', 'status' => 'terbit',
-            'foto' => [UploadedFile::fake()->create('besar.jpg', 3000, 'image/jpeg')]])->assertSessionHasErrors('foto.0');
+            'foto' => [UploadedFile::fake()->create('besar.jpg', 6000, 'image/jpeg')]])->assertSessionHasErrors('foto.0');   // foto dokumentasi maks 5 MB
 
         $f = DB::table('foto')->orderBy('id')->first();
         $this->actingAs($this->editor)->post("/admin/galeri/foto/{$f->id}", ['alt_text' => 'Pemateri presentasi', 'keterangan' => 'Sesi pembuka']);
