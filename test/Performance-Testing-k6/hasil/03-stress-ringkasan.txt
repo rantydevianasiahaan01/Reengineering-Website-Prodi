@@ -1,0 +1,14 @@
+==============================================================
+HASIL 03-STRESS
+==============================================================
+Total request        : 1007
+Throughput           : 2.64 req/detik
+Response time rata2  : 16528.58 ms
+Response time median : 13513.44 ms
+Response time P90    : 34302.99 ms
+Response time P95    : 43004.26 ms
+Response time maks   : 60000.68 ms
+Error rate           : 0.2 %
+VU maksimum          : 100
+Status ambang        : PASS
+==============================================================

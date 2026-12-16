@@ -1,0 +1,22 @@
+{
+  "nama_pengujian": "02-load",
+  "waktu_laporan": "2026-12-14T06:55:10.880Z",
+  "total_requests": 848,
+  "throughput_rps": 2.8135602271734093,
+  "response_avg_ms": 3697.123276768868,
+  "response_min_ms": 69.1031,
+  "response_median_ms": 3161.9534000000003,
+  "response_p90_ms": 7635.11415,
+  "response_p95_ms": 9084.476639999999,
+  "response_max_ms": 13309.1402,
+  "error_rate": 0,
+  "request_gagal": 0,
+  "iterasi": 848,
+  "vus_maksimum": 20,
+  "waiting_avg_ms": 3692.910432900943,
+  "connecting_avg_ms": 0.8889719339622651,
+  "ambang_terlanggar": [
+    "http_req_duration: p(95)<2000"
+  ],
+  "status": "FAIL"
+}

@@ -1,0 +1,20 @@
+{
+  "nama_pengujian": "03-stress",
+  "waktu_laporan": "2026-12-14T05:00:57.788Z",
+  "total_requests": 1007,
+  "throughput_rps": 2.6407856220894783,
+  "response_avg_ms": 16528.578833862975,
+  "response_min_ms": 48.7713,
+  "response_median_ms": 13513.4449,
+  "response_p90_ms": 34302.99423999999,
+  "response_p95_ms": 43004.2624,
+  "response_max_ms": 60000.6814,
+  "error_rate": 0.0019860973187686196,
+  "request_gagal": 2,
+  "iterasi": 1006,
+  "vus_maksimum": 100,
+  "waiting_avg_ms": 16523.712526613705,
+  "connecting_avg_ms": 0.9118752730883811,
+  "ambang_terlanggar": [],
+  "status": "PASS"
+}

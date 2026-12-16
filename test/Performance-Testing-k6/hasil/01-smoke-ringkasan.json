@@ -1,0 +1,22 @@
+{
+  "nama_pengujian": "01-smoke",
+  "waktu_laporan": "2026-12-14T04:41:39.278Z",
+  "total_requests": 17,
+  "throughput_rps": 0.45975858833775823,
+  "response_avg_ms": 1170.1432294117647,
+  "response_min_ms": 158.6326,
+  "response_median_ms": 1132.6254,
+  "response_p90_ms": 1751.76328,
+  "response_p95_ms": 1877.5780399999994,
+  "response_max_ms": 2370.2838,
+  "error_rate": 0,
+  "request_gagal": 0,
+  "iterasi": 17,
+  "vus_maksimum": 1,
+  "waiting_avg_ms": 1164.4311,
+  "connecting_avg_ms": 1.4726529411764706,
+  "ambang_terlanggar": [
+    "http_req_duration: p(95)<1000"
+  ],
+  "status": "FAIL"
+}

@@ -1,0 +1,15 @@
+==============================================================
+HASIL 01-SMOKE
+==============================================================
+Total request        : 17
+Throughput           : 0.46 req/detik
+Response time rata2  : 1170.14 ms
+Response time median : 1132.63 ms
+Response time P90    : 1751.76 ms
+Response time P95    : 1877.58 ms
+Response time maks   : 2370.28 ms
+Error rate           : 0 %
+VU maksimum          : 1
+Status ambang        : FAIL
+Ambang dilanggar     : http_req_duration: p(95)<1000
+==============================================================

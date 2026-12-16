@@ -1,0 +1,23 @@
+{
+  "nama_pengujian": "04-spike",
+  "waktu_laporan": "2026-12-14T05:05:11.014Z",
+  "total_requests": 246,
+  "throughput_rps": 1.2794462500043091,
+  "response_avg_ms": 32053.05912235773,
+  "response_min_ms": 65.8178,
+  "response_median_ms": 31572.5919,
+  "response_p90_ms": 60000.05325,
+  "response_p95_ms": 60000.513675,
+  "response_max_ms": 60001.2372,
+  "error_rate": 0.3943089430894309,
+  "request_gagal": 97,
+  "iterasi": 244,
+  "vus_maksimum": 100,
+  "waiting_avg_ms": 32049.737490243915,
+  "connecting_avg_ms": 1.088996747967479,
+  "ambang_terlanggar": [
+    "http_req_failed: rate<0.05",
+    "http_req_duration: p(95)<3000"
+  ],
+  "status": "FAIL"
+}

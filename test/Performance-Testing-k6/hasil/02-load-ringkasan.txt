@@ -1,0 +1,15 @@
+==============================================================
+HASIL 02-LOAD
+==============================================================
+Total request        : 848
+Throughput           : 2.81 req/detik
+Response time rata2  : 3697.12 ms
+Response time median : 3161.95 ms
+Response time P90    : 7635.11 ms
+Response time P95    : 9084.48 ms
+Response time maks   : 13309.14 ms
+Error rate           : 0 %
+VU maksimum          : 20
+Status ambang        : FAIL
+Ambang dilanggar     : http_req_duration: p(95)<2000
+==============================================================
