@@ -70,11 +70,15 @@ class MahasiswaController extends Controller
         $lama = $id ? DB::table('mahasiswa')->find($id) : null;
         abort_if($id && !$lama, 404);
 
-        $aturan = self::aturan($id);
+        // Email opsional (kolom sudah nullable sejak migrasi email_mahasiswa_opsional): mahasiswa hasil impor/SIAKAD
+        // tanpa email tetap harus bisa diedit, mis. untuk menetapkan dosen wali.
+        $aturan = self::aturan($id, false);
         $aturan['dosen_wali_id'][0] = 'required';   // di formulir dosen wali wajib (impor boleh kosong)
         $data = $request->validate($aturan, self::PESAN, self::NAMA_KOLOM);
         $data['nim'] = strtoupper($data['nim']);
-        $data['email'] = strtolower($data['email']);
+        if (array_key_exists('email', $data)) {
+            $data['email'] = filled($data['email']) ? strtolower($data['email']) : null;
+        }
         $data['beasiswa'] ??= 'tidak';
 
         $jadiAlumni = DB::transaction(function () use ($data, $id, $lama, $request) {

@@ -144,7 +144,7 @@ export default function ProfilAdmin({
             subjudul={subjudul}
             aksi={
                 <>
-                    <button className="btn btn-outline" type="button" disabled={processing} onClick={batal}>Batal</button>
+                    <button className="btn btn-outline" type="button" disabled={processing} onClick={batal}>Batal</button>  
                     <button className="btn btn-outline" type="button" disabled={processing} onClick={() => kirim('draf')}>Simpan draf</button>
                     <button className="btn" type="button" disabled={processing} onClick={() => kirim('terbit')}>Terbitkan</button>
                 </>
